@@ -100,8 +100,8 @@ tooltip label { color: @text; padding: 8px 12px; }
     background-position: center;
     background-repeat: no-repeat;
 }
-#workspaces #custom-ws2.occupied, #workspaces #custom-ws4.occupied,
-#workspaces #custom-ws6.occupied, #workspaces #custom-ws8.occupied {
+#workspaces #custom-ws2.occupied:not(.apps), #workspaces #custom-ws4.occupied:not(.apps),
+#workspaces #custom-ws6.occupied:not(.apps), #workspaces #custom-ws8.occupied:not(.apps) {
     background-image: url("occupied-alt.svg");
 }
 

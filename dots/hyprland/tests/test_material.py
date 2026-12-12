@@ -119,6 +119,32 @@ class MaterialTest(unittest.TestCase):
         self.assertEqual(self.bar.read_bytes(),self.original)
         self.assertFalse((self.release/'waybar/popups.css').exists())
 
+    def test_vpn_is_added_once_and_hidden_choice_is_preserved(self):
+        data=json.loads(self.bar.read_text())
+        data.pop('custom/vpn')
+        data['modules-right'].remove('custom/vpn')
+        self.bar.write_text(json.dumps(data))
+        self.run_update()
+        data=json.loads(self.bar.read_text())
+        self.assertIn('custom/vpn',data['modules-right'])
+        data['modules-right'].remove('custom/vpn')
+        self.bar.write_text(json.dumps(data))
+        self.run_update()
+        self.assertNotIn('custom/vpn',json.loads(self.bar.read_text())['modules-right'])
+
+    def test_open_editor_blocks_reload_and_process_paths_match(self):
+        spec=importlib.util.spec_from_file_location('updater_guard',SCRIPT)
+        module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+        with mock.patch.dict(module.os.environ,{'HYPRLAND_INSTANCE_SIGNATURE':'test'}), mock.patch.object(module.subprocess,'run',return_value=mock.Mock(stdout='{"monitor":{"levels":{"3":[{"namespace":"homelet-widget-editor"}]}}}')):
+            with self.assertRaises(RuntimeError):module.guard_editor()
+        with mock.patch.object(module.subprocess,'run',return_value=mock.Mock(returncode=0,stdout='')) as run:
+            module.reload_session(self.config)
+        pattern=run.call_args_list[0].args[0][-1]
+        import re
+        self.assertIsNotNone(re.fullmatch(pattern,'python3 '+str(self.config/'hypr/material/widgets.py')))
+        self.assertIsNotNone(re.fullmatch(pattern,'python3 '+str(self.config/'waybar/workspaces.py')))
+        self.assertIsNone(re.fullmatch(pattern,'python3 /unrelated/widgets.py'))
+
     def test_layout_and_actions_match_baseline(self):
         # Layout changes preserve the existing module actions.
         baseline=json.loads(subprocess.check_output(['git','show','HEAD:dots/hyprland/config/waybar/config.jsonc'],cwd=ROOT))

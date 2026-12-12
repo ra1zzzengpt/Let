@@ -92,14 +92,26 @@ def main():
             try:
                 with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
                     sock.connect(str(socket_path))
+                    deadline = 0
+                    pending = b''
+                    events = {'workspace', 'workspacev2', 'focusedmon', 'focusedmonv2',
+                              'openwindow', 'closewindow', 'movewindow', 'movewindowv2',
+                              'createworkspace', 'destroyworkspace'}
                     while True:
-                        refresh()
-                        # Periodic refresh also notices Settings changes and Waybar restarts.
-                        for number in range(1, 10):
-                            notify(number)
-                        if select.select([sock], [], [], RESYNC_SECONDS)[0]:
-                            if not sock.recv(65536):
-                                break
+                        changed = False
+                        if select.select([sock], [], [], max(0, deadline-time.monotonic()))[0]:
+                            chunk = sock.recv(65536)
+                            if not chunk: break
+                            pending += chunk
+                            lines = pending.split(b'\n')
+                            pending = lines.pop()
+                            changed = any(line.partition(b'>>')[0].decode(errors='replace') in events for line in lines)
+                        due = time.monotonic() >= deadline
+                        if due or changed: refresh()
+                        if due:
+                            # Re-send even unchanged data after a Waybar restart.
+                            for number in range(1, 10): notify(number)
+                            deadline = time.monotonic()+RESYNC_SECONDS
             except (OSError, ValueError, subprocess.SubprocessError):
                 time.sleep(2)
 

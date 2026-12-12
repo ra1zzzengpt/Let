@@ -13,6 +13,8 @@ import tempfile
 import time
 
 ROOT = Path(__file__).resolve().parent
+# Exact shipped revision 7492268, before the Homelet → Let rename.
+LEGACY = {'waybar/server_status.py': {'1acb1ff1653e189e70abb9649b81817a2cbd6fe9765c9a86b1da294001b1ffba'}}
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
@@ -34,7 +36,9 @@ def write(path, data):
 def reload_session(config):
     # Load updated renderer code as well as updated artwork. Wait for the old
     # singleton to release its lock before Hyprland's reload starts a new one.
-    pattern = r'^(/usr/bin/)?python3 ' + re.escape(str(config / 'hypr/material/')) + r'/(wallpaper|widgets)\.py( edit)?$'
+    material = re.escape(str(config / 'hypr/material'))
+    waybar = re.escape(str(config / 'waybar'))
+    pattern = r'^(/usr/bin/)?python3 (' + material + r'/(wallpaper|widgets)\.py|' + waybar + r'/workspaces\.py)$'
     found = subprocess.run(['pgrep', '-u', str(os.getuid()), '-f', pattern],
                            text=True, capture_output=True)
     for value in found.stdout.split():
@@ -107,7 +111,8 @@ def changes(config, state):
                 invocation = invocation.replace('"', chr(92) + '"')
             new = old.replace(b'pidof hyprlock || hyprlock', ('pidof hyprlock || ' + invocation).encode())
         elif (old != new and (digest(old) if old is not None else None) != original
-              and (digest(old) if old is not None else None) not in installed.get(str(target), set())):
+              and (digest(old) if old is not None else None) not in installed.get(str(target), set())
+              and (digest(old) if old is not None else None) not in LEGACY.get(relative, set())):
             raise RuntimeError(f'Local changes in {target}; merge that file before applying. Nothing written.')
         if old != new:
             result.append((relative, target, old, new))
@@ -132,6 +137,18 @@ def restore(backup, check=False):
     print('Backup checked.' if check else f'Restored {backup}')
 
 
+def guard_editor():
+    if not os.getenv('HYPRLAND_INSTANCE_SIGNATURE'):return
+    result = subprocess.run(['hyprctl','layers','-j'], capture_output=True, text=True, timeout=5, check=True)
+    def contains_editor(value):
+        if isinstance(value, dict):
+            return value.get('namespace') == 'homelet-widget-editor' or any(contains_editor(v) for v in value.values())
+        if isinstance(value, list):return any(contains_editor(v) for v in value)
+        return False
+    if contains_editor(json.loads(result.stdout)):
+        raise RuntimeError('Save or cancel the open widget editor before applying; nothing written.')
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--check', action='store_true')
@@ -152,6 +169,7 @@ def main():
         if not updates:
             print('Already applied.')
             return
+        if not args.no_reload:guard_editor()
         args.state_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
         backup = Path(tempfile.mkdtemp(prefix=datetime.now().strftime('%Y%m%d-%H%M%S-'), dir=args.state_dir))
         manifest = []
@@ -182,5 +200,5 @@ def main():
 if __name__ == '__main__':
     try:
         main()
-    except (OSError, ValueError, RuntimeError) as error:
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
         raise SystemExit(str(error)) from None

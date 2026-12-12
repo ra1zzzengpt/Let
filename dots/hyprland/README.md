@@ -731,3 +731,7 @@ Opening Settings now uses the lock screen's visual choreography: a rotating
 Material emblem followed by a soft upward scale-and-fade reveal. It runs once
 per new window and respects both Settings → System → animations and GTK's
 reduced-motion preference. The frame callback stops at completion or window close.
+
+The Material updater also installs the session launcher and restarts the workspace
+publisher so panel-style changes work immediately after an update. It refuses to
+restart while a widget editor is open; save or cancel that editor first.

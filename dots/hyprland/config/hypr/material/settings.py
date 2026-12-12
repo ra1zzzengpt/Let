@@ -1202,6 +1202,15 @@ class Settings(Gtk.Application):
             'Your panel, your essentials.',
             'Show, hide and reorder modules. Changes apply immediately; module actions and personal settings are preserved.',
         )
+        card, inner = self.card()
+        mode = Gtk.ComboBoxText()
+        for key, title in [('numbers', 'Numbers'), ('icons', 'Application icons'), ('mixed', 'Number + icons')]:
+            mode.append(key, title)
+        mode.set_active_id(backend.workspace_mode())
+        mode.connect('changed', lambda control: self.work(
+            lambda value=control.get_active_id(): backend.set_workspace_mode(value), 'Workspace style saved'))
+        inner.pack_start(self.setting_row('Workspace style', 'Pills grow with your open applications.', controls=(mode,)), False, False, 0)
+        self.content.pack_start(card, False, False, 0)
         data = backend.read_bar()
         for section, title in backend.SECTIONS.items():
             card = self.blob()

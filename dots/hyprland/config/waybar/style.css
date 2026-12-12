@@ -138,3 +138,9 @@ button:active { border-radius: 10px; }
 #tray { padding: 0 10px; }
 #tray > .passive { -gtk-icon-effect: dim; }
 #tray > .needs-attention { -gtk-icon-effect: highlight; }
+
+/* App pills retain their shape when a workspace contains several windows. */
+#workspaces label.apps { min-width: 26px; padding: 0 9px; font-size: 15px; }
+#workspaces label.apps.active { background-image: none; background-color: @primary; animation: none; }
+#workspaces label.apps.occupied { background-image: none; background-color: @raised; }
+#workspaces label.expanded { border-radius: 18px; padding: 0 12px; }

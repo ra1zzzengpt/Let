@@ -692,3 +692,7 @@ not restarted.
 
 Panel popups open beneath the click on the corresponding monitor, clamped to
 the screen edges. Wi-Fi and Bluetooth keep that position through nested menus.
+
+Settings → Waybar → Workspace style switches between numbers, application glyphs
+and a combined view. Each open window gets a glyph; pills expand after two windows,
+with a +N overflow after six. Unknown applications use a generic window icon.

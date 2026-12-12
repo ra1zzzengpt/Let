@@ -4,10 +4,8 @@ import fcntl
 import json
 import os
 from pathlib import Path
-import signal
 import socket
 import subprocess
-import threading
 import time
 
 # Waybar keeps the pill state in each module. Events push updates immediately,
@@ -15,14 +13,43 @@ import time
 # until the next workspace change, so re-send every module periodically.
 RESYNC_SECONDS = 3
 
-runtime = Path(os.environ['XDG_RUNTIME_DIR'])
-directory = runtime / 'minimal-hyprland'
-directory.mkdir(mode=0o700, exist_ok=True)
-lock = (directory / 'workspaces.lock').open('w')
-try:
-    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-except BlockingIOError:
-    raise SystemExit(0)
+STATE = Path(os.getenv('XDG_STATE_HOME', Path.home()/'.local/state'))/'homelet/workspaces.json'
+ICONS = {'firefox': '', 'zen': '󰖟', 'chrom': '', 'kitty': '', 'wezterm': '',
+         'alacritty': '', 'foot': '', 'terminal': '', 'telegram': '',
+         'discord': '', 'code': '󰨞', 'clion': '', 'rustrover': '',
+         'idea': '', 'steam': '', 'spotify': '', 'nautilus': '',
+         'thunar': '', 'dolphin': '', 'mpv': '', 'obs': ''}
+
+
+def display_mode():
+    try:
+        mode = json.loads(STATE.read_text()).get('mode')
+        return mode if mode in ('numbers', 'icons', 'mixed') else 'numbers'
+    except (OSError, ValueError, AttributeError):
+        return 'numbers'
+
+
+def payload(number, active, windows, mode):
+    windows = [w for w in windows if w.get('mapped', True) and w.get('workspace', {}).get('id') == number]
+    state = 'active' if number == active else 'occupied' if windows else 'empty'
+    icons = []
+    names = []
+    for window in windows:
+        name = str(window.get('class') or window.get('initialClass') or 'Application')
+        names.append(name)
+        icons.append(next((icon for key, icon in ICONS.items() if key in name.casefold()), ''))
+    label = str(number)
+    if icons and mode != 'numbers':
+        label = ('%s  ' % number if mode == 'mixed' else '') + ' '.join(icons[:6])
+        if len(icons) > 6:
+            label += ' +%d' % (len(icons)-6)
+    classes = [state]
+    if mode != 'numbers' and windows:
+        classes.append('apps')
+        if len(windows) > 2:
+            classes.append('expanded')
+    import html
+    return {'text': label, 'class': classes, 'tooltip': html.escape('Workspace %s' % number + ('\n' + '\n'.join(names) if names else ' · Empty'))}
 
 
 def query(name):
@@ -36,11 +63,11 @@ def notify(number):
 
 def refresh():
     active = query('activeworkspace').get('id')
-    occupied = {w['id'] for w in query('workspaces') if w.get('windows', 0) > 0}
+    windows = query('clients')
+    mode = display_mode()
     for number in range(1, 10):
-        state = 'active' if number == active else 'occupied' if number in occupied else 'empty'
         path = directory / f'workspace-{number}.json'
-        content = json.dumps({'text': str(number), 'class': state}) + '\n'
+        content = json.dumps(payload(number, active, windows, mode)) + '\n'
         if path.exists() and path.read_text() == content:
             continue
         temp = path.with_suffix('.tmp')
@@ -49,32 +76,33 @@ def refresh():
         notify(number)
 
 
-def resync():
-    while True:
-        time.sleep(RESYNC_SECONDS)
-        for number in range(1, 10):
-            notify(number)
+def main():
+    global directory
+    runtime = Path(os.environ['XDG_RUNTIME_DIR'])
+    directory = runtime/'minimal-hyprland'
+    directory.mkdir(mode=0o700, exist_ok=True)
+    with (directory/'workspaces.lock').open('w') as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return
+        socket_path = runtime/'hypr'/os.environ['HYPRLAND_INSTANCE_SIGNATURE']/'.socket2.sock'
+        import select
+        while True:
+            try:
+                with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
+                    sock.connect(str(socket_path))
+                    while True:
+                        refresh()
+                        # Periodic refresh also notices Settings changes and Waybar restarts.
+                        for number in range(1, 10):
+                            notify(number)
+                        if select.select([sock], [], [], RESYNC_SECONDS)[0]:
+                            if not sock.recv(65536):
+                                break
+            except (OSError, ValueError, subprocess.SubprocessError):
+                time.sleep(2)
 
 
-threading.Thread(target=resync, daemon=True).start()
-
-
-instance = os.environ['HYPRLAND_INSTANCE_SIGNATURE']
-socket_path = runtime / 'hypr' / instance / '.socket2.sock'
-while True:
-    try:
-        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
-            sock.connect(str(socket_path))
-            refresh()
-            with sock.makefile() as events:
-                for line in events:
-                    name = line.partition('>>')[0]
-                    if name in {'workspace', 'workspacev2', 'focusedmon', 'focusedmonv2',
-                                'openwindow', 'closewindow', 'movewindow', 'movewindowv2',
-                                'createworkspace', 'destroyworkspace'}:
-                        try:
-                            refresh()
-                        except (OSError, ValueError, subprocess.SubprocessError):
-                            pass
-    except (OSError, ValueError, subprocess.SubprocessError):
-        time.sleep(2)
+if __name__ == '__main__':
+    main()

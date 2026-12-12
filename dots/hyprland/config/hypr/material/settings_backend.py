@@ -163,3 +163,15 @@ def reset_lock_layout(monitor,screen):
     defaults=lock_layout.defaults(screen)
     lock_layout.save(monitor,defaults,screen)
     return lock_layout.items(monitor,screen)
+
+
+def workspace_mode():
+    try:
+        value=json.loads((STATE/'workspaces.json').read_text()).get('mode')
+        return value if value in ('numbers','icons','mixed') else 'numbers'
+    except (OSError,ValueError,AttributeError):return 'numbers'
+
+
+def set_workspace_mode(mode):
+    if mode not in ('numbers','icons','mixed'):raise ValueError('Unknown workspace style')
+    atomic(STATE/'workspaces.json',(json.dumps({'mode':mode})+'\n').encode())

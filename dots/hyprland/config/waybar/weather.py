@@ -15,8 +15,9 @@ def weather(details=False):
         raise ValueError("Invalid coordinates")
     params = urlencode({
         "latitude": latitude, "longitude": longitude,
-        "current": "temperature_2m,apparent_temperature,wind_speed_10m,weather_code,is_day",
-        "daily": "temperature_2m_max,temperature_2m_min", "forecast_days": 1,
+        "current": "temperature_2m,apparent_temperature,wind_speed_10m,relative_humidity_2m,weather_code,is_day",
+        "hourly": "temperature_2m,weather_code,is_day,precipitation_probability",
+        "daily": "temperature_2m_max,temperature_2m_min", "forecast_days": 2,
         "wind_speed_unit": "ms", "timezone": "auto",
     })
     with urlopen("https://api.open-meteo.com/v1/forecast?" + params, timeout=10) as response:
@@ -36,11 +37,29 @@ def weather(details=False):
             values = daily.get(key) or []
             value = values[0] if values else None
             return value if isinstance(value, (int, float)) and math.isfinite(value) else None
-        return {"temperature": temperature, "city": str(location["city"]),
+        hourly = data.get('hourly', {})
+        forecast = []
+        for i, stamp in enumerate(hourly.get('time', [])):
+            if stamp <= current['time']:
+                continue
+            try:
+                temp = float(hourly['temperature_2m'][i])
+                if not math.isfinite(temp): continue
+                forecast.append({'time': stamp, 'temperature': temp,
+                                 'code': hourly['weather_code'][i], 'day': hourly['is_day'][i] == 1})
+            except (KeyError, IndexError, TypeError, ValueError):
+                continue
+            if len(forecast) == 5: break
+        humidity = current.get('relative_humidity_2m')
+        if not isinstance(humidity, (int, float)) or not 0 <= humidity <= 100: humidity = None
+        return {"apparent": apparent, "wind": wind, "humidity": humidity, "hourly": forecast,
+                "temperature": temperature, "city": str(location["city"]),
                 "code": current.get("weather_code"), "day": current.get("is_day", 1) == 1,
                 "high": daily_value("temperature_2m_max"),
                 "low": daily_value("temperature_2m_min")}
-    return {"text": f"{temperature:+.0f}°C", "tooltip": html.escape(tooltip)}
+    code = current.get('weather_code')
+    glyph = ('󰖙' if current.get('is_day', 1) else '󰖔') if code == 0 else '󰖐' if code in (1, 2, 3) else '󰖑' if code in (45, 48) else '󰼶' if code in (71, 73, 75, 77, 85, 86) else '󰖓' if code in (95, 96, 99) else '󰖗' if code is not None else '󰖐'
+    return {"text": f"{glyph}  {temperature:+.0f}°C", "tooltip": html.escape(tooltip)}
 
 
 if __name__ == "__main__":

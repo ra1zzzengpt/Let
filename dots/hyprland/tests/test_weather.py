@@ -20,7 +20,7 @@ class WeatherTest(unittest.TestCase):
     def test_panel_contract(self):
         result=self.fetch()
         self.assertEqual(set(result),{'text','tooltip'})
-        self.assertEqual(result['text'],'-3°C')
+        self.assertTrue(result['text'].endswith('-3°C'))
         self.assertIn('A &amp; B',result['tooltip'])
 
     def test_desktop_details_and_missing_daily(self):
@@ -31,5 +31,16 @@ class WeatherTest(unittest.TestCase):
         data=self.fetch(True,{'temperature_2m_max':[-1],'temperature_2m_min':[None]})
         self.assertEqual(data['high'],-1)
         self.assertIsNone(data['low'])
+
+    def test_forecast_crosses_midnight_and_skips_invalid_samples(self):
+        data={'current':{'temperature_2m':2,'apparent_temperature':0,'wind_speed_10m':1,
+              'weather_code':3,'is_day':0,'time':'2026-12-07T23:30'},'timezone':'UTC',
+              'hourly':{'time':['2026-12-07T23:00','2026-12-08T00:00','2026-12-08T01:00'],
+              'temperature_2m':[2,3,None],'weather_code':[3,0,1],'is_day':[0,0,0]}}
+        with patch.object(Path,'read_text',return_value=json.dumps({'city':'Test','latitude':0,'longitude':0})), patch.object(weather,'urlopen',return_value=io.StringIO(json.dumps(data))):
+            result=weather.weather(details=True)
+        self.assertEqual(len(result['hourly']),1)
+        self.assertEqual(result['hourly'][0]['time'],'2026-12-08T00:00')
+        self.assertIsNone(result['humidity'])
 
 if __name__=='__main__':unittest.main()

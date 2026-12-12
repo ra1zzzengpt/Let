@@ -700,3 +700,9 @@ with a +N overflow after six. Unknown applications use a generic window icon.
 Dev session supports installed desktop applications and custom commands. Set a
 unique name, command, window class (from `hyprctl clients`) and workspace 1–99.
 Quoted command arguments are preserved; the launcher reuses matching windows.
+
+Weather now uses a Material composition by default: scalloped condition and
+temperature medallions, feels-like, wind, humidity and the next five hours.
+The transparent Cairo artwork is inspired by [Serpantinum's Material weather face](https://github.com/ilyamiro/serpantinum/blob/master/src/quickshell/widgets/faces/weather/WeatherFaceMaterial.qml);
+no QML code or assets are bundled. Existing Weather instances update automatically.
+Waybar also shows a condition glyph alongside the temperature.

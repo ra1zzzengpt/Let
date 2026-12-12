@@ -10,6 +10,7 @@ import sys
 import threading
 import types
 import settings_backend as backend
+import settings_motion as motion
 
 HERE = Path(__file__).resolve().parent
 
@@ -161,6 +162,63 @@ def widget_category(kind):
     return 'info'
 
 
+class OpeningBox(Gtk.Box):
+    """Animate artwork only; GTK allocations and saved window geometry stay stable."""
+    def __init__(self, colors, enabled=True):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL)
+        self.palette = colors
+        self.progress = 0. if enabled else 1.
+        self.started = None
+        self.tick_id = None
+        self.connect('map', self.begin)
+        self.connect('destroy', self.cleanup)
+
+    def begin(self, *_):
+        if self.progress < 1 and self.tick_id is None:
+            self.tick_id = self.add_tick_callback(self.advance)
+
+    def advance(self, _, clock):
+        now = clock.get_frame_time()
+        if self.started is None: self.started = now
+        self.progress = min(1., (now-self.started)/(motion.DURATION*1_000_000))
+        self.queue_draw()
+        if self.progress >= 1:
+            self.tick_id = None
+            return False
+        return True
+
+    def cleanup(self, *_):
+        if self.tick_id is not None:
+            self.remove_tick_callback(self.tick_id)
+            self.tick_id = None
+
+    def do_draw(self, cr):
+        if self.progress >= 1:
+            return Gtk.Box.do_draw(self, cr)
+        values = motion.frame(self.progress)
+        width, height = self.get_allocated_width(), self.get_allocated_height()
+        colors = self.palette()
+        cr.save()
+        cr.translate(width*(1-values['scale'])/2,
+                     height*(1-values['scale'])/2+values['offset'])
+        cr.scale(values['scale'], values['scale'])
+        cr.push_group()
+        Gtk.Box.do_draw(self, cr)
+        cr.pop_group_to_source()
+        cr.paint_with_alpha(values['opacity'])
+        cr.restore()
+        if values['emblem_alpha'] > 0:
+            side = min(width,height)*.13*values['emblem_scale']
+            cr.save();cr.translate(width/2,height/2);cr.rotate(values['angle'])
+            cr.push_group()
+            widget.color(cr,colors[3])
+            widget.rounded(cr,-side/2,-side/2,side,side,side*.3);cr.fill()
+            cr.translate(-side*.36,-side*.36)
+            draw_vector_icon(cr,'appearance',side*.72,colors[1],colors[3])
+            cr.pop_group_to_source();cr.paint_with_alpha(values['emblem_alpha']);cr.restore()
+        return False
+
+
 class Settings(Gtk.Application):
     DISPLAY_SUBTABS = ('displays', 'widgets', 'lockscreen')
     WAYBAR_SUBTABS = ('waybar', 'github', 'server', 'weather', 'dev')
@@ -204,7 +262,9 @@ class Settings(Gtk.Application):
         win.connect('destroy', lambda *_: setattr(self, 'window', None))
         win.connect('focus-in-event', self.on_window_focus)
 
-        outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        gtk_settings = Gtk.Settings.get_default()
+        motion_enabled = system.read()['animations'] and gtk_settings.get_property('gtk-enable-animations')
+        outer = OpeningBox(lambda: self.colors, enabled=motion_enabled)
         win.add(outer)
         body = Gtk.Box(spacing=0)
         outer.pack_start(body, True, True, 0)

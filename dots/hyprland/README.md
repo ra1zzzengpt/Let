@@ -726,3 +726,8 @@ seconds; GitHub uses its existing six-hour cache. Local traffic shows deltas ove
 all non-loopback interfaces (tunnels can count the same traffic twice).
 Collectors run only for visible widgets or an active editor and stop publishing
 when the renderer exits. No account tokens or example metrics are saved in layouts.
+
+Opening Settings now uses the lock screen's visual choreography: a rotating
+Material emblem followed by a soft upward scale-and-fade reveal. It runs once
+per new window and respects both Settings → System → animations and GTK's
+reduced-motion preference. The frame callback stops at completion or window close.

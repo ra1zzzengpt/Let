@@ -88,6 +88,12 @@ def changes(config, state):
                 if isinstance(right, list) and 'custom/equalizer' not in right:
                     index = right.index('backlight') if 'backlight' in right else len(right)
                     right.insert(index, 'custom/equalizer')
+            if 'custom/vpn' not in current:
+                current['custom/vpn'] = theme['custom/vpn']
+                right = current.get('modules-right')
+                if isinstance(right, list) and 'custom/vpn' not in right:
+                    index = right.index('network') if 'network' in right else len(right)
+                    right.insert(index, 'custom/vpn')
             for key in ('clock#date', 'clock#time'):
                 if key in current:
                     current[key]['format'] = current[key].get('format', '').removesuffix(' |')

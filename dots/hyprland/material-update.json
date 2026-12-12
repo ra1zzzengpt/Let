@@ -68,5 +68,6 @@
   "hypr/material/pixel_shapes.json": null,
   "hypr/material/SHAPES-LICENSE.txt": null,
   "hypr/material/SHAPES-SOURCES.txt": null,
-  "waybar/popup_position.py": null
+  "waybar/popup_position.py": null,
+  "waybar/mullvad_status.py": null
 }

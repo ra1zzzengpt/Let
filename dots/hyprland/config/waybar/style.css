@@ -144,3 +144,9 @@ button:active { border-radius: 10px; }
 #workspaces label.apps.active { background-image: none; background-color: @primary; animation: none; }
 #workspaces label.apps.occupied { background-image: none; background-color: @raised; }
 #workspaces label.expanded { border-radius: 18px; padding: 0 12px; }
+
+#custom-vpn { padding: 0 10px; margin: 2px; border-radius: 16px; color: @muted; }
+#custom-vpn.connected { background: @raised; color: @sage; }
+#custom-vpn.connecting, #custom-vpn.disconnecting { color: @primary; }
+#custom-vpn.error, #custom-vpn.unavailable, #custom-vpn.blocked { color: @error; }
+#custom-vpn:hover { background: @raised; }

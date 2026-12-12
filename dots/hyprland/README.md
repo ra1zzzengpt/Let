@@ -706,3 +706,11 @@ temperature medallions, feels-like, wind, humidity and the next five hours.
 The transparent Cairo artwork is inspired by [Serpantinum's Material weather face](https://github.com/ilyamiro/serpantinum/blob/master/src/quickshell/widgets/faces/weather/WeatherFaceMaterial.qml);
 no QML code or assets are bundled. Existing Weather instances update automatically.
 Waybar also shows a condition glyph alongside the temperature.
+
+Mullvad VPN is visible in Waybar by default. An open lock means disconnected;
+a closed lock and country means connected. Transitional, blocked and unavailable
+states have separate indicators. Click for connect/disconnect/reconnect and a
+country selector backed by `mullvad relay list`. Install and sign in to Mullvad
+first; the panel uses its existing local daemon and never stores account credentials.
+Hide or reorder it in Settings → Waybar. Applying updates introduces the module
+once and preserves subsequent visibility choices.

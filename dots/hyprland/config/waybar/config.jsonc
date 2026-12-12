@@ -19,6 +19,7 @@
     "custom/github",
     "tray",
     "hyprland/language",
+    "custom/vpn",
     "network",
     "bluetooth",
     "pulseaudio",
@@ -267,5 +268,12 @@
   "tray": {
     "icon-size": 18,
     "spacing": 10
+  },
+  "custom/vpn": {
+    "exec": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/mullvad_status.py\"",
+    "return-type": "json",
+    "interval": 5,
+    "tooltip": true,
+    "on-click": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/popups.py\" vpn"
   }
 }

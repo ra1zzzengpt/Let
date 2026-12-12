@@ -696,3 +696,7 @@ the screen edges. Wi-Fi and Bluetooth keep that position through nested menus.
 Settings → Waybar → Workspace style switches between numbers, application glyphs
 and a combined view. Each open window gets a glyph; pills expand after two windows,
 with a +N overflow after six. Unknown applications use a generic window icon.
+
+Dev session supports installed desktop applications and custom commands. Set a
+unique name, command, window class (from `hyprctl clients`) and workspace 1–99.
+Quoted command arguments are preserved; the launcher reuses matching windows.

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Let Settings: a standalone window for the running desktop."""
 import math
+import shlex
 import json
 import os
 from pathlib import Path
@@ -1175,26 +1176,91 @@ class Settings(Gtk.Application):
             self.content.pack_start(card, False, False, 0)
 
     def page_dev(self):
-        self.heading('Dev session', 'Choose which applications open and where.')
+        import workspace_session as session
+        self.heading('Dev session', 'Build your workspace. Add applications, choose a workspace, then save.')
         path = backend.CONFIG / 'waybar/session.json'
         try:
-            rows = json.loads(path.read_text()).get('apps', [])
+            rows = json.loads(path.read_text())['apps']
         except FileNotFoundError:
-            rows = []
-        selected = {row['name']: row['workspace'] for row in rows}
+            rows = [{'name': app.name, 'workspace': app.workspace} for app in session.APPS]
         card, inner = self.card()
-        inner.pack_start(self.label('Dev · applications & workspaces', 'card-title'), False, False, 0)
         controls = []
-        for name in ('CLion', 'RustRover', 'Zen', 'Firefox', 'Telegram', 'Kitty', 'WezTerm'):
-            enabled = Gtk.Switch(active=name in selected)
+        listing = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        inner.pack_start(listing, False, False, 0)
+
+        def add_row(row):
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+            name = Gtk.Entry(text=row.get('name', ''))
+            name.set_placeholder_text('Application name')
             workspace = Gtk.SpinButton.new_with_range(1, 99, 1)
-            workspace.set_value(selected.get(name, 1))
-            controls.append((name, enabled, workspace))
-            inner.pack_start(self.setting_row(name, controls=(workspace, enabled)), False, False, 0)
+            workspace.set_value(row.get('workspace', 1))
+            command = Gtk.Entry(text=row.get('command', ''))
+            command.set_placeholder_text('Command, e.g. code --new-window')
+            classes = Gtk.Entry(text=', '.join(row.get('classes', [])))
+            classes.set_placeholder_text('Window class, e.g. Code')
+            custom = 'command' in row
+            item = (name, workspace, command, classes, custom)
+            controls.append(item)
+            def remove(*_):
+                controls.remove(item)
+                box.destroy()
+            top = Gtk.Box(spacing=10)
+            top.pack_start(name, True, True, 0)
+            top.pack_start(Gtk.Label(label='Workspace'), False, False, 0)
+            top.pack_start(workspace, False, False, 0)
+            top.pack_start(self.button('Remove', remove), False, False, 0)
+            box.pack_start(top, False, False, 0)
+            if custom:
+                box.pack_start(command, False, False, 0)
+                box.pack_start(classes, False, False, 0)
+            else:
+                name.set_editable(False)
+            listing.pack_start(box, False, False, 0)
+            box.show_all()
+
+        for row in rows:
+            add_row(row)
+        actions = Gtk.Box(spacing=10)
+        picker = Gtk.ComboBoxText()
+        apps = sorted([app for app in Gio.AppInfo.get_all() if app.should_show()], key=lambda app: app.get_display_name().casefold())
+        for i, app in enumerate(apps):
+            picker.append(str(i), app.get_display_name())
+        if apps:
+            picker.set_active(0)
+        def add_installed(*_):
+            if picker.get_active_id() is None:
+                return
+            app = apps[int(picker.get_active_id())]
+            # Expand desktop placeholders without interpreting shell syntax.
+            argv = []
+            for token in shlex.split(app.get_commandline() or app.get_executable() or ''):
+                if token == '%c': argv.append(app.get_display_name())
+                elif token == '%k' and hasattr(app, 'get_filename'): argv.append(app.get_filename())
+                elif token == '%i':
+                    if app.get_icon(): argv.extend(['--icon', app.get_icon().to_string()])
+                elif token not in ('%f', '%F', '%u', '%U', '%d', '%D', '%n', '%N', '%v', '%m'):
+                    argv.append(token.replace('%%', '%'))
+            window_class = app.get_startup_wm_class() if hasattr(app, 'get_startup_wm_class') else None
+            window_class = window_class or (app.get_id() or '').removesuffix('.desktop')
+            add_row({'name': app.get_display_name(), 'workspace': 1,
+                     'command': shlex.join(argv), 'classes': [window_class] if window_class else []})
+        actions.pack_start(picker, True, True, 0)
+        actions.pack_start(self.button('Add installed', add_installed), False, False, 0)
+        actions.pack_start(self.button('Custom app', lambda *_: add_row({'command': ''})), False, False, 0)
+        inner.pack_start(actions, False, False, 0)
+        inner.pack_start(self.label('Window class identifies existing windows. Check it with hyprctl clients. Commands accept quoted arguments.', 'row-desc'), False, False, 0)
         def save_session(*_):
-            data = {'apps': [{'name': name, 'workspace': ws.get_value_as_int()} for name, enabled, ws in controls if enabled.get_active()]}
-            self.work(lambda: backend.atomic(path, (json.dumps(data, indent=2) + '\n').encode()), 'Dev session saved')
-        inner.pack_start(self.button('Save Dev session', save_session), False, False, 0)
+            data = {'apps': []}
+            for name, ws, command, classes, custom in controls:
+                row = {'name': name.get_text().strip(), 'workspace': ws.get_value_as_int()}
+                if custom:
+                    row.update(command=command.get_text().strip(), classes=[c.strip() for c in classes.get_text().split(',') if c.strip()])
+                data['apps'].append(row)
+            def save():
+                session.parse_apps(data)
+                backend.atomic(path, (json.dumps(data, indent=2) + '\n').encode())
+            self.work(save, 'Dev session saved')
+        inner.pack_start(self.button('Save Dev session', save_session, 'primary-btn'), False, False, 0)
         self.content.pack_start(card, False, False, 0)
 
     def page_waybar(self):

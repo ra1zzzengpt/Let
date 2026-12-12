@@ -38,22 +38,37 @@ APPS = (
 )
 
 
-def configured_apps():
-    path = Path(__file__).with_name('session.json')
-    if not path.exists():
-        return APPS
+def parse_apps(data):
     registry = {app.name: app for app in APPS}
     registry['Firefox'] = App('Firefox', 3, ('firefox', 'firefox-esr', 'org.mozilla.firefox'), ('firefox',))
-    result = []
-    seen = set()
-    for row in json.loads(path.read_text())['apps']:
-        name = row['name']
-        workspace = int(row['workspace'])
-        if name not in registry or name in seen or not 1 <= workspace <= 99:
-            raise ValueError('Invalid app or workspace in session.json')
+    if not isinstance(data, dict) or not isinstance(data.get('apps'), list):
+        raise ValueError('Session must contain an apps list')
+    result, seen = [], set()
+    for row in data['apps']:
+        name = str(row.get('name', '')).strip()
+        workspace = int(row.get('workspace', 1))
+        if not name or name in seen or not 1 <= workspace <= 99:
+            raise ValueError('Use unique application names and workspaces 1–99')
         seen.add(name)
-        result.append(replace(registry[name], workspace=workspace))
+        if 'command' in row:
+            command_text = str(row['command']).strip()
+            if any(c in command_text for c in ('\n', '\r', '\0')):
+                raise ValueError('Command must be a single line')
+            argv = shlex.split(command_text)
+            classes = row.get('classes', [])
+            if not argv or not isinstance(classes, list) or not classes or not all(isinstance(c, str) and c.strip() for c in classes):
+                raise ValueError('Custom applications need a command and at least one window class')
+            result.append(App(name, workspace, tuple(c.strip().casefold() for c in classes), (argv[0],), tuple(argv[1:])))
+        elif name in registry:
+            result.append(replace(registry[name], workspace=workspace))
+        else:
+            raise ValueError('Custom application needs a command: ' + name)
     return tuple(result)
+
+
+def configured_apps():
+    path = Path(__file__).with_name('session.json')
+    return parse_apps(json.loads(path.read_text())) if path.exists() else APPS
 
 
 def command(app):

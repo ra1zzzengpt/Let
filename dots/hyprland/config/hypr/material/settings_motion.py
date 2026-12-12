@@ -1,16 +1,12 @@
-"""Opening choreography shared with Let's Caelestia-inspired lock transition."""
+"""Brief local emblem animation; Hyprland animates the window on the GPU."""
 import math
 
-DURATION = .72
+DURATION = .32
 
 
 def frame(progress):
     p = max(0., min(1., progress))
-    reveal = max(0., min(1., (p-.22)/.78))
-    eased = 1-(1-reveal)**4
-    emblem_in = min(1., p/.25)
-    emblem_out = max(0., min(1., (.72-p)/.30))
-    return {'scale':.76+.24*eased, 'offset':100*(1-eased), 'opacity':eased,
-            'emblem_alpha':emblem_in*emblem_out,
-            'emblem_scale':.4+.6*emblem_in,
-            'angle':(1-min(1.,p/.55))*math.pi}
+    eased = 1-(1-p)**3
+    return {'emblem_alpha':min(1.,p/.15)*max(0.,1-p)**2,
+            'emblem_scale':.76+.24*eased,
+            'angle':(1-eased)*math.pi/2}

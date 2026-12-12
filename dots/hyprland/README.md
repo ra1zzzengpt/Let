@@ -727,10 +727,11 @@ all non-loopback interfaces (tunnels can count the same traffic twice).
 Collectors run only for visible widgets or an active editor and stop publishing
 when the renderer exits. No account tokens or example metrics are saved in layouts.
 
-Opening Settings now uses the lock screen's visual choreography: a rotating
-Material emblem followed by a soft upward scale-and-fade reveal. It runs once
-per new window and respects both Settings → System → animations and GTK's
-reduced-motion preference. The frame callback stops at completion or window close.
+Settings opens with Hyprland's native window animation and a brief rotating
+Material emblem. Only the cached 144 × 144 emblem is redrawn; the full GTK
+interface is never rescaled or repainted for animation. It respects the System
+animation preference, and the emblem also respects GTK's reduced-motion setting.
+Its callback and image are released at completion or window close.
 
 The Material updater also installs the session launcher and restarts the workspace
 publisher so panel-style changes work immediately after an update. It refuses to

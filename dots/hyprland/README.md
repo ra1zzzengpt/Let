@@ -701,11 +701,11 @@ Dev session supports installed desktop applications and custom commands. Set a
 unique name, command, window class (from `hyprctl clients`) and workspace 1–99.
 Quoted command arguments are preserved; the launcher reuses matching windows.
 
-Weather now uses a Material composition by default: scalloped condition and
-temperature medallions, feels-like, wind, humidity and the next five hours.
-The transparent Cairo artwork is inspired by [Serpantinum's Material weather face](https://github.com/ilyamiro/serpantinum/blob/master/src/quickshell/widgets/faces/weather/WeatherFaceMaterial.qml);
-no QML code or assets are bundled. Existing Weather instances update automatically.
-Waybar also shows a condition glyph alongside the temperature.
+Waybar weather uses a larger tinted condition icon and bold gradient temperature,
+inspired by [Serpantinum's bar weather face](https://github.com/ilyamiro/serpantinum/blob/master/src/quickshell/bar/faces/weather/WeatherFace.qml).
+Click it for a Material forecast popup with feels-like, wind, humidity and the
+next five hours. The desktop and lock-screen weather retain their original
+diagonal illustration. No Serpantinum QML code or assets are bundled.
 
 Mullvad VPN is visible in Waybar by default. An open lock means disconnected;
 a closed lock and country means connected. Transitional, blocked and unavailable

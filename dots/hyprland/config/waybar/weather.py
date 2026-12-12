@@ -57,14 +57,33 @@ def weather(details=False):
                 "code": current.get("weather_code"), "day": current.get("is_day", 1) == 1,
                 "high": daily_value("temperature_2m_max"),
                 "low": daily_value("temperature_2m_min")}
-    code = current.get('weather_code')
-    glyph = ('󰖙' if current.get('is_day', 1) else '󰖔') if code == 0 else '󰖐' if code in (1, 2, 3) else '󰖑' if code in (45, 48) else '󰼶' if code in (71, 73, 75, 77, 85, 86) else '󰖓' if code in (95, 96, 99) else '󰖗' if code is not None else '󰖐'
-    return {"text": f"{glyph}  {temperature:+.0f}°C", "tooltip": html.escape(tooltip)}
+    return panel(temperature,current.get('weather_code'),current.get('is_day',1)==1,tooltip)
+
+
+def panel(temperature,code,day,tooltip):
+    import palettes
+    _,_,_,accent,foreground,_=palettes.PALETTES[palettes.selected()]
+    if code == 0: glyph,shade,kind=('󰖙','#e9c779','clear') if day else ('󰖔','#b8b5e3','night')
+    elif code in (1,2):glyph,shade,kind='󰖕','#cfbf94','partly'
+    elif code == 3:glyph,shade,kind='󰖐','#b9c9d2','cloudy'
+    elif code in (45,48):glyph,shade,kind='󰖑','#a7b9ba','fog'
+    elif code in (71,73,75,77,85,86):glyph,shade,kind='󰼶','#b9dbe7','snow'
+    elif code in (95,96,99):glyph,shade,kind='󰖓','#c0ade0','storm'
+    elif code in (51,53,55,56,57,61,63,65,66,67,80,81,82):glyph,shade,kind='󰖗','#91bce1','rain'
+    else:glyph,shade,kind='󰖐',accent,'unknown'
+    def blend(a,b,t):
+        return '#'+''.join(f'{round(int(a[i:i+2],16)*(1-t)+int(b[i:i+2],16)*t):02x}' for i in (1,3,5))
+    value=f'{temperature:+.0f}°'
+    # Pango character colors approximate the subtle text gradient in Serpantinum's bar.
+    label=''.join(f'<span foreground="{blend(foreground,accent,i/max(1,len(value)-1))}">{char}</span>' for i,char in enumerate(value))
+    return {'text':f'<span font_desc="Symbols Nerd Font Mono 16" foreground="{blend(shade,accent,.4)}">{glyph}</span>  <b>{label}</b>',
+            'class':kind,'tooltip':html.escape(tooltip+'\nClick for forecast')}
+
 
 
 if __name__ == "__main__":
     try:
         result = weather()
     except (OSError, ValueError, KeyError, TypeError):
-        result = {"text": "--°C", "tooltip": "Weather unavailable. Check your connection and waybar/weather.json"}
+        result = {"text": "—°", "class": "offline", "tooltip": "Weather unavailable. Check your connection and waybar/weather.json"}
     print(json.dumps(result, ensure_ascii=False))

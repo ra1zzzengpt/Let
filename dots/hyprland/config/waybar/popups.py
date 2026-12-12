@@ -358,7 +358,7 @@ class Popup(Gtk.Application):
 
     def activate_command(self, app, invocation):
         mode = invocation.get_arguments()[-1]
-        if mode not in ("volume", "brightness", "power", "calendar", "github", "clock", "ssh", "cpu", "memory", "themes", "vpn"):
+        if mode not in ("volume", "brightness", "power", "calendar", "github", "clock", "ssh", "cpu", "memory", "themes", "vpn", "weather"):
             return 2
         if self.window and self.mode == mode:
             self.window.destroy()
@@ -387,7 +387,7 @@ class Popup(Gtk.Application):
         box.set_border_width(20)
         win.add(box)
         header = Gtk.Box(spacing=12)
-        title = {"volume": "Volume", "brightness": "Brightness", "power": "System", "calendar": "Calendar", "github": "GitHub", "clock": "Timer / Stopwatch", "ssh": "Server", "cpu": "Processor", "memory": "Memory", "themes": "Colors", "vpn": "Mullvad VPN"}[mode]
+        title = {"volume": "Volume", "brightness": "Brightness", "power": "System", "calendar": "Calendar", "github": "GitHub", "clock": "Timer / Stopwatch", "ssh": "Server", "cpu": "Processor", "memory": "Memory", "themes": "Colors", "vpn": "Mullvad VPN", "weather": "Weather"}[mode]
         emblem = Gtk.Label(label="✦")
         emblem.get_style_context().add_class("popup-emblem")
         header.pack_start(emblem, False, False, 0)
@@ -443,6 +443,10 @@ class Popup(Gtk.Application):
         button.add(content)
         button.connect("clicked", callback)
         return button
+
+    def weather(self, box):
+        from weather_card import add_weather
+        add_weather(box, self.window)
 
     def vpn(self, box):
         win = self.window

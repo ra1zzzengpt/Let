@@ -83,7 +83,7 @@ def changes(config, state):
             theme = json.loads(new)
             for key in ('height', 'spacing', 'margin-top', 'margin-left', 'margin-right'):
                 current[key] = theme[key]
-            for key in ('cpu', 'memory', 'backlight', 'hyprland/language'):
+            for key in ('cpu', 'memory', 'backlight', 'hyprland/language', 'custom/weather'):
                 if key in current and 'on-click' not in current[key]:
                     current[key]['on-click'] = theme[key]['on-click']
             if 'custom/equalizer' not in current and 'custom/equalizer' in theme:

@@ -72,5 +72,6 @@
   "waybar/mullvad_status.py": null,
   "hypr/material/widget_feeds.py": null,
   "hypr/material/settings_motion.py": null,
-  "waybar/workspace_session.py": "79e0b9c5ef2aa17d54707829995e35e25e66a7aed995f9c6eddbae4214b916c5"
+  "waybar/workspace_session.py": "79e0b9c5ef2aa17d54707829995e35e25e66a7aed995f9c6eddbae4214b916c5",
+  "waybar/weather_card.py": null
 }

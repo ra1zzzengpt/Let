@@ -90,7 +90,8 @@
     "exec": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/weather.py\"",
     "return-type": "json",
     "interval": 1800,
-    "tooltip": true
+    "tooltip": true,
+    "on-click": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/popups.py\" weather"
   },
   "fixed-center": true,
   "group/date-weather": {

@@ -19,8 +19,10 @@ class WeatherTest(unittest.TestCase):
 
     def test_panel_contract(self):
         result=self.fetch()
-        self.assertEqual(set(result),{'text','tooltip'})
-        self.assertTrue(result['text'].endswith('-3°C'))
+        self.assertEqual(set(result),{'text','tooltip','class'})
+        import xml.etree.ElementTree as ET
+        self.assertIn('-3°',''.join(ET.fromstring('<root>'+result['text']+'</root>').itertext()))
+        self.assertEqual(result['class'],'snow')
         self.assertIn('A &amp; B',result['tooltip'])
 
     def test_desktop_details_and_missing_daily(self):

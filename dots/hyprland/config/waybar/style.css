@@ -150,3 +150,8 @@ button:active { border-radius: 10px; }
 #custom-vpn.connecting, #custom-vpn.disconnecting { color: @primary; }
 #custom-vpn.error, #custom-vpn.unavailable, #custom-vpn.blocked { color: @error; }
 #custom-vpn:hover { background: @raised; }
+
+/* Weather face: larger condition glyph, bold temperature and a soft capsule. */
+#custom-weather { background: @raised; border-radius: 16px; padding: 0 12px; margin: 2px 4px; font-size: 14px; }
+#custom-weather:hover { background: alpha(@primary, 0.22); }
+#custom-weather.offline { color: @muted; }

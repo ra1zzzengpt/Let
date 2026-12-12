@@ -36,6 +36,8 @@ def main():
     app.clock_timer=w.GLib.timeout_add(max(1,int((60-time.time()%60)*1000)),app.clock_tick)
     w.GLib.unix_signal_add(w.GLib.PRIORITY_DEFAULT,signal.SIGTERM,lambda:loop.quit() or False)
     try:loop.run()
-    finally:app.audio.stop()
+    finally:
+        app.feeds.stop()
+        app.audio.stop()
 
 if __name__=='__main__':main()

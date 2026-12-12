@@ -284,3 +284,14 @@ Settings has separate GitHub, Weather, Server and Dev session pages.
 `waybar/popup_position.py` captures monitor-local click coordinates for GTK and
 Fuzzel menus; GTK placement is updated when the popup changes size.
 Installer prompts cover installation choices; personal widget data is configured afterward.
+
+## Information feeds
+
+`widget_feeds.py` maps information kinds to shared GitHub/server/network/uptime
+feeds. `Feeds.sync` starts at most one worker per requested family; results return
+via the injected GLib dispatcher. `stop` ignores late results. Desktop and lock
+workers both stop feeds on exit. Server requests use existing `server_status`
+configuration; GitHub reuses `github_activity` and labels contribution levels
+accurately. `Surface.draw_information` draws all new types without card backgrounds.
+The calendar uses the existing minute redraw. Keep preview contexts free of network
+requests: missing feeds render an explicit waiting state.

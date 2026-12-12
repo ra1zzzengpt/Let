@@ -714,3 +714,15 @@ country selector backed by `mullvad relay list`. Install and sign in to Mullvad
 first; the panel uses its existing local daemon and never stores account credentials.
 Hide or reorder it in Settings → Waybar. Applying updates introduces the module
 once and preserves subsequent visibility choices.
+
+Eight additional information widgets are available in the desktop and lock-screen
+galleries: GitHub activity (20-week heatmap), GitHub streak, Server overview
+(CPU/RAM/root disk), Server traffic, Containers, Calendar, Network traffic and Uptime.
+GitHub uses the public contribution calendar, which includes more than commits;
+intensity levels are not presented as commit counts. Settings → GitHub sets the
+username, and Settings → Server configures the existing Let server agent.
+Unavailable metrics remain unknown. Server widgets share one request every ten
+seconds; GitHub uses its existing six-hour cache. Local traffic shows deltas over
+all non-loopback interfaces (tunnels can count the same traffic twice).
+Collectors run only for visible widgets or an active editor and stop publishing
+when the renderer exits. No account tokens or example metrics are saved in layouts.

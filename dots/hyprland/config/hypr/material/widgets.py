@@ -29,6 +29,7 @@ import weather
 from material_surface import flower, draw_surface
 import widget_layout as layouts
 import lock_layout
+from widget_feeds import Feeds, FAMILIES
 from widget_audio import Spectrum
 from widget_metrics import Metrics, KINDS as METRIC_KINDS
 from wallpaper_library import STATE as WALLPAPER_STATE, DEFAULT as DEFAULT_WALLPAPER
@@ -313,6 +314,7 @@ class Surface:
         kind=item['kind']
         if kind=='clock':self.draw_clock(cr,w,h)
         elif kind=='weather':self.draw_weather(cr,w,h)
+        elif kind in FAMILIES or kind=='calendar':self.draw_information(cr,w,h,kind)
         elif kind=='visualizer':self.draw_audio(cr,w,h)
         elif kind in LIVE_KINDS|STATIC_KINDS:self.draw_live(cr,w,h,item)
         elif kind in layouts.LOCK_SPECS:self.draw_lock_element(cr,w,h,kind)
@@ -372,6 +374,121 @@ class Surface:
             weather_icon(cr,0,0,icon,entry.get('day',True),accent,fg);cr.restore()
             text(cr,degrees(entry.get('temperature')),x,180,12,fg,center=True)
         text(cr,'Offline · last reading' if self.app.weather_offline and data else 'Open-Meteo',w/2,189,7,muted,center=True)
+
+    def draw_information(self,cr,w,h,kind):
+        import calendar
+        from widget_feeds import FAMILIES, number
+        import server_status as server
+        accent,fg,muted=self.app.colors[3:6]
+        feed=getattr(self.app,'feeds',None)
+        data=feed.data.get(FAMILIES.get(kind),{}) if feed else {}
+        title=layouts.SPECS[kind][0]
+        fitted_text(cr,title.upper(),14,23,11,muted,w-28)
+        if kind=='calendar':
+            now=dt.date.today()
+            text(cr,now.strftime('%B'),14,62,32,fg)
+            text(cr,str(now.year),w-50,60,13,muted)
+            for i,day in enumerate(('M','T','W','T','F','S','S')):
+                text(cr,day,28+i*38,91,10,muted,center=True)
+            weeks=calendar.Calendar().monthdayscalendar(now.year,now.month)
+            for row,week in enumerate(weeks):
+                for col,day in enumerate(week):
+                    if not day:continue
+                    x,y=28+col*38,117+row*27
+                    if day==now.day:
+                        color(cr,accent);cr.arc(x,y-5,13,0,math.tau);cr.fill()
+                    text(cr,str(day),x,y,13,self.app.colors[1] if day==now.day else fg,center=True)
+            return
+        if not data or data.get('error'):
+            text(cr,'—',14,h*.53,46,fg)
+            fitted_text(cr,data.get('error','Waiting for data'),14,h-22,12,muted,w-28)
+            return
+        if kind in ('github_activity','github_streak'):
+            fitted_text(cr,'@'+data['username'],14,49,17,fg,w-28)
+            if kind=='github_activity':
+                today=dt.date.today()
+                start=today-dt.timedelta(days=today.weekday()+7*19)
+                for week in range(20):
+                    for day in range(7):
+                        date=start+dt.timedelta(days=week*7+day)
+                        if date>today:continue
+                        value=data['days'].get(date.isoformat())
+                        x,y=15+week*17,66+day*17
+                        color(cr,accent,.13 if not value else .3+.175*value)
+                        rounded(cr,x,y,12,12,3)
+                        if value is None:cr.set_line_width(.8);cr.stroke()
+                        else:cr.fill()
+                text(cr,f"{data['active_days']} active days / last 30",14,205,12,fg)
+                text(cr,'Cached · offline' if data.get('stale') else 'Contributions',14,226,10,muted)
+                text(cr,'Less',200,226,9,muted)
+                for level in range(5):
+                    color(cr,accent,.13 if not level else .3+.175*level)
+                    rounded(cr,227+level*14,217,10,10,2);cr.fill()
+                text(cr,'More',303,226,9,muted)
+            else:
+                text(cr,str(data['streak']),14,120,68,accent)
+                text(cr,'day streak',14,146,17,fg)
+                fitted_text(cr,'Cached · offline' if data.get('stale') else f"{data['active_days']} active days in the last month",14,180,11,muted,w-28)
+            return
+        if kind=='uptime':
+            seconds=number(data.get('seconds'))
+            value=server.format_duration(seconds) if seconds is not None else '—'
+            fitted_text(cr,value,14,92,42,fg,w-28)
+            text(cr,'Since this system booted',14,127,12,muted)
+            return
+        if kind in ('network','server_network'):
+            network=data.get('network') or {} if kind=='server_network' else data
+            rx=number(network.get('rx_bytes_per_second' if kind=='server_network' else 'rx'))
+            tx=number(network.get('tx_bytes_per_second' if kind=='server_network' else 'tx'))
+            for label,value,y in [('↓',rx,73),('↑',tx,116)]:
+                text(cr,label,14,y,28,accent)
+                fitted_text(cr,server.format_rate(value) if value is not None else '—',48,y,26,fg,w-60)
+            if kind=='network':
+                history=data.get('history',{}); samples=history.get('rx',[])
+                maximum=max([v for v in samples+history.get('tx',[]) if v is not None]+[1])
+                for key,shade in [('rx',accent),('tx',muted)]:
+                    color(cr,shade,.9);cr.set_line_width(2);started=False
+                    for i,value in enumerate(history.get(key,[])):
+                        if value is None:started=False;continue
+                        x=16+i*(w-32)/39;y=h-22-value/maximum*40
+                        if started:cr.line_to(x,y)
+                        else:cr.move_to(x,y);started=True
+                    cr.stroke()
+                text(cr,'ALL INTERFACES · 3 MIN',14,h-5,8,muted)
+            else:
+                fitted_text(cr,data.get('label','Server'),14,h-22,12,muted,w-28)
+            return
+        if kind=='server_containers':
+            docker=data.get('docker') or {}
+            if not docker.get('available'):
+                text(cr,'—',14,85,46,fg);text(cr,'Docker unavailable',14,122,13,muted);return
+            running=number(docker.get('running'))
+            text(cr,str(int(running)) if running is not None else '—',14,82,48,accent)
+            text(cr,'running containers',92,77,14,fg)
+            rows=docker.get('containers') or []
+            for i,row in enumerate(rows[:4]):
+                state=str(row.get('state') or row.get('status') or 'unknown')
+                color(cr,accent if state=='running' else muted,.9);cr.arc(20,109+i*27,3,0,math.tau);cr.fill()
+                fitted_text(cr,str(row.get('name') or row.get('id') or 'Container'),32,114+i*27,12,fg,w-125)
+                fitted_text(cr,state,w-90,114+i*27,10,muted,76)
+            if not rows:text(cr,'No container details',14,123,12,muted)
+            return
+        # Server dashboard: three concentric gauges and independent metric rows.
+        fitted_text(cr,data.get('label','Server'),14,49,21,fg,w-28)
+        root=server._root_filesystem(data) or {}
+        metrics=[('CPU',number((data.get('cpu') or {}).get('percent'))),
+                 ('RAM',number((data.get('memory') or {}).get('percent'))),('DISK',number(root.get('percent')))]
+        cr.set_line_cap(cairo.LINE_CAP_ROUND)
+        for i,(label,value) in enumerate(metrics):
+            radius=55-i*13
+            color(cr,accent,.16);cr.set_line_width(7);cr.arc(76,124,radius,-math.pi/2,math.pi*1.5);cr.stroke()
+            if value is not None:
+                color(cr,accent,1-i*.20);cr.arc(76,124,radius,-math.pi/2,-math.pi/2+math.tau*min(100,value)/100);cr.stroke()
+            text(cr,label,158,87+i*34,11,muted)
+            text(cr,f'{value:.0f}%' if value is not None else '—',228,88+i*34,22,fg)
+        uptime=number((data.get('host') or {}).get('uptime_seconds'))
+        text(cr,'UP '+(server.format_duration(uptime) if uptime is not None else '—'),14,207,11,muted)
+        text(cr,'LIVE · 10s',w-82,207,9,accent)
 
     def draw_live(self,cr,w,h,item):
         # Exact normalized cubic contours exported from AndroidX MaterialShapes.
@@ -457,6 +574,7 @@ class Widgets(Gtk.Application):
         super().__init__(application_id='local.homelet.DesktopWidgets',flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
         self.views={};self.editor=None;self.chooser=None;self.layout={};self.monitors={};self.monitor_scales={};self.prepare_timer=None;self.monitor_watches={};self.monitor_refresh=None
         self.weather_data={};self.weather_offline=False;self.fetching=False;self.weather_updated=0
+        self.feeds=Feeds(GLib.idle_add,self.redraw)
         self.colors=palettes.PALETTES[palettes.selected()]
         self.audio=Spectrum(self.redraw_audio);self.minute=None
         self.metrics=Metrics();self.metric_data={};self.metric_busy=False;self.metric_updated=0;self.metric_previous={};self.metric_transition=0;self.animation_timer=None
@@ -596,6 +714,7 @@ class Widgets(Gtk.Application):
     def sync_data(self):
         kinds={i['kind'] for i in self.all_items()}
         self.audio.sync('visualizer' in kinds)
+        self.feeds.sync(kinds)
         self.ensure_animation()
         wanted=kinds & METRIC_KINDS
         if wanted and not self.metric_busy and time.monotonic()-self.metric_updated>=2:
@@ -662,6 +781,7 @@ class Widgets(Gtk.Application):
         self.sync_data();return True
 
     def shutdown(self,*_):
+        self.feeds.stop()
         self.audio.stop()
         if self.prepare_timer:GLib.source_remove(self.prepare_timer)
         if self.monitor_refresh:GLib.source_remove(self.monitor_refresh)

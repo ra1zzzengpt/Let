@@ -1380,12 +1380,19 @@ class Settings(Gtk.Application):
         inner.pack_start(self.button('Save Dev session', save_session, 'primary-btn'), False, False, 0)
         self.content.pack_start(card, False, False, 0)
 
+    def open_panel_editor(self, *_):
+        if self.busy:
+            return
+        import panel_editor
+        panel_editor.open_editor(self)
+
     def page_waybar(self):
         self.heading(
             'Your panel, your essentials.',
             'Show, hide and reorder modules. Changes apply immediately; module actions and personal settings are preserved.',
         )
         card, inner = self.card()
+        inner.pack_start(self.button('Arrange panel…', self.open_panel_editor), False, False, 0)
         mode = Gtk.ComboBoxText()
         for key, title in [('numbers', 'Numbers'), ('icons', 'Application icons'), ('mixed', 'Number + icons')]:
             mode.append(key, title)

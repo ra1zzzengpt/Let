@@ -457,3 +457,9 @@ flowboxchild {
   outline: none;
   background: transparent;
 }
+
+.panel-editor.background, .panel-editor .dialog-vbox, .panel-editor .dialog-action-area { background: @surface; color: @text; }
+.panel-editor .badge-pill { background: @raised; color: @text; padding: 12px; }
+.panel-module { border: 1px solid alpha(@text, 0.15); border-radius: 12px; background: @raised; }
+.panel-module:drop(active) { background: alpha(@primary, 0.3); }
+.panel-step { min-width: 22px; min-height: 28px; padding: 2px; border-radius: 8px; }

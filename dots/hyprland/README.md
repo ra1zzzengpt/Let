@@ -764,3 +764,5 @@ The GitHub popup lists the five latest public authored commits below the contrib
 Server popup → **Open SSH** launches Kitty with the configured host and SSH port. The host can be an SSH config alias or `user@host`; authentication stays in the terminal. With only an agent URL configured, set the SSH host in Settings → Server first.
 
 Settings has a search field (**Ctrl+F**, **Esc** to clear). Search page names or setting keywords in English or Russian, then select a result to open its section.
+
+Settings → Waybar → **Arrange panel…** opens the drag-and-drop editor. Move modules between Left, Center, Right and Hidden; the preview updates as you arrange them. **Save** applies the draft with a backup; **Cancel** leaves the panel untouched. Group contents and custom module actions are preserved.

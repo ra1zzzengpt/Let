@@ -304,3 +304,7 @@ worker while open; `notification_history.py` normalizes them without saving
 message bodies. Only user clicks dismiss notifications or invoke their actions.
 Settings has a separate `custom/settings` button and SVG mini-logo. Power actions
 retain explicit confirmation; cancel returns to the drawer's action tiles.
+
+## Panel layout editor
+
+`material/panel_editor.py` keeps its drag-and-drop draft in memory. Only Save writes the three top-level Waybar module lists, preserving module definitions and nested groups. Compare the original layout before saving to detect concurrent edits; back up and roll back on reload errors. Preview and Cancel must never write configuration.

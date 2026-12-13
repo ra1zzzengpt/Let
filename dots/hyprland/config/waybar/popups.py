@@ -358,7 +358,7 @@ class Popup(Gtk.Application):
 
     def activate_command(self, app, invocation):
         mode = invocation.get_arguments()[-1]
-        if mode not in ("volume", "brightness", "power", "calendar", "github", "clock", "ssh", "cpu", "memory", "themes", "vpn", "weather", "media"):
+        if mode not in ("volume", "brightness", "power", "calendar", "github", "clock", "ssh", "cpu", "memory", "themes", "vpn", "weather", "media", "clipboard"):
             return 2
         if self.window and self.mode == mode:
             self.window.destroy()
@@ -391,7 +391,7 @@ class Popup(Gtk.Application):
         box.set_border_width(16 if mode == 'power' else 20)
         win.add(box)
         header = Gtk.Box(spacing=12)
-        title = {"volume": "Volume", "brightness": "Brightness", "power": "System", "calendar": "Calendar", "github": "GitHub", "clock": "Timer / Stopwatch", "ssh": "Server", "cpu": "Processor", "memory": "Memory", "themes": "Colors", "vpn": "Mullvad VPN", "weather": "Weather", "media": "Now playing"}[mode]
+        title = {"volume": "Volume", "brightness": "Brightness", "power": "System", "calendar": "Calendar", "github": "GitHub", "clock": "Timer / Stopwatch", "ssh": "Server", "cpu": "Processor", "memory": "Memory", "themes": "Colors", "vpn": "Mullvad VPN", "weather": "Weather", "media": "Now playing", "clipboard": "Clipboard"}[mode]
         emblem = Gtk.Label(label="✦")
         emblem.get_style_context().add_class("popup-emblem")
         header.pack_start(emblem, False, False, 0)
@@ -987,6 +987,10 @@ class Popup(Gtk.Application):
         timer = GLib.timeout_add_seconds(15, tick)
         win.connect("destroy", lambda _: GLib.source_remove(timer))
         start()
+
+    def clipboard(self, box):
+        from clipboard_popup import ClipboardPanel
+        ClipboardPanel(box, self.window)
 
     def media(self, box):
         from media_popup import add_media

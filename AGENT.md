@@ -308,3 +308,7 @@ retain explicit confirmation; cancel returns to the drawer's action tiles.
 ## Panel layout editor
 
 `material/panel_editor.py` keeps its drag-and-drop draft in memory. Only Save writes the three top-level Waybar module lists, preserving module definitions and nested groups. Compare the original layout before saving to detect concurrent edits; back up and roll back on reload errors. Preview and Cancel must never write configuration.
+
+## Clipboard history
+
+`hypr/clipboard.sh` starts independently locked text/image wl-paste watchers using the existing Cliphist database. Super+C opens `waybar/clipboard_popup.py` through the shared popup application. `clipboard_history.py` decodes before copying, preserves common image MIME types and stores pins as private content-addressed files. Never read or print the user's clipboard contents during tests: use an isolated temporary database and mock wl-copy. GTK previews and actions run in workers, with late preview results ignored after filtering or closing.

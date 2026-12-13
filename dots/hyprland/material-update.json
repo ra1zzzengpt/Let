@@ -82,5 +82,8 @@
   "waybar/media_popup.py": null,
   "waybar/github_commits.py": null,
   "hypr/material/settings_search.py": null,
-  "hypr/material/panel_editor.py": null
+  "hypr/material/panel_editor.py": null,
+  "waybar/clipboard_history.py": null,
+  "waybar/clipboard_popup.py": null,
+  "hypr/clipboard.sh": "3bb21093ca1e3684f1a64289dfeceb8f70542a7cdb830b339566a7cad5c51cbb"
 }

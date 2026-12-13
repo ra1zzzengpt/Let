@@ -383,6 +383,10 @@ class Popup(Gtk.Application):
         if mode == 'power':
             popup_position.attach_drawer(win,origin)
             win.get_style_context().add_class('system-drawer')
+        elif mode == 'clipboard':
+            # Keep the clipboard centered below the panel, independent of cursor X.
+            fixed = dict(origin, x=origin['width'] / 2) if origin else None
+            popup_position.attach(win, fixed)
         else:
             popup_position.attach(win, origin)
         win.connect("key-press-event", lambda w, e: w.destroy() if e.keyval == Gdk.KEY_Escape else False)

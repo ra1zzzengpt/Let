@@ -140,7 +140,8 @@ class ClipboardPanel:
             copy_button.set_tooltip_text('Copy to clipboard')
             copy_button.connect('clicked', lambda _, row=row: self.copy(row))
             line.pack_start(copy_button, True, True, 0)
-            actions = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+            actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
+            actions.set_valign(Gtk.Align.CENTER)
             if not row['pin']:
                 pin = Gtk.Button(label='☆')
                 pin.set_tooltip_text('Keep in pinned entries')

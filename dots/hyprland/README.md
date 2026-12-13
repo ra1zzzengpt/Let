@@ -770,3 +770,5 @@ Settings → Waybar → **Arrange panel…** opens the drag-and-drop editor. Mov
 **Super+C** opens clipboard history with text search, image thumbnails, All/Text/Images/Pinned filters and per-entry deletion. Click an entry or press Enter to copy the first result, then paste normally. ☆ keeps a separate pinned copy; × on a pin unpins it. Text and image watchers share the existing 200-item Cliphist database; pinned copies live privately in `$XDG_STATE_HOME/homelet/clipboard-pins`. Previews and pinning support entries up to 20 MB. Escape closes without changing the clipboard.
 
 The wallpaper picker spans the bottom of the monitor and adapts the number of visible previews to its width. Arrow keys browse; select a preview and press Enter to apply.
+
+Clipboard history opens at a fixed top-center position below Waybar on the current monitor. Pin and delete controls sit side by side, vertically centered alongside each entry.

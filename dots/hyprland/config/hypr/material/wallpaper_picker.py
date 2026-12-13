@@ -53,7 +53,9 @@ class Picker(Gtk.Application):
         Layer.init_for_window(win); Layer.set_namespace(win, 'homelet-wallpaper-picker')
         Layer.set_layer(win, Layer.Layer.OVERLAY)
         Layer.set_keyboard_mode(win, Layer.KeyboardMode.EXCLUSIVE)
-        Layer.set_anchor(win, Layer.Edge.BOTTOM, True); Layer.set_margin(win, Layer.Edge.BOTTOM, 24)
+        Layer.set_anchor(win, Layer.Edge.BOTTOM, True); Layer.set_margin(win, Layer.Edge.BOTTOM, 12)
+        for edge in (Layer.Edge.LEFT, Layer.Edge.RIGHT):
+            Layer.set_anchor(win, edge, True); Layer.set_margin(win, edge, 12)
         win.connect('destroy', self.closed); win.connect('key-press-event', self.key)
         outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12); outer.set_border_width(18); win.add(outer)
         header = Gtk.Box(spacing=10); outer.pack_start(header,False,False,0)
@@ -70,16 +72,11 @@ class Picker(Gtk.Application):
         for key,label in EFFECTS.items():self.effect.append(key,label)
         self.effect.set_active_id(self.settings['effect'])
         self.effect_handler=self.effect.connect('changed',self.change_effect);effects.pack_start(self.effect,True,True,0)
-        row = Gtk.Box(spacing=10); outer.pack_start(row,False,False,0)
+        self.card_count = 3
+        self.row = Gtk.Box(spacing=10, homogeneous=True)
+        outer.pack_start(self.row, False, False, 0)
+        self.row.connect('size-allocate', self.resize_cards)
         self.cards = []
-        for offset in (-1,0,1):
-            card = Gtk.Button(); card.get_style_context().add_class('card')
-            if offset == 0: card.get_style_context().add_class('current')
-            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=6); card.add(box)
-            im = Gtk.Image(); im.set_size_request(220 if offset == 0 else 140,140); box.pack_start(im,False,False,0)
-            name = Gtk.Label(); name.set_ellipsize(Pango.EllipsizeMode.END); name.set_max_width_chars(23 if offset == 0 else 15); box.pack_start(name,False,False,0)
-            card.connect('clicked',lambda _,step=offset: self.move(step) if step else self.apply_selected())
-            row.pack_start(card,False,False,0); self.cards.append((card,im,name))
         controls = Gtk.Box(spacing=10); outer.pack_start(controls,False,False,0)
         for label,step in [('‹',-1),('›',1)]:
             b = Gtk.Button(label=label); b.connect('clicked',lambda _,d=step:self.move(d)); controls.pack_start(b,False,False,0)
@@ -126,13 +123,51 @@ class Picker(Gtk.Application):
         self.count.set_text(f'{self.index+1} / {len(self.paths)}' if self.paths else 'No matches')
         self.apply.set_sensitive(bool(self.paths) and not self.busy); self.favorite.set_sensitive(bool(self.paths))
         self.favorite.set_label('★' if str(self.selected) in self.settings['favorites'] else '☆')
-        for offset,(card,im,name) in zip((-1,0,1),self.cards):
-            im.clear(); card.set_sensitive(bool(self.paths))
-            if not self.paths: name.set_text(''); continue
-            path = self.paths[(self.index+offset)%len(self.paths)]
-            name.set_text(path.stem); card.set_tooltip_text(str(path))
-            future = self.pool.submit(self.thumbnail,path,220 if offset == 0 else 140,140,self.effect.get_active_id())
-            future.add_done_callback(lambda f,img=im,g=generation:GLib.idle_add(self.thumbnail_ready,f,img,g))
+        for child in self.row.get_children():
+            child.destroy()
+        self.cards = []
+        count = min(self.card_count, len(self.paths))
+        start = max(0, min(self.index - count // 2, len(self.paths) - count))
+        for index in range(start, start + count):
+            path = self.paths[index]
+            card = Gtk.Button()
+            card.get_style_context().add_class('card')
+            if index == self.index:
+                card.get_style_context().add_class('current')
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+            card.add(box)
+            im = Gtk.Image()
+            im.set_size_request(150, 140)
+            box.pack_start(im, False, False, 0)
+            name = Gtk.Label(label=path.stem)
+            name.set_ellipsize(Pango.EllipsizeMode.END)
+            name.set_max_width_chars(18)
+            box.pack_start(name, False, False, 0)
+            card.set_tooltip_text(str(path))
+            card.connect('clicked', lambda _, i=index: self.select_card(i))
+            self.row.pack_start(card, True, True, 0)
+            self.cards.append((card, im, name))
+            future = self.pool.submit(self.thumbnail, path, 180, 140, self.effect.get_active_id())
+            future.add_done_callback(lambda f, img=im, g=generation: GLib.idle_add(self.thumbnail_ready, f, img, g))
+        self.row.show_all()
+
+    def select_card(self, index):
+        if index == self.index:
+            self.apply_selected()
+        else:
+            self.index = index
+            self.render()
+
+    def resize_cards(self, _, allocation):
+        count = max(1, allocation.width // 200)
+        if count != self.card_count:
+            self.card_count = count
+            GLib.idle_add(self.render_if_open)
+
+    def render_if_open(self):
+        if self.window:
+            self.render()
+        return False
 
     @staticmethod
     def thumbnail(path,w,h,effect):

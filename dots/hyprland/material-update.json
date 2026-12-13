@@ -74,5 +74,8 @@
   "hypr/material/settings_motion.py": null,
   "waybar/workspace_session.py": "79e0b9c5ef2aa17d54707829995e35e25e66a7aed995f9c6eddbae4214b916c5",
   "waybar/weather_card.py": null,
-  "waybar/vpn_popup.py": null
+  "waybar/vpn_popup.py": null,
+  "waybar/notification_history.py": null,
+  "waybar/system_panel.py": null,
+  "waybar/settings-logo.svg": null
 }

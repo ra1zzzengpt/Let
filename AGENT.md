@@ -8,7 +8,7 @@
 
 ## Как устроен интерфейс
 
-Путь пользователя: Settings (**Super+I** или меню питания → **Settings**) → **Displays → Desktop widgets** / **Lock screen** → редактор.
+Путь пользователя: Settings (**Super+I** или отдельная кнопка **Settings** в Waybar) → **Displays → Desktop widgets** / **Lock screen** → редактор.
 В редакторе выбирают тип из списка и нажимают **Add**. Виджеты перемещаются
 мышью; нижний правый угол меняет **единый масштаб**, а не ширину и высоту
 независимо. **Save** сохраняет, **Cancel / Esc** отменяет, **Remove / Delete**
@@ -295,3 +295,12 @@ configuration; GitHub reuses `github_activity` and labels contribution levels
 accurately. `Surface.draw_information` draws all new types without card backgrounds.
 The calendar uses the existing minute redraw. Keep preview contexts free of network
 requests: missing feeds render an explicit waiting state.
+
+## System drawer
+
+Waybar's power button opens `homelet-system-panel`, a right-anchored layer surface
+animated by Hyprland. `system_panel.py` reads Mako active/history buffers in a
+worker while open; `notification_history.py` normalizes them without saving
+message bodies. Only user clicks dismiss notifications or invoke their actions.
+Settings has a separate `custom/settings` button and SVG mini-logo. Power actions
+retain explicit confirmation; cancel returns to the drawer's action tiles.

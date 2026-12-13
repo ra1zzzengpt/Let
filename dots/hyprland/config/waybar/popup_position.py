@@ -56,3 +56,17 @@ def fuzzel_args(origin):
     return ['--anchor=top-left', '--y-margin=8', '--output=' + origin['name'],
             '--width=' + str(max(8, int((width - 40) / 10))),
             '--x-margin=' + str(left_margin(origin['x'], width, origin['width']))]
+
+
+def attach_drawer(window,origin):
+    """Use the clicked monitor but anchor the system panel to its right edge."""
+    from gi.repository import Gdk, GtkLayerShell as Layer
+    display=Gdk.Display.get_default()
+    monitor=display.get_monitor_at_point(int(origin['global_x']),int(origin['global_y'])) if origin else display.get_primary_monitor() or display.get_monitor(0)
+    if monitor:Layer.set_monitor(window,monitor)
+    width=monitor.get_geometry().width if monitor else 1920
+    window.set_size_request(min(420,max(240,width-16)),-1)
+    Layer.set_exclusive_zone(window,0)
+    for edge in (Layer.Edge.TOP,Layer.Edge.BOTTOM,Layer.Edge.RIGHT):
+        Layer.set_anchor(window,edge,True);Layer.set_margin(window,edge,8)
+    Layer.set_anchor(window,Layer.Edge.LEFT,False)

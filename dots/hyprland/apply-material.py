@@ -92,6 +92,11 @@ def changes(config, state):
                 if isinstance(right, list) and 'custom/equalizer' not in right:
                     index = right.index('backlight') if 'backlight' in right else len(right)
                     right.insert(index, 'custom/equalizer')
+            if 'custom/settings' not in current:
+                current['custom/settings'] = theme['custom/settings']
+                left = current.get('modules-left')
+                if isinstance(left,list) and 'custom/settings' not in left:
+                    left.insert(left.index('custom/power')+1 if 'custom/power' in left else 0,'custom/settings')
             if 'custom/vpn' not in current:
                 current['custom/vpn'] = theme['custom/vpn']
                 right = current.get('modules-right')
@@ -102,6 +107,10 @@ def changes(config, state):
                 if key in current:
                     current[key]['format'] = current[key].get('format', '').removesuffix(' |')
             new = (json.dumps(current, ensure_ascii=False, indent=2) + '\n').encode()
+        elif relative == 'mako/config' and old is not None:
+            text = old.decode()
+            global_config = text.split('[',1)[0]
+            new = old if re.search(r'(?m)^\s*max-history\s*=',global_config) else b'max-history=30\n'+old
         elif relative in ('waybar/colors.css', 'hypr/material/colors.lua') and old is not None:
             new = old  # User-selected palette survives visual updates.
         elif relative in ('hypr/config/keybinds.lua', 'hypr/hypridle.conf') and old is not None:

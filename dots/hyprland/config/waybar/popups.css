@@ -66,3 +66,12 @@ progressbar.corebar { min-width: 0; }
 .country-list row { border-radius: 12px; }
 .country-list row:selected { background: alpha(@primary, 0.20); }
 .country-list row:hover { background: alpha(@primary, 0.12); }
+
+.system-drawer { border-radius: 24px; }
+.drawer-clock { font-size: 40px; font-weight: bold; color: @primary; }
+.notification-card { padding: 14px; border-radius: 18px; background: @raised; }
+.notification-title { font-size: 14px; font-weight: bold; }
+.notification-action { padding: 5px 10px; font-size: 11px; background: alpha(@primary, 0.12); }
+.empty-notifications { font-size: 38px; color: @primary; }
+.power-tile { padding: 12px 8px; border-radius: 18px; }
+.power-tile label { font-size: 12px; }

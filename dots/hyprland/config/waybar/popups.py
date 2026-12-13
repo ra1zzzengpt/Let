@@ -377,14 +377,18 @@ class Popup(Gtk.Application):
         win.connect("draw", self.draw_surface)
         win.set_resizable(False)
         Layer.init_for_window(win)
-        Layer.set_namespace(win, "minimal-popup")
+        Layer.set_namespace(win, "homelet-system-panel" if mode == "power" else "minimal-popup")
         Layer.set_layer(win, Layer.Layer.OVERLAY)
         Layer.set_keyboard_mode(win, Layer.KeyboardMode.EXCLUSIVE)
-        popup_position.attach(win, origin)
+        if mode == 'power':
+            popup_position.attach_drawer(win,origin)
+            win.get_style_context().add_class('system-drawer')
+        else:
+            popup_position.attach(win, origin)
         win.connect("key-press-event", lambda w, e: w.destroy() if e.keyval == Gdk.KEY_Escape else False)
         win.connect("destroy", self.closed)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-        box.set_border_width(20)
+        box.set_border_width(16 if mode == 'power' else 20)
         win.add(box)
         header = Gtk.Box(spacing=12)
         title = {"volume": "Volume", "brightness": "Brightness", "power": "System", "calendar": "Calendar", "github": "GitHub", "clock": "Timer / Stopwatch", "ssh": "Server", "cpu": "Processor", "memory": "Memory", "themes": "Colors", "vpn": "Mullvad VPN", "weather": "Weather"}[mode]
@@ -602,26 +606,25 @@ class Popup(Gtk.Application):
         box.pack_start(caption, False, False, 0)
 
     def power(self, box):
-        actions = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=5)
-        reveal = Gtk.Revealer()
-        reveal.set_transition_type(Gtk.RevealerTransitionType.SLIDE_DOWN)
-        reveal.set_transition_duration(220)
-        reveal.add(actions)
-        box.pack_start(reveal, False, False, 0)
-        GLib.idle_add(lambda: reveal.set_reveal_child(True))
-        icons = {"settings": "settings", "lock": "lock", "reboot": "reboot", "poweroff": "power"}
-        for label, action in [("Settings", "settings"), ("Lock", "lock"), ("Reboot", "reboot"), ("Power off", "poweroff")]:
-            button = self.power_button(
-                label,
-                lambda _button, value=action: self.power_action(_button, value, actions),
-                icons[action],
-            )
-            actions.pack_start(button, False, True, 0)
+        from system_panel import SystemPanel
+        SystemPanel(box,self.window)
+        actions=Gtk.Box(spacing=8,homogeneous=True)
+        box.pack_end(actions,False,False,8)
+        self.power_controls(actions)
+
+    def power_controls(self, actions):
+        for child in actions.get_children():child.destroy()
+        for label,action,icon in [('Lock','lock','lock'),('Restart','reboot','reboot'),('Power off','poweroff','power')]:
+            button=Gtk.Button();button.get_style_context().add_class('power-tile')
+            content=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=6)
+            art=Gtk.DrawingArea();art.set_size_request(32,32);art.set_halign(Gtk.Align.CENTER)
+            art.connect('draw',lambda area,cr,k=icon:power_badge(cr,k,32,palettes.PALETTES[palettes.selected()]))
+            content.pack_start(art,False,False,0);content.pack_start(Gtk.Label(label=label),False,False,0)
+            button.add(content);button.connect('clicked',lambda btn,a=action:self.power_action(btn,a,actions))
+            actions.pack_start(button,True,True,0)
+        actions.show_all()
 
     def power_action(self, button, action, actions):
-        if action == "settings":
-            script=Path(os.getenv("XDG_CONFIG_HOME",Path.home()/".config"))/"hypr/material/settings.py"
-            subprocess.Popen([sys.executable,str(script)],start_new_session=True);self.window.destroy();return
         if action == "lock":
             try:
                 subprocess.Popen(["bash", str(Path(os.getenv("XDG_CONFIG_HOME", Path.home()/".config"))/"hypr/material/lock.sh")], start_new_session=True)
@@ -631,7 +634,7 @@ class Popup(Gtk.Application):
             return
         for child in actions.get_children():
             child.destroy()
-        cancel = self.power_button("Cancel", lambda _: self.window.destroy(), "cancel")
+        cancel = self.power_button("Cancel", lambda _: self.power_controls(actions), "cancel")
         confirm = self.power_button(
             "Confirm " + ("reboot" if action == "reboot" else "power off"),
             lambda button: self.confirm_power(button, action, actions),

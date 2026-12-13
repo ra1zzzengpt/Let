@@ -741,3 +741,11 @@ Mullvad's popup shows a single state-aware Connect / Disconnect / Cancel action,
 a reconnect shortcut, and a collapsible country picker with search. Selecting a
 country does not reconnect until **Connect to…** is pressed. Background status
 refreshes preserve the selection and leave controls usable.
+
+The power button opens a right-hand system drawer inspired by
+[Serpantinum's SystemPanel](https://github.com/ilyamiro/serpantinum/blob/master/src/quickshell/syspanel/SystemPanel.qml),
+with time/date, Do Not Disturb, recent Mako notifications and lock/restart/shutdown
+controls. Restart and shutdown still require confirmation. Notifications remain
+in Mako's memory (up to 30 by default), never in a second on-disk archive. Existing
+custom history limits are preserved. **Settings** now has its own Let mini-logo
+button beside the system button in Waybar; it is no longer a power-menu action.

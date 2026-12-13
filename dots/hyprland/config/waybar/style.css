@@ -155,3 +155,8 @@ button:active { border-radius: 10px; }
 #custom-weather { background: @raised; border-radius: 16px; padding: 0 12px; margin: 2px 4px; font-size: 14px; }
 #custom-weather:hover { background: alpha(@primary, 0.22); }
 #custom-weather.offline { color: @muted; }
+
+#custom-settings { min-width: 32px; padding: 0 3px; margin: 0 2px; border-radius: 12px;
+    background-image: url("settings-logo.svg"); background-size: 24px 24px;
+    background-repeat: no-repeat; background-position: center; }
+#custom-settings:hover { background-color: @raised; }

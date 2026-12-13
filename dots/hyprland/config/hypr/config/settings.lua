@@ -69,3 +69,6 @@ if system_file then
   system_file:close()
   dofile(homelet_state .. "/homelet/system.lua")
 end
+
+-- System drawer motion is handled by the compositor, not GTK frame repainting.
+hl.layer_rule({ name = "homelet-system-drawer", match = { namespace = "^homelet-system-panel$" }, animation = "slide right" })

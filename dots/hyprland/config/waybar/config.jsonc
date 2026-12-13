@@ -5,6 +5,7 @@
   "spacing": 2,
   "modules-left": [
     "custom/power",
+    "custom/settings",
     "group/workspaces",
     "custom/session",
     "custom/equalizer"
@@ -120,7 +121,7 @@
     "format": "",
     "tooltip": true,
     "on-click": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/popups.py\" power",
-    "tooltip-format": "Lock, reboot or power off"
+    "tooltip-format": "System panel · recent notifications and power"
   },
   "custom/github": {
     "format": "",
@@ -276,5 +277,11 @@
     "interval": 5,
     "tooltip": true,
     "on-click": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/popups.py\" vpn"
+  },
+  "custom/settings": {
+    "format": " ",
+    "tooltip": true,
+    "tooltip-format": "Let Settings · Super+I",
+    "on-click": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/hypr/material/settings.py\""
   }
 }

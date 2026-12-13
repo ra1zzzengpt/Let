@@ -132,6 +132,20 @@ class MaterialTest(unittest.TestCase):
         self.run_update()
         self.assertNotIn('custom/vpn',json.loads(self.bar.read_text())['modules-right'])
 
+    def test_settings_button_and_personal_notification_history_survive_updates(self):
+        data=json.loads(self.bar.read_text());data.pop('custom/settings')
+        data['modules-left'].remove('custom/settings');self.bar.write_text(json.dumps(data))
+        mako=self.release/'mako/config';mako.write_text('max-history=7\nfont=Personal\n')
+        self.run_update()
+        data=json.loads(self.bar.read_text())
+        self.assertEqual(data['modules-left'][1],'custom/settings')
+        self.assertEqual(mako.read_text(),'max-history=7\nfont=Personal\n')
+        data['modules-left'].remove('custom/settings');self.bar.write_text(json.dumps(data))
+        mako.write_text('font=Personal\n[urgency=critical]\ndefault-timeout=0\n')
+        self.run_update()
+        self.assertNotIn('custom/settings',json.loads(self.bar.read_text())['modules-left'])
+        self.assertTrue(mako.read_text().startswith('max-history=30\nfont=Personal'))
+
     def test_open_editor_blocks_reload_and_process_paths_match(self):
         spec=importlib.util.spec_from_file_location('updater_guard',SCRIPT)
         module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
@@ -149,7 +163,7 @@ class MaterialTest(unittest.TestCase):
         # Layout changes preserve the existing module actions.
         baseline=json.loads(subprocess.check_output(['git','show','HEAD:dots/hyprland/config/waybar/config.jsonc'],cwd=ROOT))
         current=json.loads((ROOT/'config/waybar/config.jsonc').read_text())
-        self.assertEqual(current['modules-left'][:3], ['custom/power','group/workspaces','custom/session'])
+        self.assertEqual(current['modules-left'][:4], ['custom/power','custom/settings','group/workspaces','custom/session'])
         self.assertIn('tray',current['modules-right'])
         self.assertIn('cpu',current['modules-center'])
         for key,value in baseline.items():

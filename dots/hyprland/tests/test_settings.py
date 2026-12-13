@@ -85,9 +85,10 @@ class SettingsTest(unittest.TestCase):
             restored=b.reset_lock_layout('eDP-1',screen)
             self.assertTrue(any(i['kind']=='hint' for i in restored))
 
-    def test_power_menu_delegates_widget_editors_to_settings(self):
+    def test_settings_is_separate_from_power_panel(self):
         popups=(Path(__file__).resolve().parents[1]/'config/waybar/popups.py').read_text()
-        self.assertIn('("Settings", "settings")',popups)
+        self.assertNotIn('("Settings", "settings")',popups)
+        self.assertIn('custom/settings',self.data['modules-left'])
         self.assertNotIn('("Widgets", "widgets")',popups)
         self.assertNotIn('("Lock editor", "lock-edit")',popups)
 
@@ -319,7 +320,7 @@ class SettingsTest(unittest.TestCase):
         data = json.loads((root / 'config.jsonc').read_text())
         self.assertIn('custom/equalizer', data['modules-left'])
         self.assertIn('tray', data['modules-right'])
-        self.assertEqual(data['modules-left'][2], 'custom/session')
+        self.assertEqual(data['modules-left'][3], 'custom/session')
         self.assertIn('on-click', data['hyprland/language'])
         self.assertIn('custom/equalizer', data)
         css = (root / 'style.css').read_text()

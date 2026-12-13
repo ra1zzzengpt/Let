@@ -50,7 +50,7 @@ class PowerIconTest(unittest.TestCase):
 
     def test_power_rows_use_icon_buttons(self):
         source=(WAYBAR/'popups.py').read_text()
-        self.assertIn('"settings": "settings", "lock": "lock", "reboot": "reboot", "poweroff": "power"',source)
+        self.assertIn("('Lock','lock','lock'),('Restart','reboot','reboot'),('Power off','poweroff','power')",source)
         self.assertIn('def power_button(self, label, callback, icon):',source)
 
 class CalendarTest(unittest.TestCase):

@@ -8,7 +8,7 @@
     "custom/settings",
     "group/workspaces",
     "custom/session",
-    "custom/equalizer"
+    "group/media"
   ],
   "modules-center": [
     "group/date-weather",
@@ -283,5 +283,29 @@
     "tooltip": true,
     "tooltip-format": "Let Settings · Super+I",
     "on-click": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/hypr/material/settings.py\""
+  },
+  "group/media": {
+    "orientation": "horizontal",
+    "modules": [
+      "custom/media-control",
+      "custom/media-title"
+    ]
+  },
+  "custom/media-title": {
+    "exec": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/media_player.py\" watch",
+    "return-type": "json",
+    "restart-interval": 3,
+    "max-length": 32,
+    "tooltip": true,
+    "exec-on-event": false
+  },
+  "custom/media-control": {
+    "exec": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/media_player.py\" control",
+    "return-type": "json",
+    "interval": 5,
+    "signal": 8,
+    "tooltip": true,
+    "on-click": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/media_player.py\" toggle",
+    "exec-on-event": false
   }
 }

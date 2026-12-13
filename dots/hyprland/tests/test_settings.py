@@ -315,17 +315,17 @@ class SettingsTest(unittest.TestCase):
         self.assertFalse(store.exists())
         self.assertFalse(lua.exists())
 
-    def test_waybar_language_and_equalizer_are_registered(self):
+    def test_waybar_language_and_media_are_registered(self):
         root = Path(__file__).resolve().parents[1] / 'config/waybar'
         data = json.loads((root / 'config.jsonc').read_text())
-        self.assertIn('custom/equalizer', data['modules-left'])
+        self.assertIn('group/media', data['modules-left'])
         self.assertIn('tray', data['modules-right'])
         self.assertEqual(data['modules-left'][3], 'custom/session')
         self.assertIn('on-click', data['hyprland/language'])
-        self.assertIn('custom/equalizer', data)
+        self.assertIn('custom/media-control', data)
         css = (root / 'style.css').read_text()
         self.assertIn('#backlight:hover', css)
         self.assertIn('#language:hover', css)
-        self.assertIn('#custom-equalizer', css)
+        self.assertIn('#custom-media-control', css)
 
 if __name__=='__main__':unittest.main()

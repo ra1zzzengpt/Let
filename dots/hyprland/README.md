@@ -749,3 +749,10 @@ controls. Restart and shutdown still require confirmation. Notifications remain
 in Mako's memory (up to 30 by default), never in a second on-disk archive. Existing
 custom history limits are preserved. **Settings** now has its own Let mini-logo
 button beside the system button in Waybar; it is no longer a power-menu action.
+
+Waybar's default audio area is now a compact media capsule: track title and artist,
+plus a separate play/pause button. It follows MPRIS metadata/status events through
+Playerctl, prefers a playing instance, and controls exactly the displayed player.
+It stays hidden when no player is playing or paused. The desktop visualizer is
+unchanged. Upgrades replace the stock panel equalizer in place while preserving
+custom commands and disabled-module choices.

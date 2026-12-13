@@ -77,5 +77,6 @@
   "waybar/vpn_popup.py": null,
   "waybar/notification_history.py": null,
   "waybar/system_panel.py": null,
-  "waybar/settings-logo.svg": null
+  "waybar/settings-logo.svg": null,
+  "waybar/media_player.py": null
 }

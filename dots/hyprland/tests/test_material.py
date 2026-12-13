@@ -132,6 +132,18 @@ class MaterialTest(unittest.TestCase):
         self.run_update()
         self.assertNotIn('custom/vpn',json.loads(self.bar.read_text())['modules-right'])
 
+    def test_stock_equalizer_migrates_but_custom_and_hidden_choices_survive(self):
+        data=json.loads(self.bar.read_text())
+        for key in ('group/media','custom/media-title','custom/media-control'):data.pop(key)
+        data['modules-left']=['custom/equalizer' if key=='group/media' else key for key in data['modules-left']]
+        self.bar.write_text(json.dumps(data));self.run_update()
+        actual=json.loads(self.bar.read_text())
+        self.assertIn('group/media',actual['modules-left']);self.assertNotIn('custom/equalizer',actual['modules-left'])
+        actual['modules-left'].remove('group/media');self.bar.write_text(json.dumps(actual));self.run_update()
+        self.assertNotIn('group/media',json.loads(self.bar.read_text())['modules-left'])
+        data['custom/equalizer']['exec']='personal sampler';self.bar.write_text(json.dumps(data));self.run_update()
+        self.assertIn('custom/equalizer',json.loads(self.bar.read_text())['modules-left'])
+
     def test_settings_button_and_personal_notification_history_survive_updates(self):
         data=json.loads(self.bar.read_text());data.pop('custom/settings')
         data['modules-left'].remove('custom/settings');self.bar.write_text(json.dumps(data))

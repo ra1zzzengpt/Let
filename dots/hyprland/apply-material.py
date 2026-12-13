@@ -86,12 +86,15 @@ def changes(config, state):
             for key in ('cpu', 'memory', 'backlight', 'hyprland/language', 'custom/weather'):
                 if key in current and 'on-click' not in current[key]:
                     current[key]['on-click'] = theme[key]['on-click']
-            if 'custom/equalizer' not in current and 'custom/equalizer' in theme:
-                current['custom/equalizer'] = theme['custom/equalizer']
-                right = current.get('modules-right')
-                if isinstance(right, list) and 'custom/equalizer' not in right:
-                    index = right.index('backlight') if 'backlight' in right else len(right)
-                    right.insert(index, 'custom/equalizer')
+            if 'group/media' not in current:
+                for key in ('group/media','custom/media-title','custom/media-control'):
+                    current.setdefault(key,theme[key])
+                legacy=current.get('custom/equalizer',{})
+                # Migrate only the stock sampler; retain custom scripts and hidden choices.
+                if legacy.get('exec') == theme.get('custom/equalizer',{}).get('exec'):
+                    for section in ('modules-left','modules-center','modules-right'):
+                        if isinstance(current.get(section),list):
+                            current[section]=list(dict.fromkeys('group/media' if item=='custom/equalizer' else item for item in current[section]))
             if 'custom/settings' not in current:
                 current['custom/settings'] = theme['custom/settings']
                 left = current.get('modules-left')

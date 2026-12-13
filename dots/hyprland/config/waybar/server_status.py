@@ -11,6 +11,7 @@ import argparse
 import getpass
 import html
 import json
+import re
 import os
 import ssl
 import subprocess
@@ -573,3 +574,14 @@ def main(argv=None):
 
 if __name__ == "__main__":
     sys.exit(main())
+
+
+def ssh_command(config):
+    """Build terminal argv without interpreting server configuration as shell code."""
+    host = str(config.get('host', '')).strip()
+    if not re.fullmatch(r'[A-Za-z0-9_][A-Za-z0-9_.:@%-]*', host):
+        raise ValueError('Set a valid SSH host or user@host in Settings → Server')
+    port = int(config.get('port') or 22)
+    if not 1 <= port <= 65535:
+        raise ValueError('Invalid SSH port')
+    return ['kitty', '-e', 'ssh', '-p', str(port), '--', host]

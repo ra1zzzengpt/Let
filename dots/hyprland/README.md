@@ -760,3 +760,5 @@ custom commands and disabled-module choices.
 Click the track title in Waybar for the media panel: player selection, previous/next, play/pause and elapsed time. Controls follow the selected MPRIS player’s capabilities.
 
 The GitHub popup lists the five latest public authored commits below the contribution calendar. Click a commit to open it on GitHub. Results depend on GitHub search indexing and unauthenticated API rate limits.
+
+Server popup → **Open SSH** launches Kitty with the configured host and SSH port. The host can be an SSH config alias or `user@host`; authentication stays in the terminal. With only an agent URL configured, set the SSH host in Settings → Server first.

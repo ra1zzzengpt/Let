@@ -744,6 +744,24 @@ class Popup(Gtk.Application):
             config = server_status.load_config(settings)
         except (OSError, ValueError) as error:
             raise ValueError(f"Cannot read {settings.name}: {error}") from None
+        connect = Gtk.Button(label="Open SSH ↗")
+        connect.get_style_context().add_class("suggested-action")
+        try:
+            ssh_args = server_status.ssh_command(config)
+            connect.set_tooltip_text("Open a terminal for " + config["host"])
+        except ValueError as error:
+            ssh_args = None
+            connect.set_sensitive(False)
+            connect.set_tooltip_text(str(error))
+
+        def open_ssh(_):
+            try:
+                subprocess.Popen(ssh_args, start_new_session=True)
+                self.window.destroy()
+            except OSError as error:
+                self.status.set_text(str(error))
+        connect.connect("clicked", open_ssh)
+        box.pack_start(connect, False, False, 0)
         endpoint = config.get("agent_url") or f"{config.get('host', '')}:{config.get('port', 22)}"
         endpoint_label = Gtk.Label(label=endpoint, xalign=0, wrap=True)
         endpoint_label.set_selectable(True)

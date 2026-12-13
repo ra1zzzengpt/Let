@@ -312,3 +312,7 @@ retain explicit confirmation; cancel returns to the drawer's action tiles.
 ## Clipboard history
 
 `hypr/clipboard.sh` starts independently locked text/image wl-paste watchers using the existing Cliphist database. Super+C opens `waybar/clipboard_popup.py` through the shared popup application. `clipboard_history.py` decodes before copying, preserves common image MIME types and stores pins as private content-addressed files. Never read or print the user's clipboard contents during tests: use an isolated temporary database and mock wl-copy. GTK previews and actions run in workers, with late preview results ignored after filtering or closing.
+
+## Wi-Fi panel
+
+`connections.py wifi` opens the shared GTK popup; Bluetooth retains its existing menu. `wifi_status.py` parses escaped nmcli fields, prefers the active AP when deduplicating networks and samples local adapter counters. `wifi_popup.py` queries in a worker only while open. Passwords travel through stdin, never argv/files/logs; errors must not include raw command output. Test connections and radio actions with mocks; never disrupt the user's connection for validation.

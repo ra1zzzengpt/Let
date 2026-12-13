@@ -85,5 +85,7 @@
   "hypr/material/panel_editor.py": null,
   "waybar/clipboard_history.py": null,
   "waybar/clipboard_popup.py": null,
-  "hypr/clipboard.sh": "3bb21093ca1e3684f1a64289dfeceb8f70542a7cdb830b339566a7cad5c51cbb"
+  "hypr/clipboard.sh": "3bb21093ca1e3684f1a64289dfeceb8f70542a7cdb830b339566a7cad5c51cbb",
+  "waybar/wifi_status.py": null,
+  "waybar/wifi_popup.py": null
 }

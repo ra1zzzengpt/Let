@@ -65,51 +65,8 @@ def fields(line):
 
 
 def wifi():
-    while True:
-        enabled = checked(["nmcli", "radio", "wifi"]).strip() == "enabled"
-        rows = []
-        if enabled:
-            output = checked(["nmcli", "-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY,BSSID,DEVICE",
-                              "device", "wifi", "list", "--rescan", "no"])
-            rows = [fields(line) for line in output.splitlines()]
-            rows = [row for row in rows if len(row) == 6 and row[1]]
-        items = ["Turn Wi-Fi off" if enabled else "Turn Wi-Fi on", "Refresh networks"]
-        items += [f'{"* " if r[0] == "*" else ""}{r[1]}  {r[2]}%  {r[3]}' for r in rows]
-        choice = choose("WIFI", items)
-        if choice is None:
-            return
-        if choice == 0:
-            checked(["nmcli", "radio", "wifi", "off" if enabled else "on"])
-            continue
-        if choice == 1:
-            checked(["nmcli", "--wait", "10", "device", "wifi", "rescan"])
-            continue
-        active, ssid, _, security, bssid, device = rows[choice - 2]
-        action = choose(label(ssid), ["Connect", "Connect with password", "Disconnect"])
-        if action is None:
-            continue
-        if action == 2:
-            if active == "*":
-                checked(["nmcli", "device", "disconnect", device])
-            return
-        command = ["nmcli", "--wait", "25", "device", "wifi", "connect", bssid, "ifname", device]
-        password = ""
-        if action == 1:
-            if "802.1X" in security:
-                notify("For a new enterprise network, configure a profile in nm-connection-editor first.")
-                return
-            response = run(MENU + ["--password", "--lines=0", "--prompt", "Password: "], timeout=None)
-            if response.returncode:
-                return
-            password = response.stdout.rstrip("\n") + "\n"
-            command.insert(1, "--ask")
-        notify("Connecting to " + label(ssid))
-        # Password travels on stdin, never through argv, a shell or a temporary file.
-        result = run(command, text=password)
-        password = ""
-        notify("Wi-Fi connected" if result.returncode == 0 else
-               "Could not connect. Try Connect with password; 802.1X requires a saved profile.")
-        return
+    from pathlib import Path
+    subprocess.run([sys.executable, str(Path(__file__).with_name('popups.py')), 'wifi'], check=False)
 
 
 def bt_devices(property_name=None):

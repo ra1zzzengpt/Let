@@ -75,3 +75,12 @@ progressbar.corebar { min-width: 0; }
 .empty-notifications { font-size: 38px; color: @primary; }
 .power-tile { padding: 12px 8px; border-radius: 18px; }
 .power-tile label { font-size: 12px; }
+
+/* Wi-Fi overview and nearby networks. */
+.wifi-hero { background: @raised; border-radius: 20px; padding: 14px; }
+.wifi-name { font-size: 23px; font-weight: bold; color: @primary; }
+.wifi-speed { font-size: 19px; font-weight: 500; padding-top: 6px; }
+.wifi-network { padding: 10px 12px; border-radius: 15px; background: alpha(@raised, 0.6); }
+.wifi-active { border: 1px solid alpha(@primary, 0.5); background: alpha(@primary, 0.12); }
+.wifi-bars { color: @primary; font-size: 15px; }
+.wifi-caption { color: @muted; font-size: 11px; }

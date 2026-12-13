@@ -772,3 +772,5 @@ Settings → Waybar → **Arrange panel…** opens the drag-and-drop editor. Mov
 The wallpaper picker spans the bottom of the monitor and adapts the number of visible previews to its width. Arrow keys browse; select a preview and press Enter to apply.
 
 Clipboard history opens at a fixed top-center position below Waybar on the current monitor. Pin and delete controls sit side by side, vertically centered alongside each entry.
+
+Click the Wi-Fi module to open the network panel: signal strength, frequency, security, live adapter traffic and NetworkManager connectivity status. Expand **Connection details** for IP addresses, gateway, DNS, access-point address, channel and advertised AP rate. Search nearby networks, scan, toggle Wi-Fi, or select a network to connect/disconnect. Enter a password inline for a new personal network, or leave it empty to use a saved profile; enterprise Wi-Fi requires a preconfigured profile. Traffic refreshes every five seconds while the panel is open and is not an internet speed test.

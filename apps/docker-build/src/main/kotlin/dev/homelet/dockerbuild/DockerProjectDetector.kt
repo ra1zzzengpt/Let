@@ -10,7 +10,6 @@ import java.nio.file.Path
  */
 object DockerProjectDetector {
     const val DOCKERFILE_NAME = "Dockerfile"
-    const val DOCKER_BUILD_COMMAND = "sudo docker build ."
 
     fun hasDockerfile(rootDir: Path?): Boolean {
         return rootDir != null && Files.isRegularFile(rootDir.resolve(DOCKERFILE_NAME))

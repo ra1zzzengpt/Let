@@ -51,7 +51,7 @@ class DockerBuildActionTest {
         assertTrue(presentation.isVisible)
         assertTrue(presentation.isEnabled)
         assertEquals(
-            "Run sudo docker build . in the project root terminal",
+            "Build the project image with an optional tag, sudo toggle, and push it after a successful build",
             presentation.description,
         )
     }

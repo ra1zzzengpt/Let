@@ -1,6 +1,5 @@
 package dev.homelet.dockerbuild
 
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -51,10 +50,5 @@ class DockerProjectDetectorTest {
     fun `null project resolves no root`() {
         assertNull(DockerProjectDetector.findProjectRoot(null))
         assertNull(DockerProjectDetector.findDockerfileRoot(null))
-    }
-
-    @Test
-    fun `docker build command matches expected sudo invocation`() {
-        assertEquals("sudo docker build .", DockerProjectDetector.DOCKER_BUILD_COMMAND)
     }
 }

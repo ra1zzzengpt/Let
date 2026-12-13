@@ -1,14 +1,17 @@
 <idea-plugin>
   <id>dev.homelet.docker-build</id>
   <name>Docker Build</name>
-  <version>1.0.0</version>
+  <version>1.1.0</version>
   <vendor url="https://github.com/ra1zzzengpt/Let">Let</vendor>
 
   <description><![CDATA[
     <p>Adds a <b>Docker Build</b> button next to the Run and Build controls on the main toolbar.</p>
     <p>The button becomes active only when a <code>Dockerfile</code> is present in the project root.
-    Clicking it opens the integrated Terminal in the project root and runs
-    <code>sudo docker build .</code>.</p>
+    Clicking it opens a dialog where you can specify an image tag, toggle <code>sudo</code>, and
+    optionally push the image after a successful build. The command runs in the integrated
+    Terminal in the project root, for example
+    <code>sudo docker build -t my-app:latest . &amp;&amp; sudo docker push my-app:latest</code>.
+    Leaving the tag empty keeps the plain <code>sudo docker build .</code> command.</p>
   ]]></description>
 
   <depends>com.intellij.modules.platform</depends>
@@ -28,6 +31,7 @@
 
   <change-notes><![CDATA[
     <ul>
+      <li>1.1.0: dialog with an optional image tag, sudo toggle, and an option to push the image after a successful build.</li>
       <li>Initial release: toolbar Docker Build button activated by a root Dockerfile, running sudo docker build . in Terminal.</li>
     </ul>
   ]]></change-notes>

@@ -9,8 +9,9 @@ import com.intellij.openapi.ui.Messages
 import org.jetbrains.plugins.terminal.TerminalToolWindowManager
 
 /**
- * Toolbar action that runs `sudo docker build .` in the integrated terminal when a
- * `Dockerfile` exists in the project root.
+ * Toolbar action that builds the project image in the integrated terminal when a
+ * `Dockerfile` exists in the project root. Before running it asks for an optional
+ * image tag and whether to push the image after a successful build.
  */
 class DockerBuildAction : AnAction(), DumbAware {
 
@@ -36,6 +37,19 @@ class DockerBuildAction : AnAction(), DumbAware {
         }
 
         try {
+            val dialog = DockerBuildDialog(
+                project,
+                DockerBuildCommand.suggestTag(project.name),
+            )
+            if (!dialog.showAndGet()) {
+                return
+            }
+
+            val command = DockerBuildCommand.buildCommand(
+                tag = dialog.selectedTag,
+                push = dialog.shouldPush,
+                useSudo = dialog.useSudo,
+            )
             val terminalManager = TerminalToolWindowManager.getInstance(project)
             val widget = terminalManager.createShellWidget(
                 projectRoot.toString(),
@@ -43,7 +57,7 @@ class DockerBuildAction : AnAction(), DumbAware {
                 true,
                 true,
             )
-            widget.sendCommandToExecute(DockerProjectDetector.DOCKER_BUILD_COMMAND)
+            widget.sendCommandToExecute(command)
         } catch (error: Exception) {
             Messages.showErrorDialog(
                 project,
@@ -62,7 +76,7 @@ class DockerBuildAction : AnAction(), DumbAware {
             presentation.isVisible = hasProject
             presentation.isEnabled = hasProject && hasDockerfile
             presentation.description = if (hasProject && hasDockerfile) {
-                "Run ${DockerProjectDetector.DOCKER_BUILD_COMMAND} in the project root terminal"
+                "Build the project image with an optional tag, sudo toggle, and push it after a successful build"
             } else {
                 "Requires a ${DockerProjectDetector.DOCKERFILE_NAME} in the project root"
             }

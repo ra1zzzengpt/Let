@@ -57,3 +57,12 @@ button:active { border-radius: 10px; }
 
 progressbar.corebar trough { min-width: 36px; }
 progressbar.corebar { min-width: 0; }
+
+.vpn-hero { padding: 14px 0; }
+.vpn-country { font-size: 25px; font-weight: bold; }
+.eyebrow { font-size: 11px; color: @muted; }
+.location-toggle { background: transparent; border: 1px solid alpha(@primary, 0.25); }
+.country-list { background: transparent; }
+.country-list row { border-radius: 12px; }
+.country-list row:selected { background: alpha(@primary, 0.20); }
+.country-list row:hover { background: alpha(@primary, 0.12); }

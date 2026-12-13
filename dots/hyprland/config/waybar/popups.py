@@ -449,54 +449,8 @@ class Popup(Gtk.Application):
         add_weather(box, self.window)
 
     def vpn(self, box):
-        win = self.window
-        headline = Gtk.Label(label='Reading tunnel state…', xalign=0)
-        headline.get_style_context().add_class('popup-title')
-        box.pack_start(headline, False, False, 4)
-        info = Gtk.Label(xalign=0, wrap=True)
-        info.set_max_width_chars(46)
-        box.pack_start(info, False, False, 0)
-        controls = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-        box.pack_start(controls, False, False, 0)
-        busy = [False]
-        country_list = Gtk.ComboBoxText()
-        controls.pack_start(country_list, False, False, 0)
-        def refresh(action=None, country=None, initial=False):
-            if busy[0] or self.window != win: return True
-            busy[0] = True
-            controls.set_sensitive(False)
-            def finish(data, rows, error):
-                busy[0] = False
-                if self.window != win: return False
-                controls.set_sensitive(True)
-                if data:
-                    rendered = mullvad_status.render(data)
-                    headline.set_text(rendered['text'])
-                    import html
-                    info.set_text(html.unescape(rendered['tooltip']))
-                if rows:
-                    for code, name in rows: country_list.append(code, name)
-                    country_list.set_active(0)
-                self.status.set_text(error)
-                return False
-            def worker():
-                data, rows, error = None, [], ''
-                try:
-                    if action: mullvad_status.action(action, country)
-                    data = mullvad_status.status()
-                    if initial: rows = mullvad_status.countries()
-                except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
-                    error = str(exc)
-                GLib.idle_add(finish, data, rows, error)
-            threading.Thread(target=worker, daemon=True).start()
-            return True
-        for label, action in [('Connect', 'connect'), ('Disconnect', 'disconnect'), ('Reconnect', 'reconnect'), ('Connect to country', 'country')]:
-            button = Gtk.Button(label=label)
-            button.connect('clicked', lambda _, a=action: refresh(a, country_list.get_active_id()))
-            controls.pack_start(button, False, False, 0)
-        refresh(initial=True)
-        timer = GLib.timeout_add_seconds(3, refresh)
-        win.connect('destroy', lambda _: GLib.source_remove(timer))
+        from vpn_popup import VPNPanel
+        VPNPanel(box,self.window)
 
     def cpu(self, box):
         add_stats(box,self.window,'cpu')

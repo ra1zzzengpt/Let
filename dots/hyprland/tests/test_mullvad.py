@@ -26,4 +26,13 @@ class MullvadTest(unittest.TestCase):
             with self.assertRaises(ValueError):m.action('country','se;exit')
             with self.assertRaises(ValueError):m.action('login')
 
+class PopupStateTest(unittest.TestCase):
+    def test_primary_action_matches_state(self):
+        from vpn_popup import presentation
+        for state,action in [('connected','disconnect'),('disconnected','connect'),('connecting','disconnect'),('disconnecting',None),('error','connect')]:
+            self.assertEqual(presentation({'state':state})['action'],action)
+        self.assertEqual(presentation({'state':'disconnected','details':{'locked_down':True}})['status'],'Internet blocked')
+        view=presentation({'state':'connected','details':{'location':{'country':'Sweden','city':'Stockholm'}}})
+        self.assertEqual((view['title'],view['detail']),('Sweden','Stockholm'))
+
 if __name__=='__main__':unittest.main()

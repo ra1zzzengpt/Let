@@ -736,3 +736,8 @@ Its callback and image are released at completion or window close.
 The Material updater also installs the session launcher and restarts the workspace
 publisher so panel-style changes work immediately after an update. It refuses to
 restart while a widget editor is open; save or cancel that editor first.
+
+Mullvad's popup shows a single state-aware Connect / Disconnect / Cancel action,
+a reconnect shortcut, and a collapsible country picker with search. Selecting a
+country does not reconnect until **Connect to…** is pressed. Background status
+refreshes preserve the selection and leave controls usable.

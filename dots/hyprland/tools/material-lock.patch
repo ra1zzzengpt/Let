@@ -171,7 +171,7 @@ index 03a3597..2c8b8ea 100644
      std::string                     onclickCommand;
 
 diff --git a/src/renderer/widgets/PasswordInputField.cpp b/src/renderer/widgets/PasswordInputField.cpp
-index bd25f9c..97ae245 100644
+index bd25f9c..9f57f6c 100644
 --- a/src/renderer/widgets/PasswordInputField.cpp
 +++ b/src/renderer/widgets/PasswordInputField.cpp
 @@ -88,7 +88,7 @@ void CPasswordInputField::configure(const std::unordered_map<std::string, std::a
@@ -183,7 +183,17 @@ index bd25f9c..97ae245 100644
          Hyprgraphics::CTextResource::STextResourceData request;
          request.text        = dots.textFormat;
          request.font        = fontFamily;
-@@ -239,7 +239,7 @@ bool CPasswordInputField::draw(const SRenderData& data) {
+@@ -186,6 +186,9 @@ bool CPasswordInputField::draw(const SRenderData& data) {
+     checkWaiting   = g_pAuth->checkWaiting();
+     displayFail    = g_pAuth->m_bDisplayFailText;
+
++    const auto now = std::chrono::steady_clock::now();
++    dots.births.resize(passwordLength, now);
++
+     updateFade();
+     updateDots();
+     updateColors();
+@@ -239,7 +242,7 @@ bool CPasswordInputField::draw(const SRenderData& data) {
          Vector2D  passSize{RECTPASSSIZE, RECTPASSSIZE};
          int       passSpacing = std::floor(passSize.x * dots.spacing);
 
@@ -192,33 +202,69 @@ index bd25f9c..97ae245 100644
              if (!dots.textAsset)
                  dots.textAsset = g_asyncResourceManager->getAssetByID(dots.textResourceID);
 
-@@ -285,7 +285,28 @@ bool CPasswordInputField::draw(const SRenderData& data) {
+@@ -285,7 +288,43 @@ bool CPasswordInputField::draw(const SRenderData& data) {
 
              Vector2D dotPosition = inputFieldBox.pos() + Vector2D{xstart + (i * (passSize.x + passSpacing)), (inputFieldBox.h / 2.0) - (passSize.y / 2.0)};
              CBox     box{dotPosition, passSize};
 -            if (!dots.textFormat.empty()) {
 +            if (dots.textFormat == "✦") {
-+                // Position-based motifs never depend on password characters.
++                // Caelestia-inspired feedback: a fresh shape settles into a small dot.
++                // Only position and elapsed time select the motif; characters are never inspected.
++                const double age = i < (int)dots.births.size() ? std::chrono::duration<double>(now - dots.births[i]).count() : 1.0;
++                const double appear = std::clamp(age / 0.12, 0.0, 1.0);
++                const double progress = std::clamp((age - 0.18) / 0.24, 0.0, 1.0);
++                const double settle = progress * progress * (3.0 - 2.0 * progress);
++                const double settledSize = std::round(passSize.x * 0.63 / 2.0) * 2.0;
++                const double side = (passSize.x * 0.95 * (1.0 - settle) + settledSize * settle) * (1.0 - std::pow(1.0 - appear, 3.0));
 +                const auto center = box.pos() + passSize / 2.0;
-+                const int shape = i % 5;
-+                if (shape == 0 || shape == 3) {
-+                    CBox tile{box.pos() + passSize * 0.12, passSize * 0.76};
-+                    tile.rot = shape == 0 ? M_PI / 4.0 : 0.0;
-+                    g_pRenderer->renderRect(tile, fontCol, shape == 0 ? 2 : passSize.x * 0.22);
-+                } else if (shape == 1) {
-+                    g_pRenderer->renderRect(box, fontCol, passSize.x / 2.0);
-+                } else {
-+                    const int petals = shape == 2 ? 4 : 6;
-+                    const double radius = passSize.x * 0.27;
-+                    const double diameter = passSize.x * 0.46;
-+                    for (int petal = 0; petal < petals; ++petal) {
-+                        const double angle = 2.0 * M_PI * petal / petals;
-+                        CBox lobe{center + Vector2D{cos(angle), sin(angle)} * radius - Vector2D{diameter, diameter} / 2.0,
-+                                  Vector2D{diameter, diameter}};
-+                        g_pRenderer->renderRect(lobe, fontCol, diameter / 2.0);
++                if (age < 0.42)
++                    forceReload = true;
++                if (side > 0.01) {
++                    const int shape = i % 4;
++                    if (settle == 1.0) {
++                        CBox dot{center - Vector2D{side, side} / 2.0, Vector2D{side, side}};
++                        g_pRenderer->renderRect(dot, fontCol, side / 2.0);
++                    } else if (shape < 2) {
++                        CBox tile{center - Vector2D{side, side} / 2.0, Vector2D{side, side}};
++                        tile.rot = (shape == 0 ? M_PI / 4.0 : -M_PI / 12.0) * (1.0 - settle);
++                        g_pRenderer->renderRect(tile, fontCol, side * (0.18 + 0.32 * settle));
++                    } else {
++                        const int petals = shape == 2 ? 4 : 6;
++                        const double radius = side * 0.24 * (1.0 - settle);
++                        const double diameter = side - 2.0 * radius;
++                        // A filled center avoids the hollow flower artifacts of the old motifs.
++                        CBox core{center - Vector2D{diameter, diameter} / 2.0, Vector2D{diameter, diameter}};
++                        g_pRenderer->renderRect(core, fontCol, diameter / 2.0);
++                        for (int petal = 0; petal < petals; ++petal) {
++                            const double angle = 2.0 * M_PI * petal / petals + (1.0 - settle) * M_PI / 4.0;
++                            CBox lobe{center + Vector2D{cos(angle), sin(angle)} * radius - Vector2D{diameter, diameter} / 2.0,
++                                      Vector2D{diameter, diameter}};
++                            g_pRenderer->renderRect(lobe, fontCol, diameter / 2.0);
++                        }
 +                    }
 +                }
 +            } else if (!dots.textFormat.empty()) {
                  if (!dots.textAsset) {
                      forceReload = true;
                      fontCol.a   = DOTALPHA;
+diff --git a/src/renderer/widgets/PasswordInputField.hpp b/src/renderer/widgets/PasswordInputField.hpp
+index 62e8ed9..cb8185b 100644
+--- a/src/renderer/widgets/PasswordInputField.hpp
++++ b/src/renderer/widgets/PasswordInputField.hpp
+@@ -10,6 +10,7 @@
+ #include "../../helpers/AnimatedVariable.hpp"
+ #include <hyprutils/math/Vector2D.hpp>
+ #include <vector>
++#include <chrono>
+ #include <any>
+ #include <unordered_map>
+
+@@ -62,6 +63,8 @@ class CPasswordInputField : public IWidget {
+     int                      outThick, rounding;
+
+     struct {
++        // Visual state contains lengths/timestamps only, never password characters.
++        std::vector<std::chrono::steady_clock::time_point> births;
+         PHLANIMVAR<float> currentAmount;
+         bool              center         = false;
+         float             size           = 0;

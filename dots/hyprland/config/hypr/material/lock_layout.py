@@ -130,6 +130,6 @@ animations {{
     if not screens:return
     full=common+'\n'.join(blocks)
     # Stock fallback accepts only upstream options.
-    write(RUNTIME/'fallback.conf',full.replace('    #FAST_RELOAD\n','').replace('    #TRANSITION_COLOR\n',''))
+    write(RUNTIME/'fallback.conf',full.replace('    #FAST_RELOAD\n','').replace('    #TRANSITION_COLOR\n','').replace('dots_text_format = ✦', 'dots_text_format ='))
     write(RUNTIME/'lock.conf',full.replace('#FAST_RELOAD','reload_time_ms = 50').replace('#TRANSITION_COLOR','transition_color = 0xff'+colors[3][1:]))
     write(RUNTIME/'jobs.json',json.dumps({'jobs':jobs,'colors':colors,'weather':app.weather_data}))

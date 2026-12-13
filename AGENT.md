@@ -316,3 +316,5 @@ retain explicit confirmation; cancel returns to the drawer's action tiles.
 ## Wi-Fi panel
 
 `connections.py wifi` opens the shared GTK popup; Bluetooth retains its existing menu. `wifi_status.py` parses escaped nmcli fields, prefers the active AP when deduplicating networks and samples local adapter counters. `wifi_popup.py` queries in a worker only while open. Passwords travel through stdin, never argv/files/logs; errors must not include raw command output. Test connections and radio actions with mocks; never disrupt the user's connection for validation.
+
+Material password feedback in `tools/material-lock.patch` uses per-position birth timestamps in the native password-field renderer. Fresh shapes settle into identical circular dots and stop requesting frames after 420 ms. Do not retain or inspect password characters for artwork. The `✦` format marks this native renderer; generated stock fallback removes the marker and uses standard dots. Validate typing/deletion only in a nested compositor, with synthetic text and without submitting authentication.

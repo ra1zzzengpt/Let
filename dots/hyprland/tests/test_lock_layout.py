@@ -40,6 +40,8 @@ class LockTest(unittest.TestCase):
         self.assertIn('reload_time_ms = 50',custom)
         self.assertNotIn('reload_time_ms',fallback)
         self.assertNotIn('transition_color',fallback)
+        self.assertNotIn('dots_text_format = ✦', fallback)
+        self.assertIn('dots_text_format = ✦', custom)
         self.assertIn('inner_color = rgb(14221d)',custom)
         jobs=json.loads((lock.RUNTIME/'jobs.json').read_text())['jobs']
         self.assertTrue(jobs)

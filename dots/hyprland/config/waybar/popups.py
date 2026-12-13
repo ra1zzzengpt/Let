@@ -981,6 +981,8 @@ class Popup(Gtk.Application):
         box.pack_start(heading, False, False, 0)
         grid = Gtk.Grid(column_spacing=2, row_spacing=2)
         box.pack_start(grid, False, False, 0)
+        from github_commits import add_commits
+        add_commits(box, username)
         win = self.window
 
         def render(data, stale, error):

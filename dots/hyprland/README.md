@@ -758,3 +758,5 @@ unchanged. Upgrades replace the stock panel equalizer in place while preserving
 custom commands and disabled-module choices.
 
 Click the track title in Waybar for the media panel: player selection, previous/next, play/pause and elapsed time. Controls follow the selected MPRIS player’s capabilities.
+
+The GitHub popup lists the five latest public authored commits below the contribution calendar. Click a commit to open it on GitHub. Results depend on GitHub search indexing and unauthenticated API rate limits.

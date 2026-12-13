@@ -78,5 +78,6 @@
   "waybar/notification_history.py": null,
   "waybar/system_panel.py": null,
   "waybar/settings-logo.svg": null,
-  "waybar/media_player.py": null
+  "waybar/media_player.py": null,
+  "waybar/media_popup.py": null
 }

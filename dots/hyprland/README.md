@@ -756,3 +756,5 @@ Playerctl, prefers a playing instance, and controls exactly the displayed player
 It stays hidden when no player is playing or paused. The desktop visualizer is
 unchanged. Upgrades replace the stock panel equalizer in place while preserving
 custom commands and disabled-module choices.
+
+Click the track title in Waybar for the media panel: player selection, previous/next, play/pause and elapsed time. Controls follow the selected MPRIS player’s capabilities.

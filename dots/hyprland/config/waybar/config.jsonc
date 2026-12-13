@@ -297,7 +297,8 @@
     "restart-interval": 3,
     "max-length": 32,
     "tooltip": true,
-    "exec-on-event": false
+    "exec-on-event": false,
+    "on-click": "python3 ~/.config/waybar/popups.py media"
   },
   "custom/media-control": {
     "exec": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/media_player.py\" control",

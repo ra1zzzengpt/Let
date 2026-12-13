@@ -80,5 +80,6 @@
   "waybar/settings-logo.svg": null,
   "waybar/media_player.py": null,
   "waybar/media_popup.py": null,
-  "waybar/github_commits.py": null
+  "waybar/github_commits.py": null,
+  "hypr/material/settings_search.py": null
 }

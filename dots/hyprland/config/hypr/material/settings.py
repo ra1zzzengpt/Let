@@ -265,6 +265,22 @@ class Settings(Gtk.Application):
         win.set_size_request(680, 480)
         header = Gtk.HeaderBar(title='Let', subtitle='Settings')
         header.set_show_close_button(True)
+        search_entry = Gtk.SearchEntry(placeholder_text='Search settings…')
+        search_entry.set_tooltip_text('Search settings · Ctrl+F · Поиск настроек')
+        header.pack_end(search_entry)
+        self.search_entry = search_entry
+        self.search_return_page = 'appearance'
+        search_entry.connect('search-changed', self.search_settings)
+
+        def search_shortcut(_, event):
+            if event.state & Gdk.ModifierType.CONTROL_MASK and event.keyval in (Gdk.KEY_f, Gdk.KEY_F):
+                search_entry.grab_focus()
+                return True
+            if event.keyval == Gdk.KEY_Escape and search_entry.get_text():
+                search_entry.set_text('')
+                return True
+            return False
+        win.connect('key-press-event', search_shortcut)
         win.set_titlebar(header)
         win.connect('destroy', lambda *_: setattr(self, 'window', None))
         win.connect('focus-in-event', self.on_window_focus)
@@ -578,9 +594,42 @@ class Settings(Gtk.Application):
         btn.connect('clicked', callback)
         return btn
 
+    def search_settings(self, entry):
+        if self.busy or not hasattr(self, 'content'):
+            return
+        from settings_search import search
+        query = entry.get_text().strip()
+        if not query:
+            if getattr(self, 'search_active', False):
+                self.search_active = False
+                self.show_page(self.search_return_page)
+            return
+        if not getattr(self, 'search_active', False):
+            self.search_return_page = self.page
+        self.search_active = True
+        for child in self.content.get_children():
+            child.destroy()
+        results = search(query)
+        self.heading('Search settings', f'{len(results)} results · {query}')
+        for key, title, description, _ in results:
+            button = Gtk.Button()
+            labels = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+            labels.set_border_width(12)
+            labels.pack_start(self.label(title, 'row-title'), False, False, 0)
+            labels.pack_start(self.label(description, 'row-desc'), False, False, 0)
+            button.add(labels)
+            button.connect('clicked', lambda _, key=key: self.show_page(key))
+            self.content.pack_start(button, False, False, 0)
+        if not results:
+            self.content.pack_start(self.label('Try “SSH”, “обои”, “анимация” or “widgets”.', 'muted'), False, False, 0)
+        self.content.show_all()
+
     def show_page(self, key):
         if self.busy:
             return
+        self.search_active = False
+        if hasattr(self, 'search_entry'):
+            self.search_entry.set_text('')
         self.page = key
         if key in self.DISPLAY_SUBTABS:
             self.displays_expanded = True

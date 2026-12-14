@@ -86,3 +86,11 @@ progressbar.corebar { min-width: 0; }
 .wifi-caption { color: @muted; font-size: 11px; }
 
 .bt-battery { background: alpha(@primary, 0.14); color: @primary; border-radius: 12px; padding: 6px 10px; font-weight: bold; }
+
+.audio-hero { background: @raised; border-radius: 22px; padding: 16px; }
+.audio-app { background: alpha(@raised, 0.65); border-radius: 18px; padding: 12px; }
+.audio-app-percent { color: @primary; font-weight: bold; }
+.audio-app-mute { padding: 6px 10px; }
+.audio-app-scale { padding: 6px 0; }
+.audio-app-scale trough, .audio-app-scale highlight { min-height: 10px; }
+.audio-app-scale slider { min-height: 14px; min-width: 6px; border-width: 2px; }

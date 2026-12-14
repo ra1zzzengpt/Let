@@ -322,3 +322,7 @@ Material password feedback in `tools/material-lock.patch` uses per-position birt
 ## Bluetooth panel
 
 `bluetooth_status.py` reads BlueZ ObjectManager state and optional pactl audio profiles in workers. `bluetooth_agent.py` registers an application-scoped KeyboardDisplay agent, never the default agent. Accept pairing requests only from the BlueZ owner for the explicitly selected device; numeric comparison and authorization require a user click. Reject pending requests and unregister on close. Discovery must release only this application's scan lease. Tests use an isolated D-Bus service and synthetic devices; do not pair, disconnect or change audio profiles on real devices during verification.
+
+## Audio mixer
+
+`audio_mixer.py` queries sinks/playback streams through pactl JSON. `audio_popup.py` coalesces slider writes by target and serializes them outside GTK. Keep controls alive during polling so a drag is not interrupted; flush the last requested value on close using the application hold/release lifecycle. Output changes move only streams on the old default when the user enables that option. Validate against a silent temporary null sink, clean it up, and preserve the real default output.

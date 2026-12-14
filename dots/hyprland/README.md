@@ -111,7 +111,7 @@ by the former standalone installer. It uses their saved manifest under
 
 | Binding | Action |
 | --- | --- |
-| Super+T / D | Kitty / Fuzzel |
+| Super+T / D | Kitty / Let application search |
 | Super+C | Text clipboard history |
 | Super+F / E | Existing browser / file manager |
 | Super+Q | Close window |
@@ -784,3 +784,10 @@ The volume popup includes an output picker and individual playback-stream slider
 The desktop **GitHub activity & commits** widget uses a larger 560×460 base layout: a full-year contribution calendar and five recent public authored commits with repository, short hash and date. Commit subjects are ellipsized at a readable font size. The commit feed has a shared ten-minute cache and keeps its last successful results offline; contribution levels remain distinct from commit counts.
 
 Click the battery module for charge state, estimated time remaining/until full, power draw, battery health and full capacity. **Power saver**, **Balanced** and **Performance** buttons use the profiles supported by the installed power-profiles-daemon-compatible service; unsupported or inhibited modes are disabled. Expand details for design capacity, cycle count, voltage and any reported charge limit. UPower supplies the estimates; when its time estimate is unavailable, a current energy/rate estimate is used only while charging/discharging. Unknown measurements stay blank. Data refreshes every 15 seconds while open, and no profile changes until a button is clicked. New Let installations include UPower and power-profiles-daemon.
+
+### Application search
+
+**Super+D** toggles the bottom application panel. Its concave shoulders join a thin
+bottom screen edge; the search field sits below the results. Type to filter, use
+**↑/↓** to select, **Enter** to launch, or **Esc** to close. Colors follow the
+Fuzzel palette. Fuzzel remains available for connection menus.

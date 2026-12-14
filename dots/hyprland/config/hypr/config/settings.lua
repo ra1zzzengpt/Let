@@ -30,6 +30,7 @@ hl.config({
 if fastAnimations then
   hl.curve("materialOut", { type = "bezier", points = { {0.16, 1.0}, {0.3, 1.0} } })
   hl.curve("materialIn", { type = "bezier", points = { {0.4, 0.0}, {1.0, 1.0} } })
+  hl.curve("panelEase", { type = "bezier", points = { {0.2, 0.0}, {0.0, 1.0} } })
   hl.animation({ leaf = "global", enabled = true, speed = 2.5, bezier = "materialOut" })
   hl.animation({ leaf = "windowsIn", enabled = true, speed = 4.0, bezier = "materialOut", style = "popin 86%" })
   hl.animation({ leaf = "windowsOut", enabled = true, speed = 2.5, bezier = "materialIn", style = "popin 92%" })
@@ -43,12 +44,14 @@ if fastAnimations then
   hl.animation({ leaf = "border", enabled = true, speed = 3.0, bezier = "materialOut" })
   hl.animation({ leaf = "fadeIn", enabled = true, speed = 3.5, bezier = "materialOut" })
   hl.animation({ leaf = "fadeOut", enabled = true, speed = 2.0, bezier = "materialIn" })
-  hl.animation({ leaf = "layersIn", enabled = true, speed = 3.5, bezier = "materialOut", style = "slide" })
+  hl.animation({ leaf = "layersIn", enabled = true, speed = 3.5, bezier = "panelEase", style = "slide" })
   hl.animation({ leaf = "layersOut", enabled = true, speed = 2.0, bezier = "materialIn", style = "fade" })
+  hl.animation({ leaf = "fadeLayersIn", enabled = true, speed = 3.5, bezier = "panelEase" })
+  hl.animation({ leaf = "fadeLayersOut", enabled = true, speed = 2.0, bezier = "materialIn" })
   hl.animation({ leaf = "fadeSwitch", enabled = true, speed = 3.0, bezier = "materialOut" })
   hl.animation({ leaf = "layers", enabled = true, speed = 2.5, bezier = "materialOut", style = "fade" })
 end
-hl.layer_rule({ name = "homelet-popup-motion", match = { namespace = "minimal-popup|launcher|notifications" }, animation = "slide top" })
+hl.layer_rule({ name = "homelet-popup-motion", match = { namespace = "minimal-popup|notifications" }, animation = "slide top" })
 hl.layer_rule({ name = "homelet-wallpaper-stable", match = { namespace = "homelet-wallpaper" }, no_anim = true })
 hl.layer_rule({ name = "homelet-picker-motion", match = { namespace = "homelet-wallpaper-picker" }, animation = "slide bottom" })
 
@@ -72,3 +75,5 @@ end
 
 -- System drawer motion is handled by the compositor, not GTK frame repainting.
 hl.layer_rule({ name = "homelet-system-drawer", match = { namespace = "^homelet-system-panel$" }, animation = "slide right" })
+
+hl.layer_rule({ name = "homelet-launcher-motion", match = { namespace = "^(launcher|homelet-launcher)$" }, animation = "slide bottom" })

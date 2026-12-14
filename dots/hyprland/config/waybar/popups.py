@@ -27,7 +27,6 @@ gi.require_foreign("cairo")
 gi.require_version("GtkLayerShell", "0.1")
 from gi.repository import Gdk, Gio, GLib, Gtk, GtkLayerShell as Layer, Pango, PangoCairo
 from github_activity import load
-from timekeeper import Timekeeper, duration_text
 import server_status
 import mullvad_status
 from material_surface import draw_surface, flower
@@ -395,7 +394,7 @@ class Popup(Gtk.Application):
         box.set_border_width(16 if mode == 'power' else 20)
         win.add(box)
         header = Gtk.Box(spacing=12)
-        title = {"volume": "Volume", "brightness": "Brightness", "power": "System", "calendar": "Calendar", "github": "GitHub", "clock": "Timer / Stopwatch", "ssh": "Server", "cpu": "Processor", "memory": "Memory", "themes": "Colors", "vpn": "Mullvad VPN", "weather": "Weather", "media": "Now playing", "clipboard": "Clipboard", "wifi": "Wi-Fi", "bluetooth": "Bluetooth", "battery": "Battery"}[mode]
+        title = {"volume": "Volume", "brightness": "Brightness", "power": "System", "calendar": "Calendar", "github": "GitHub", "clock": "Clock", "ssh": "Server", "cpu": "Processor", "memory": "Memory", "themes": "Colors", "vpn": "Mullvad VPN", "weather": "Weather", "media": "Now playing", "clipboard": "Clipboard", "wifi": "Wi-Fi", "bluetooth": "Bluetooth", "battery": "Battery"}[mode]
         emblem = Gtk.Label(label="✦")
         emblem.get_style_context().add_class("popup-emblem")
         header.pack_start(emblem, False, False, 0)
@@ -625,68 +624,8 @@ class Popup(Gtk.Application):
         box.pack_start(MaterialCalendar(palettes.PALETTES[palettes.selected()]), False, False, 0)
 
     def clock(self, box):
-        keeper = Timekeeper()
-        notebook = Gtk.Notebook()
-        box.pack_start(notebook, False, False, 0)
-        timer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-        timer.set_border_width(8)
-        watch = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-        watch.set_border_width(8)
-        notebook.append_page(timer, Gtk.Label(label="Timer"))
-        notebook.append_page(watch, Gtk.Label(label="Stopwatch"))
-        countdown = Gtk.Label(label="00:00:00")
-        countdown.get_style_context().add_class("time-display")
-        timer.pack_start(countdown, False, False, 0)
-        inputs = Gtk.Box(spacing=6)
-        minutes = Gtk.SpinButton.new_with_range(0, 1439, 1)
-        minutes.set_value(5)
-        seconds = Gtk.SpinButton.new_with_range(0, 59, 1)
-        inputs.pack_start(minutes, False, False, 0)
-        inputs.pack_start(Gtk.Label(label="min"), False, False, 0)
-        inputs.pack_start(seconds, False, False, 0)
-        inputs.pack_start(Gtk.Label(label="sec"), False, False, 0)
-        timer.pack_start(inputs, False, False, 0)
-        controls = Gtk.Box(spacing=6)
-        start = Gtk.Button(label="Start")
-        cancel = Gtk.Button(label="Cancel / reset")
-        controls.pack_start(start, True, True, 0)
-        controls.pack_start(cancel, True, True, 0)
-        timer.pack_start(controls, False, False, 0)
-        elapsed = Gtk.Label(label="00:00:00")
-        elapsed.get_style_context().add_class("time-display")
-        watch.pack_start(elapsed, False, False, 0)
-        watch_buttons = Gtk.Box(spacing=6)
-        toggle = Gtk.Button(label="Start")
-        reset = Gtk.Button(label="Reset")
-        watch_buttons.pack_start(toggle, True, True, 0)
-        watch_buttons.pack_start(reset, True, True, 0)
-        watch.pack_start(watch_buttons, False, False, 0)
-
-        def update():
-            remaining = keeper.remaining()
-            countdown.set_text(duration_text(remaining))
-            start.set_sensitive(not remaining)
-            inputs.set_sensitive(not remaining)
-            cancel.set_sensitive(keeper.data['timer'] is not None)
-            elapsed.set_text(duration_text(keeper.elapsed()))
-            toggle.set_label("Pause" if keeper.data['stopwatch']['started'] is not None else "Start")
-            return True
-
-        def action(callback):
-            try:
-                callback()
-                self.status.set_text("Keeps running when this window is closed.")
-            except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as error:
-                self.status.set_text(str(error))
-            update()
-
-        start.connect("clicked", lambda _: action(lambda: keeper.start_timer(minutes.get_value_as_int() * 60 + seconds.get_value_as_int())))
-        cancel.connect("clicked", lambda _: action(keeper.cancel_timer))
-        toggle.connect("clicked", lambda _: action(keeper.toggle_stopwatch))
-        reset.connect("clicked", lambda _: action(keeper.reset_stopwatch))
-        update()
-        source = GLib.timeout_add_seconds(1, update)
-        notebook.connect("destroy", lambda _: GLib.source_remove(source))
+        from clock_popup import ClockPanel
+        ClockPanel(box, self.status)
 
     def ssh(self, box):
         self.window.get_style_context().add_class("server-popup")

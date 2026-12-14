@@ -101,3 +101,19 @@ progressbar.corebar { min-width: 0; }
 .battery-value { font-size: 20px; color: @primary; }
 .battery-profile { padding: 12px 10px; border-radius: 16px; }
 .battery-profile-active { border: 1px solid @primary; background: alpha(@primary, 0.16); }
+
+/* Clock: framed content and equal-width controls, without notebook chrome. */
+.clock-tabs { background: @raised; border-radius: 20px; padding: 4px; margin-bottom: 6px; }
+.clock-tabs button { background: transparent; border: none; border-radius: 16px; padding: 10px 12px; }
+.clock-tabs button:checked { background: @primary; }
+.clock-tabs button:checked label { color: @on_primary; }
+.clock-tabs button:focus { box-shadow: inset 0 0 0 1px @primary; }
+.clock-hero { background: @raised; border-radius: 22px; padding: 22px 12px; }
+.clock-caption { color: @muted; font-size: 11px; }
+.clock-digits { font-family: 'Google Sans', sans-serif; font-size: 48px; font-weight: 500; color: @primary; }
+.clock-note { color: @muted; font-size: 11px; padding: 4px 0; }
+.clock-preset { padding: 8px 10px; border-radius: 14px; }
+.clock-panel spinbutton { padding: 0; border: none; border-radius: 16px; }
+.clock-panel spinbutton entry { padding: 8px 4px; border: none; background: transparent; font-size: 17px; }
+.clock-panel spinbutton button { padding: 8px 10px; border: none; background: transparent; }
+.clock-panel button:disabled { opacity: 0.45; }

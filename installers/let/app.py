@@ -1,6 +1,7 @@
-"""Interactive Let setup, review, apply and rollback."""
+"""Quick and advanced Let setup, review, apply and rollback."""
 from __future__ import annotations
 import argparse
+import copy
 import fcntl
 import getpass
 import json
@@ -9,7 +10,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
-from . import core
+from . import core, terminal
 
 LABELS={'dots':'Дотсы Hyprland / Waybar / Kitty / Fuzzel / Mako', 'zen':'Zen + темы сайтов',
         'firefox':'Firefox + темы сайтов','clion':'Тема CLion','rustrover':'Тема RustRover',
@@ -58,12 +59,31 @@ def choose_profile(browser, previous=''):
         print('Нужна папка профиля с prefs.js.')
 
 
+def quick_plan(saved):
+    """Base desktop only: account setup and optional app themes come later."""
+    browser = saved.get('browser') or ('zen' if core.executable_present('zen-browser') else 'firefox')
+    manager = saved.get('file_manager') or next(
+        (name for name in ('nautilus', 'thunar', 'dolphin') if core.executable_present(name)), 'nautilus')
+    plan = {
+        'version': 1, 'components': ['dots'],
+        'user': copy.deepcopy(saved.get('user', {})),
+        'weather': copy.deepcopy(saved.get('weather')),
+        'monitor': copy.deepcopy(saved.get('monitor')),
+        'browser': browser, 'file_manager': manager,
+        'session': [{'name': 'Zen' if browser == 'zen' else 'Firefox', 'workspace': 3},
+                    {'name': 'Kitty', 'workspace': 4}],
+        'profiles': {}, 'ide_versions': {},
+        'packages': True, 'install_apps': True, 'services': False, 'reload': False,
+    }
+    return core.validate_plan(plan)
+
+
 def wizard(saved, config, dots_only=False):
-    print('\nLet — тёмные темы и персональные дотсы\n')
+    terminal.section('Расширенная установка')
     if dots_only:
         components=['dots']
     else:
-        print('Шаг 1/5 · Компоненты')
+        terminal.section('1 / 4 · Компоненты')
         for i,name in enumerate(core.COMPONENTS,1):print(f'  {i}. {LABELS[name]}')
         default=' '.join(str(core.COMPONENTS.index(c)+1) for c in saved.get('components',['dots','zen','clion','rustrover','telegram','android']))
         while True:
@@ -73,17 +93,17 @@ def wizard(saved, config, dots_only=False):
                 components=list(dict.fromkeys(core.COMPONENTS[i-1] for i in indices));break
             except ValueError:print('Выберите номера из списка.')
     plan={'version':1,'components':components}
-    print('\nШаг 2/5 · Ваши данные (пустые поля отключают соответствующие проверки)')
+
     prior=saved.get('user',{})
     github,host,port=core.validate_user(prior.get('github',''),prior.get('host',''),prior.get('port',22))
     agent_url,agent_token='',''
     if 'android' in components:print('В DevWidgets данные задаются на телефоне в GitHub and server settings; APK общий для всех.')
     agent_url=prior.get('agent_url','');agent_token=prior.get('agent_token','')
-    print('GitHub, сервер, погода и кнопка Dev настраиваются в Let Settings → Waybar.')
+    print('Личные данные можно настроить после установки: Super+I → GitHub / Server / Weather / Dev session.')
     plan['user']={'github':github,'host':host,'port':port,
                   'agent_url':agent_url,'agent_token':agent_token}
     plan['weather']=saved.get('weather');plan['monitor']=saved.get('monitor')
-    print('\nШаг 3/5 · Программы и рабочие столы')
+    terminal.section('2 / 4 · Программы и рабочие столы')
     plan['browser']=saved.get('browser','zen');plan['file_manager']=saved.get('file_manager','nautilus')
     while 'dots' in components:
         plan['browser']=ask('Браузер для Super+F и запуска сессии: zen / firefox',saved.get('browser','zen')).lower()
@@ -94,7 +114,7 @@ def wizard(saved, config, dots_only=False):
     plan['session']=saved.get('session',core.default_session(plan['browser']))
     if plan['browser']!=saved.get('browser',plan['browser']):
         plan['session']=[dict(row,name=('Zen' if plan['browser']=='zen' else 'Firefox')) if row['name'] in ('Zen','Firefox') else row for row in plan['session']]
-    print('\nШаг 4/5 · Профили приложений')
+    terminal.section('3 / 4 · Профили приложений')
     plan['profiles']={};plan['ide_versions']={}
     for browser in ('zen','firefox'):
         if browser in components:
@@ -106,7 +126,7 @@ def wizard(saved, config, dots_only=False):
         if versions:
             selected=ask('Каталог версии для установки плагина ("-" — только архив)',versions[-1])
             if selected!='-':plan['ide_versions'][component]=selected
-    print('\nШаг 5/5 · Зависимости и применение')
+    terminal.section('4 / 4 · Зависимости и применение')
     plan['packages']=bool(set(components)-{'android'}) and yes('Установить недостающие зависимости через pacman (при необходимости с полным обновлением системы)?',True)
     plan['install_apps']=plan['packages'] and yes('Также установить выбранные программы, если их нет? Zen/IDE могут потребовать yay/AUR',True)
     plan['services']='dots' in components and yes('Включить NetworkManager и Bluetooth как системные сервисы? Используйте только если они нужны этой системе',False)
@@ -114,8 +134,23 @@ def wizard(saved, config, dots_only=False):
     return core.validate_plan(plan)
 
 
-def review(plan,config,data,state):
-    print('\nПлан Let')
+def review(plan,config,data,state,compact=False):
+    terminal.section('Готово к установке')
+    if compact:
+        print('  Дотсы Hyprland + панель, поиск приложений, виджеты и настройки.')
+        print(f"  Браузер: {plan['browser']}  |  Файлы: {plan['file_manager']}  |  Терминал: Kitty")
+        print('  GitHub, сервер, погода и Dev session — после установки через Super+I.')
+        print('  Существующие личные настройки виджетов сохраняются.')
+        print('  Конфиги:', config)
+        print('  Резервные копии:', state/'backups')
+        print('  Заменяются с резервной копией: hypr, waybar, fuzzel, mako, kitty, fastfetch.')
+        print('  Недостающие зависимости: sudo pacman -Syu --needed (возможно обновление системы).')
+        _, aur = core.packages(plan)
+        if aur:
+            print('  Дополнительно через yay/AUR:', ' '.join(aur))
+        print('  Системные сервисы и текущая сессия автоматически не перезапускаются.')
+        print('  Другие компоненты и параметры: bash install.sh --advanced')
+        return
     print('  Компоненты:',', '.join(plan['components']))
     print('  GitHub:',plan['user']['github'] or 'выключен')
     print('  Сервер:',f"{plan['user']['host']}:{plan['user']['port']}" if plan['user']['host'] else 'выключен')
@@ -160,7 +195,9 @@ def apply(plan,config,data,state,settings_name='settings.json'):
     artifacts=core.artifact_files(plan['components']) # fail before package changes if the checkout is incomplete
     for browser,profile in plan.get('profiles',{}).items():
         if profile:core.browser_profile(browser,profile)
+    terminal.step(1, 'Проверка и установка зависимостей')
     core.install_packages(plan)
+    terminal.step(2, 'Резервная копия и применение файлов')
     check_closed(plan)
     tx=core.Transaction(state)
     staging=data/'homelet'/'releases'/tx.backup.name
@@ -175,13 +212,20 @@ def apply(plan,config,data,state,settings_name='settings.json'):
                 if source.is_file():shutil.copy2(source,dots/'waybar'/name)
             core.validate_hypr(dots)
             for name in ('hypr','waybar','fuzzel','mako','kitty','fastfetch'):tx.link(config/name,dots/name)
-            instructions.append('Дотсы установлены. Войдите в сессию Hyprland заново для запуска всех компонентов.')
+            instructions.extend([
+                'Войдите в сессию Hyprland заново для запуска всех компонентов.',
+                'Super+D — поиск приложений; Super+I — Let Settings.',
+                'В Let Settings: GitHub / Server / Weather — личные данные; Dev session — приложения и рабочие столы.',
+                'В Let Settings: Displays — монитор и масштаб; System — раскладки и переключение языка.',
+                'Сеть и Bluetooth: включите службы при необходимости (sudo systemctl enable --now NetworkManager bluetooth).',
+                'Темы браузеров, IDE и другие дополнения: bash install.sh --advanced.',
+            ])
         for browser,profile in plan.get('profiles',{}).items():
             if browser not in plan['components']:continue
             if profile:
                 core.install_browser(browser,profile,tx)
                 instructions.append(f'{browser}: CSS подключён; запустите браузер и включите встроенную тёмную тему.')
-            else:instructions.append(f'{browser}: архив подготовлен. Запустите браузер один раз, затем повторите Let и выберите его профиль.')
+            else:instructions.append(f'{browser}: архив подготовлен. Запустите браузер один раз, затем повторите bash install.sh --advanced и выберите его профиль.')
         for component,version in plan.get('ide_versions',{}).items():
             if component not in plan['components']:continue
             core.install_ide(component,version,data,tx)
@@ -215,7 +259,7 @@ def apply(plan,config,data,state,settings_name='settings.json'):
         for argv in [['hyprctl','reload'],['makoctl','reload'],['pkill','-USR2','-u',str(os.getuid()),'-x','waybar']]:
             try:core.run(argv,capture_output=True,text=True,timeout=10)
             except (OSError,subprocess.SubprocessError):print('Не удалось выполнить '+ ' '.join(argv)+'. Войдите в сессию заново.')
-    print('\nLet: пользовательские файлы установлены.')
+    terminal.step(3, 'Пользовательские файлы установлены')
     print('Готовые файлы:',bundle)
     print('Резервная копия:',tx.backup)
     for instruction in instructions:print(' • '+instruction)
@@ -227,17 +271,22 @@ def apply(plan,config,data,state,settings_name='settings.json'):
 
 
 def main(argv=None, dots_only=False):
-    parser=argparse.ArgumentParser(description='Let — пошаговая установка тем и персональных дотсов')
+    parser=argparse.ArgumentParser(description='Let — быстрая установка дотсов; личные настройки после установки')
+    parser.add_argument('--advanced',action='store_true',help='Расширенный мастер: компоненты, приложения, профили и сервисы')
     parser.add_argument('--update',action='store_true',help='Применить сохранённые настройки без повторного мастера')
     parser.add_argument('--plan',type=Path,help='Загрузить ранее сохранённый JSON-план вместо мастера')
     parser.add_argument('--dry-run',action='store_true',help='Показать план, ничего не устанавливать')
-    parser.add_argument('--yes',action='store_true',help='Применить JSON-план без заключительного вопроса; pacman/yay сохраняют свои подтверждения')
+    parser.add_argument('--yes',action='store_true',help='Применить план без заключительного вопроса; pacman/yay сохраняют свои подтверждения')
     parser.add_argument('--restore',nargs='?',const='last',help='Восстановить последнюю или указанную резервную копию пользовательских файлов')
     parser.add_argument('--list-profiles',action='store_true',help='Показать найденные профили браузеров')
     parser.add_argument('--config-dir',type=Path,default=Path(os.environ.get('XDG_CONFIG_HOME',str(Path.home()/'.config'))))
     parser.add_argument('--data-dir',type=Path,default=Path(os.environ.get('XDG_DATA_HOME',str(Path.home()/'.local/share'))))
     parser.add_argument('--state-dir',type=Path,default=Path(os.environ.get('XDG_STATE_HOME',str(Path.home()/'.local/state')))/'homelet')
     args=parser.parse_args(argv)
+    if sum(bool(value) for value in (args.advanced, args.update, args.plan, args.restore, args.list_profiles)) > 1:
+        parser.error('--advanced, --update, --plan, --restore и --list-profiles нельзя совмещать.')
+    if not args.list_profiles:
+        terminal.banner()
     config,data,state=[p.expanduser().absolute() for p in (args.config_dir,args.data_dir,args.state_dir)]
     os.umask(0o077)
     try:
@@ -265,12 +314,16 @@ def main(argv=None, dots_only=False):
         settings_name='dots-settings.json' if dots_only else 'settings.json'
         if dots_only and (state/settings_name).is_file():
             saved=json.loads((state/settings_name).read_text())
-        if args.update and args.plan:raise ValueError('--update и --plan несовместимы.')
         if args.update:
             if not saved:raise ValueError('Сначала запустите установщик без --update.')
             plan=saved
         else:
-            plan=json.loads(args.plan.read_text()) if args.plan else wizard(saved,config,dots_only)
+            if args.plan:
+                plan=json.loads(args.plan.read_text())
+            elif args.advanced:
+                plan=wizard(saved,config,dots_only)
+            else:
+                plan=quick_plan(saved)
         if dots_only:
             plan.update(components=['dots'],profiles={},ide_versions={})
         core.validate_plan(plan)
@@ -278,7 +331,7 @@ def main(argv=None, dots_only=False):
         plan.setdefault('browser','zen');plan.setdefault('file_manager','nautilus');plan.setdefault('session',core.default_session(plan['browser']))
         for browser in ('zen','firefox'):
             if browser in plan['components']:plan.setdefault('profiles',{}).setdefault(browser,None)
-        core.validate_plan(plan);review(plan,config,data,state)
+        core.validate_plan(plan);review(plan,config,data,state,compact=not (args.advanced or args.update or args.plan))
         if args.dry_run:
             print('\nПроверка плана завершена. Файлы, пакеты и сессия не изменены.');return
         if not args.yes and not yes('Применить этот план?',False):return

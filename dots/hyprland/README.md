@@ -1,6 +1,6 @@
 # Let Material · Hyprland
 
-Install with [Let](../../installers/let/README.md) from the repository root: `bash install.sh`. The wizard generates your GitHub, server, weather, monitor and application settings.
+Install with [Let](../../installers/let/README.md) from the repository root: `bash install.sh`. The quick installer shows a desktop plan and asks for one confirmation. Configure GitHub, server, weather and applications afterward with **Super+I**.
 
 A dark Pixel / Material You inspired desktop: near-black surfaces, neutral grey accents, soft surfaces, flower-shaped active workspaces and original geometric
 wallpaper. The panel stays at the top: workspaces and the development launcher
@@ -90,15 +90,15 @@ From the repository root:
 
 ```sh
 bash install.sh
-# Inspect the wizard's plan without applying it:
+# Inspect the quick plan without applying it:
 bash install.sh --dry-run
 # Undo a Let installation:
 python3 let.py --restore
 ```
 
-Choose the dots component in Let. Existing user configs are backed up;
+The default plan installs dots. Use `--advanced` for optional components. Existing user configs are backed up;
 new links point into a personal release under XDG data, independently of this
-checkout. The wrapper `dots/hyprland/install.sh` opens the same wizard.
+checkout. The wrapper `dots/hyprland/install.sh` uses the same quick flow, limited to dots.
 SDDM is optional; its theme does not enable a display manager.
 See the [installer guide](../../installers/let/README.md) for packages,
 profiles, backups and the limits of rollback.

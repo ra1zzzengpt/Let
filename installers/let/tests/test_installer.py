@@ -14,7 +14,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
-from let import core, app
+from let import core, app, terminal
 
 
 class InstallerTest(unittest.TestCase):
@@ -33,6 +33,107 @@ class InstallerTest(unittest.TestCase):
             backup=app.apply(core.validate_plan(self.plan),self.config,self.data,self.state)
             packages.assert_called_once()
             return backup
+
+    def test_quick_defaults_are_base_desktop_without_aur(self):
+        with patch.object(core, 'executable_present', return_value=False), patch('builtins.input', side_effect=AssertionError('unexpected question')):
+            plan = app.quick_plan({})
+            official, aur = core.packages(plan)
+        self.assertEqual(plan['components'], ['dots'])
+        self.assertEqual(plan['browser'], 'firefox')
+        self.assertEqual(plan['file_manager'], 'nautilus')
+        self.assertEqual([row['name'] for row in plan['session']], ['Firefox', 'Kitty'])
+        self.assertEqual(aur, [])
+        self.assertIn('firefox', official)
+        self.assertFalse(plan['services'] or plan['reload'])
+        self.assertFalse(plan['profiles'] or plan['ide_versions'])
+        self.assertEqual(plan['user']['host'], '')
+
+    def test_quick_defaults_detect_apps_and_keep_personal_values(self):
+        with patch.object(core, 'executable_present', side_effect=lambda name: name in ('zen-browser', 'thunar')):
+            detected = app.quick_plan({})
+        self.assertEqual((detected['browser'], detected['file_manager']), ('zen', 'thunar'))
+        saved = copy.deepcopy(self.plan)
+        saved.update(browser='firefox', file_manager='dolphin', weather={'city':'Example','latitude':10,'longitude':20})
+        before = copy.deepcopy(saved)
+        plan = app.quick_plan(saved)
+        self.assertEqual(plan['user']['host'], saved['user']['host'])
+        self.assertEqual(plan['weather'], saved['weather'])
+        self.assertEqual((plan['browser'], plan['file_manager']), ('firefox', 'dolphin'))
+        self.assertEqual(saved, before)
+        plan['user']['host'] = 'changed'
+        self.assertEqual(saved, before)
+
+    def cli_paths(self):
+        return ['--config-dir', str(self.config), '--data-dir', str(self.data), '--state-dir', str(self.state)]
+
+    def test_quick_cli_asks_only_final_confirmation(self):
+        with patch.object(os, 'geteuid', return_value=1000), patch.object(app, 'apply') as apply, patch.object(app, 'wizard', side_effect=AssertionError('wizard opened')), patch('builtins.input', return_value='y') as ask, contextlib.redirect_stdout(io.StringIO()):
+            app.main(self.cli_paths())
+        ask.assert_called_once()
+        self.assertIn('Применить этот план?', ask.call_args.args[0])
+        self.assertEqual(apply.call_args.args[0]['components'], ['dots'])
+
+    def test_quick_cli_yes_is_noninteractive(self):
+        with patch.object(os, 'geteuid', return_value=1000), patch.object(app, 'apply') as apply, patch('builtins.input', side_effect=AssertionError('unexpected question')), contextlib.redirect_stdout(io.StringIO()):
+            app.main(self.cli_paths() + ['--yes'])
+        apply.assert_called_once()
+
+    def test_update_keeps_saved_plan_instead_of_quick_defaults(self):
+        saved = copy.deepcopy(self.plan)
+        saved.update(components=['dots', 'clion'], install_apps=False, packages=False)
+        (self.state/'settings.json').write_text(json.dumps(saved))
+        with patch.object(os, 'geteuid', return_value=1000), patch.object(app, 'apply') as apply, patch('builtins.input', side_effect=AssertionError('unexpected question')), contextlib.redirect_stdout(io.StringIO()):
+            app.main(self.cli_paths() + ['--update', '--yes'])
+        plan = apply.call_args.args[0]
+        self.assertEqual(plan['components'], ['dots', 'clion'])
+        self.assertFalse(plan['packages'])
+        self.assertEqual(plan['user']['host'], saved['user']['host'])
+
+    def test_quick_stage_is_ready_for_post_install_settings(self):
+        with patch.object(core, 'executable_present', return_value=False):
+            plan = app.quick_plan({})
+        stage = self.root/'quick-stage'
+        core.prepare_dots(plan, stage)
+        bar = json.loads((stage/'waybar/config.jsonc').read_text())
+        self.assertNotIn('custom/github', bar['modules-right'])
+        self.assertNotIn('custom/ssh', bar['modules-right'])
+        self.assertTrue((stage/'hypr/material/settings.py').is_file())
+        self.assertTrue((stage/'hypr/material/launcher.py').is_file())
+        self.assertEqual(json.loads((stage/'waybar/session.json').read_text())['apps'], plan['session'])
+        self.assertIn('"firefox"', (stage/'hypr/config/keybinds.lua').read_text())
+
+    def test_quick_cli_decline_does_not_apply(self):
+        with patch.object(os, 'geteuid', return_value=1000), patch.object(app, 'apply') as apply, patch('builtins.input', return_value='n'), contextlib.redirect_stdout(io.StringIO()):
+            app.main(self.cli_paths())
+        apply.assert_not_called()
+        self.assertFalse((self.state/'installer.lock').exists())
+
+    def test_quick_dry_run_no_questions_or_changes(self):
+        state = self.root/'new-state'
+        with patch.object(app, 'apply') as apply, patch('builtins.input', side_effect=AssertionError('unexpected question')), contextlib.redirect_stdout(io.StringIO()):
+            app.main(['--dry-run', '--state-dir', str(state)])
+        apply.assert_not_called()
+        self.assertFalse(state.exists())
+
+    def test_advanced_is_explicit_and_plan_modes_conflict(self):
+        with patch.object(app, 'wizard', return_value=self.plan) as wizard, contextlib.redirect_stdout(io.StringIO()):
+            app.main(self.cli_paths() + ['--advanced', '--dry-run'], dots_only=True)
+        wizard.assert_called_once_with({}, self.config, True)
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as error:
+            app.main(['--advanced', '--plan', 'unused.json'])
+        self.assertEqual(error.exception.code, 2)
+
+    def test_banner_plain_logs_and_no_color(self):
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            terminal.banner()
+        self.assertIn('Make yourself at home.', output.getvalue())
+        self.assertNotIn('\x1b', output.getvalue())
+        with patch.object(sys.stdout, 'isatty', return_value=True), patch.dict(os.environ, {'NO_COLOR':'1'}):
+            self.assertEqual(terminal.styled('Let'), 'Let')
+        with patch.object(shutil, 'get_terminal_size', return_value=os.terminal_size((30, 20))), contextlib.redirect_stdout(io.StringIO()) as narrow:
+            terminal.banner()
+        self.assertIn('L E T', narrow.getvalue())
 
     def test_android_standalone_artifact(self):
         manifest=self.root/'apps/devwidgets/app/src/main/AndroidManifest.xml'
@@ -100,6 +201,9 @@ class InstallerTest(unittest.TestCase):
         first=self.apply()
         generated=self.config/'waybar/github.json'
         self.assertEqual(json.loads(generated.read_text())['username'],'octocat')
+        notes=(self.data/'homelet/current/NEXT-STEPS.txt').read_text()
+        self.assertIn('Super+I', notes)
+        self.assertIn('GitHub / Server / Weather', notes)
         first_target=os.readlink(self.config/'waybar')
         self.plan['user']['github']='another-user'
         second=self.apply()

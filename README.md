@@ -62,7 +62,7 @@ whole collection or pick the pieces you want.
 | **Android widgets** | GitHub activity, weather, photos, live clocks and a Dev / Life switch | [LetWidgets](apps/devwidgets/README.md) |
 | **Wear OS** | Let Bubble, Pixel and Stretch watchfaces | [Watchfaces](apps/watchface/README.md) |
 | **Developer tools** | Server metrics agent, License Header and Docker Build IDE plugins | [Agent](apps/server-agent/README.md) · [License Header](apps/license-header/README.md) · [Docker Build](apps/docker-build/README.md) |
-| **Installation** | Component selection, personal configuration, backups and restoration | [Let installer](installers/let/README.md) |
+| **Installation** | Quick desktop setup, optional advanced mode, backups and restoration | [Let installer](installers/let/README.md) |
 
 ```text
 Let/
@@ -84,10 +84,16 @@ From the downloaded or cloned repository, run as your normal user:
 bash install.sh
 ```
 
-The guided installer lets you choose components, enter your own GitHub/server
-settings and select application profiles. It shows the installation plan and
-backs up existing configuration before applying changes. Dependency installation
-supports Arch Linux through `pacman` and `yay`.
+The installer opens with an ASCII LET banner and a ready-to-apply desktop plan.
+There is one installer confirmation; sudo and package-manager prompts remain.
+Set up GitHub, server and weather later in **Let Settings (Super+I)**.
+Existing configuration is backed up before applying changes.
+
+Use `bash install.sh --dry-run` to preview without changes, or
+`bash install.sh --advanced` to choose additional themes, application profiles
+and services. A fresh quick setup uses official Arch packages; an existing Zen
+installation is detected automatically. Dependency installation supports
+`pacman` and, for optional apps, `yay`.
 
 The desktop targets **Arch Linux and Hyprland with Lua configuration support**.
 Application themes and companion apps have their own requirements; check their

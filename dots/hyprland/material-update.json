@@ -92,5 +92,7 @@
   "waybar/bluetooth_agent.py": null,
   "waybar/bluetooth_popup.py": null,
   "waybar/audio_mixer.py": null,
-  "waybar/audio_popup.py": null
+  "waybar/audio_popup.py": null,
+  "waybar/battery_status.py": null,
+  "waybar/battery_popup.py": null
 }

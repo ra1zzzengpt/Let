@@ -94,3 +94,10 @@ progressbar.corebar { min-width: 0; }
 .audio-app-scale { padding: 6px 0; }
 .audio-app-scale trough, .audio-app-scale highlight { min-height: 10px; }
 .audio-app-scale slider { min-height: 14px; min-width: 6px; border-width: 2px; }
+
+.battery-hero { background: @raised; border-radius: 22px; padding: 16px; }
+.battery-estimate { font-size: 19px; font-weight: 500; }
+.battery-metric { background: alpha(@raised, 0.6); border-radius: 16px; padding: 12px; }
+.battery-value { font-size: 20px; color: @primary; }
+.battery-profile { padding: 12px 10px; border-radius: 16px; }
+.battery-profile-active { border: 1px solid @primary; background: alpha(@primary, 0.16); }

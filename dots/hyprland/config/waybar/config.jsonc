@@ -68,7 +68,8 @@
       "",
       ""
     ],
-    "tooltip-format": "Battery: {capacity}%"
+    "tooltip-format": "Battery: {capacity}%",
+    "on-click": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/popups.py\" battery"
   },
   "backlight": {
     "format": " {percent}%",

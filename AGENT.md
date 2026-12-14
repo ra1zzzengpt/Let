@@ -328,3 +328,7 @@ Material password feedback in `tools/material-lock.patch` uses per-position birt
 `audio_mixer.py` queries sinks/playback streams through pactl JSON. `audio_popup.py` coalesces slider writes by target and serializes them outside GTK. Keep controls alive during polling so a drag is not interrupted; flush the last requested value on close using the application hold/release lifecycle. Output changes move only streams on the old default when the user enables that option. Validate against a silent temporary null sink, clean it up, and preserve the real default output.
 
 `github_activity` keeps its existing widget ID but now includes recent commits in a 560×460 base layout. The extra `commits` feed runs only when this kind is requested, independently of the contribution calendar, and uses `github_commits.load` for a shared ten-minute cache with stale fallback. Preserve transparent widget backgrounds and readable commit titles at minimum scale.
+
+## Battery panel
+
+`battery_status.py` reads UPower's display battery and physical power-supply batteries through D-Bus. Prefer UPower time estimates; derive energy/rate estimates only in charging/discharging states with valid measurements. Do not mix missing capacities into multi-battery health calculations. Power profiles support modern and legacy service names and revalidate availability before setting ActiveProfile. Tests may read real state but must mock profile changes, leaving the user's mode unchanged.

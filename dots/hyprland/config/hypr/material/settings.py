@@ -1822,6 +1822,20 @@ class Settings(Gtk.Application):
             title.set_margin_bottom(2)
             card.pack_start(title, False, False, 0)
 
+        keyboard_card = self.blob()
+        card_title(keyboard_card, 'Keyboard & language')
+        for key, title, choices in (
+            ('kb_layout', 'Input languages', (('us,ru', 'English + Русский'), ('us', 'English'), ('ru', 'Русский'), ('us,ua', 'English + Українська'), ('us,de', 'English + Deutsch'), ('us,fr', 'English + Français'))),
+            ('kb_options', 'Switch language', (('grp:win_space_toggle', 'Super + Space'), ('grp:alt_shift_toggle', 'Alt + Shift'), ('grp:ctrl_shift_toggle', 'Ctrl + Shift'), ('grp:caps_toggle', 'Caps Lock'))),
+        ):
+            combo = Gtk.ComboBoxText()
+            for value, label in choices:
+                combo.append(value, label)
+            combo.set_active_id(values[key])
+            combo.connect('changed', lambda control, key=key: commit({key: control.get_active_id()}, 'Keyboard updated.'))
+            keyboard_card.pack_start(self.setting_row(title, 'Keyboard input settings', 'keybinds', (combo,)), False, False, 0)
+        self.content.pack_start(keyboard_card, False, False, 0)
+
         lock_card = self.blob()
         card_title(lock_card, 'Idle & lock')
         lock_card.pack_start(self.divider(), False, False, 0)

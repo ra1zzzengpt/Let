@@ -21,3 +21,19 @@ class CommitsTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 github_commits.fetch('user other-filter')
             request.assert_not_called()
+
+
+class CommitCacheTests(unittest.TestCase):
+    def test_cache_reuse_and_offline_rows(self):
+        import os
+        import tempfile
+        import json
+        rows = [{'url':'https://github.com/a/b/commit/abc', 'title':'Test', 'repo':'a/b', 'sha':'abc', 'date':'2026-12-14'}]
+        with tempfile.TemporaryDirectory() as root, patch.dict(os.environ, {'XDG_CACHE_HOME':root}), patch.object(github_commits,'fetch',return_value=rows) as fetch:
+            self.assertEqual(github_commits.load('Example'), (rows, False))
+            self.assertEqual(github_commits.load('Example'), (rows, False))
+            fetch.assert_called_once()
+            cache=Path(root)/'homelet/github-commits/example.json'
+            data=json.loads(cache.read_text());data['fetched']=0;cache.write_text(json.dumps(data))
+            fetch.side_effect=OSError('offline')
+            self.assertEqual(github_commits.load('Example'), (rows, True))

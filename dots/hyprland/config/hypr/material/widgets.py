@@ -359,6 +359,55 @@ class Surface:
         fitted_text(cr,f"{status} · ↑{degrees(data.get('high'))} ↓{degrees(data.get('low'))}",150,168,12,muted,275,center=True)
         text(cr,'Offline · last reading' if self.app.weather_offline and data else 'Open-Meteo',150,184,9,muted,center=True)
 
+    def draw_github_activity(self, cr, w, h, activity, commits):
+        accent, fg, muted = self.app.colors[3:6]
+        username = activity.get('username') or commits.get('username')
+        fitted_text(cr, '@' + username if username else 'GitHub', 14, 50, 20, fg, w-28)
+        today = dt.date.today()
+        start = today - dt.timedelta(days=today.weekday() + 7*52)
+        step = (w-28)/53
+        if activity.get('days'):
+            for week in range(53):
+                for day in range(7):
+                    date = start + dt.timedelta(days=week*7+day)
+                    if date > today:
+                        continue
+                    level = activity['days'].get(date.isoformat())
+                    color(cr, accent, .13 if not level else .3+.175*level)
+                    rounded(cr, 14+week*step, 66+day*11, step-2.5, 8, 2)
+                    if level is None:
+                        cr.set_line_width(.8);cr.stroke()
+                    else:
+                        cr.fill()
+            text(cr, f"{activity['active_days']} active days / last 30", 14, 158, 12, fg)
+            text(cr, 'Cached contributions' if activity.get('stale') else 'Past year · contributions', 320, 158, 10, muted)
+        else:
+            fitted_text(cr, activity.get('error', 'Loading contribution calendar…'), 14, 110, 13, muted, w-28)
+        text(cr, 'RECENT COMMITS', 14, 192, 11, muted)
+        rows = commits.get('rows')
+        if rows is None:
+            fitted_text(cr, commits.get('error', 'Loading public commits…'), 14, 235, 13, muted, w-28)
+        elif not rows:
+            text(cr, 'No public commits found', 14, 235, 14, muted)
+        else:
+            for index, row in enumerate(rows[:5]):
+                y = 218 + index*48
+                color(cr, accent, .35)
+                if index < min(4, len(rows)-1):
+                    cr.set_line_width(1);cr.move_to(21,y+3);cr.line_to(21,y+43);cr.stroke()
+                color(cr, accent);cr.arc(21,y-4,4,0,math.tau);cr.fill()
+                # Ellipsis preserves readable text size even for long commit subjects.
+                value = ' '.join(str(row.get('title', '')).split())
+                cr.select_font_face('Google Sans');cr.set_font_size(14)
+                if cr.text_extents(value).width > w-58:
+                    while value and cr.text_extents(value+'…').width > w-58:
+                        value = value[:-1]
+                    value += '…'
+                text(cr, value, 38, y, 14, fg)
+                detail = f"{row.get('repo', '')} · {row.get('sha', '')} · {row.get('date', '')}"
+                fitted_text(cr, detail, 38, y+18, 11, muted, w-58)
+        text(cr, 'Cached · offline' if commits.get('stale') else 'Public authored commits · refreshed every 10 min', 14, h-12, 10, muted)
+
     def draw_information(self,cr,w,h,kind):
         import calendar
         from widget_feeds import FAMILIES, number
@@ -383,36 +432,18 @@ class Surface:
                         color(cr,accent);cr.arc(x,y-5,13,0,math.tau);cr.fill()
                     text(cr,str(day),x,y,13,self.app.colors[1] if day==now.day else fg,center=True)
             return
+        if kind == 'github_activity':
+            self.draw_github_activity(cr, w, h, data, feed.data.get('commits', {}) if feed else {})
+            return
         if not data or data.get('error'):
             text(cr,'—',14,h*.53,46,fg)
             fitted_text(cr,data.get('error','Waiting for data'),14,h-22,12,muted,w-28)
             return
-        if kind in ('github_activity','github_streak'):
+        if kind == 'github_streak':
             fitted_text(cr,'@'+data['username'],14,49,17,fg,w-28)
-            if kind=='github_activity':
-                today=dt.date.today()
-                start=today-dt.timedelta(days=today.weekday()+7*19)
-                for week in range(20):
-                    for day in range(7):
-                        date=start+dt.timedelta(days=week*7+day)
-                        if date>today:continue
-                        value=data['days'].get(date.isoformat())
-                        x,y=15+week*17,66+day*17
-                        color(cr,accent,.13 if not value else .3+.175*value)
-                        rounded(cr,x,y,12,12,3)
-                        if value is None:cr.set_line_width(.8);cr.stroke()
-                        else:cr.fill()
-                text(cr,f"{data['active_days']} active days / last 30",14,205,12,fg)
-                text(cr,'Cached · offline' if data.get('stale') else 'Contributions',14,226,10,muted)
-                text(cr,'Less',200,226,9,muted)
-                for level in range(5):
-                    color(cr,accent,.13 if not level else .3+.175*level)
-                    rounded(cr,227+level*14,217,10,10,2);cr.fill()
-                text(cr,'More',303,226,9,muted)
-            else:
-                text(cr,str(data['streak']),14,120,68,accent)
-                text(cr,'day streak',14,146,17,fg)
-                fitted_text(cr,'Cached · offline' if data.get('stale') else f"{data['active_days']} active days in the last month",14,180,11,muted,w-28)
+            text(cr,str(data['streak']),14,120,68,accent)
+            text(cr,'day streak',14,146,17,fg)
+            fitted_text(cr,'Cached · offline' if data.get('stale') else f"{data['active_days']} active days in the last month",14,180,11,muted,w-28)
             return
         if kind=='uptime':
             seconds=number(data.get('seconds'))

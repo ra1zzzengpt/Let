@@ -7,12 +7,13 @@ import threading
 import time
 
 import github_activity
+import github_commits
 import server_status
 
 FAMILIES = {'github_activity':'github', 'github_streak':'github',
             'server':'server', 'server_network':'server', 'server_containers':'server',
             'network':'network', 'uptime':'uptime'}
-INTERVALS = {'github':600, 'server':10, 'network':5, 'uptime':30}
+INTERVALS = {'github':600, 'commits':600, 'server':10, 'network':5, 'uptime':30}
 CONFIG = Path(__file__).resolve().parents[2]/'waybar'
 
 
@@ -70,9 +71,11 @@ class Feeds:
 
     def sync(self, kinds):
         wanted = {FAMILIES[kind] for kind in kinds if kind in FAMILIES}
+        if 'github_activity' in kinds:
+            wanted.add('commits')
         now = time.monotonic()
         for family in wanted:
-            filename = {'github':'github.json','server':'ssh.json'}.get(family)
+            filename = {'github':'github.json','commits':'github.json','server':'ssh.json'}.get(family)
             if filename:
                 try: stamp = (CONFIG/filename).stat().st_mtime_ns
                 except OSError: stamp = None
@@ -87,9 +90,9 @@ class Feeds:
     def worker(self, family):
         try: result = self.collect(family)
         except (OSError, ValueError, TypeError, KeyError, AttributeError, IndexError, RuntimeError) as error:
-            result = {'error': 'Configure GitHub in Settings' if family=='github' and isinstance(error, FileNotFoundError)
+            result = {'error': 'Configure GitHub in Settings' if family in ('github','commits') and isinstance(error, FileNotFoundError)
                       else 'Configure Server in Settings' if family=='server' and isinstance(error, FileNotFoundError)
-                      else 'Unavailable · check '+ ('Settings → '+family.title() if family in ('github','server') else 'system data')}
+                      else 'Unavailable · check '+ ('Settings → GitHub' if family in ('github','commits') else 'Settings → Server' if family=='server' else 'system data')}
         if not self.closed: self.dispatch(self.publish, family, result)
 
     def publish(self, family, result):
@@ -105,6 +108,10 @@ class Feeds:
             username = json.loads((CONFIG/'github.json').read_text())['username']
             saved, stale = github_activity.load(username)
             return {**activity(saved['days']), 'username':username, 'stale':stale}
+        if family == 'commits':
+            username = json.loads((CONFIG/'github.json').read_text())['username']
+            rows, stale = github_commits.load(username)
+            return {'username': username, 'rows': rows, 'stale': stale}
         if family == 'server':
             config = server_status.load_config(CONFIG/'ssh.json')
             # Keep malformed/partial readings unknown, never turn them into zero.

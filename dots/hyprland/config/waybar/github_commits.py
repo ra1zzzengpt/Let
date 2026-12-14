@@ -1,5 +1,9 @@
 """Recent public authored commits, independent of contribution intensity."""
 import json
+import os
+from pathlib import Path
+import tempfile
+import time
 import re
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
@@ -27,6 +31,42 @@ def normalize(data):
         rows.append({'url': url, 'title': message, 'repo': str((item.get('repository') or {}).get('full_name', '')),
                      'sha': str(item.get('sha', ''))[:7], 'date': str((commit.get('committer') or {}).get('date', ''))[:10]})
     return rows
+
+
+def load(username):
+    """Share a ten-minute cache between desktop, lock widgets and the popup."""
+    if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9-]{0,38}', username):
+        raise ValueError('Invalid GitHub username')
+    root = Path(os.getenv('XDG_CACHE_HOME', Path.home() / '.cache')) / 'homelet/github-commits'
+    path = root / (username.lower() + '.json')
+    saved = None
+    try:
+        cached = json.loads(path.read_text())
+        if isinstance(cached.get('rows'), list) and all(isinstance(row, dict) and all(key in row for key in ('title','repo','sha','date','url')) for row in cached['rows']):
+            saved = cached
+            if 0 <= time.time() - cached['fetched'] < 600:
+                return cached['rows'], False
+    except (OSError, ValueError, TypeError, KeyError):
+        pass
+    try:
+        rows = fetch(username)
+    except (OSError, ValueError, TypeError, KeyError):
+        if saved is not None:
+            return saved['rows'], True
+        raise
+    temporary = None
+    try:
+        root.mkdir(parents=True, exist_ok=True)
+        fd, temporary = tempfile.mkstemp(dir=root, prefix='.commits-')
+        with os.fdopen(fd, 'w') as stream:
+            json.dump({'rows': rows, 'fetched': time.time()}, stream)
+        os.replace(temporary, path)
+    except OSError:
+        pass
+    finally:
+        if temporary:
+            Path(temporary).unlink(missing_ok=True)
+    return rows, False
 
 
 def add_commits(box, username):
@@ -65,8 +105,8 @@ def add_commits(box, username):
 
     def worker():
         try:
-            rows = fetch(username)
-            GLib.idle_add(render, rows, None)
+            rows, stale = load(username)
+            GLib.idle_add(render, rows, 'Cached public commits · offline' if stale else None)
         except (OSError, ValueError, TypeError, KeyError):
             GLib.idle_add(render, [], 'Commits unavailable · check connection or GitHub rate limit')
     threading.Thread(target=worker, daemon=True).start()

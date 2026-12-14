@@ -29,6 +29,15 @@ class FeedsTest(unittest.TestCase):
         feed.stop();feed.publish('server',{'error':'late'})
         self.assertEqual(changed,[True])
         self.assertNotIn('error',feed.data['server'])
+    def test_commit_feed_only_runs_for_activity_widget(self):
+        feed=f.Feeds(lambda *args:None,lambda:None)
+        with patch.object(f.threading,'Thread') as thread:
+            feed.sync({'github_streak'})
+            self.assertEqual(thread.call_count,1)
+            feed.sync({'github_activity'})
+            self.assertEqual(thread.call_count,2)
+            self.assertEqual(thread.call_args.kwargs['args'],('commits',))
+
     def test_none_nan_and_negative_remain_unknown(self):
         for value in (None,float('nan'),float('inf'),-1,True,'bad'):
             self.assertIsNone(f.number(value))
@@ -37,6 +46,7 @@ class FeedsTest(unittest.TestCase):
         today=dt.date.today()
         days={(today-dt.timedelta(days=i)).isoformat():i%5 for i in range(150)}
         data={'github':{**f.activity(days),'username':'preview'},
+              'commits':{'username':'preview','rows':[{'title':'A long commit subject ' * 8,'repo':'example/project','sha':'abcdef0','date':'2026-12-14'} for _ in range(5)]},
               'server':{'label':'Test server','host':{'uptime_seconds':123456},'cpu':{'percent':21},'memory':{'percent':61},
                         'disk':{'filesystems':[{'mount':'/','percent':40}]},'network':{'rx_bytes_per_second':1234},
                         'docker':{'available':True,'running':2,'containers':[{'name':'web','state':'running'}]}},

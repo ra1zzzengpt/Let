@@ -87,5 +87,8 @@
   "waybar/clipboard_popup.py": null,
   "hypr/clipboard.sh": "3bb21093ca1e3684f1a64289dfeceb8f70542a7cdb830b339566a7cad5c51cbb",
   "waybar/wifi_status.py": null,
-  "waybar/wifi_popup.py": null
+  "waybar/wifi_popup.py": null,
+  "waybar/bluetooth_status.py": null,
+  "waybar/bluetooth_agent.py": null,
+  "waybar/bluetooth_popup.py": null
 }

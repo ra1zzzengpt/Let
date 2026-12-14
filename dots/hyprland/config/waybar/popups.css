@@ -84,3 +84,5 @@ progressbar.corebar { min-width: 0; }
 .wifi-active { border: 1px solid alpha(@primary, 0.5); background: alpha(@primary, 0.12); }
 .wifi-bars { color: @primary; font-size: 15px; }
 .wifi-caption { color: @muted; font-size: 11px; }
+
+.bt-battery { background: alpha(@primary, 0.14); color: @primary; border-radius: 12px; padding: 6px 10px; font-weight: bold; }

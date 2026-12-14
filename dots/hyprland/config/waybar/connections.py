@@ -82,47 +82,8 @@ def bt_devices(property_name=None):
 
 
 def bluetooth():
-    while True:
-        controller = checked(["bluetoothctl", "show"])
-        powered = "Powered: yes" in controller
-        devices = bt_devices()
-        connected = bt_devices("Connected")
-        paired = bt_devices("Paired")
-        addresses = list(devices)
-        items = ["Turn Bluetooth off" if powered else "Turn Bluetooth on", "Scan for devices (8 seconds)"]
-        items += [("* " if addr in connected else "") + devices[addr] + "  " + addr[-5:]
-                  for addr in addresses]
-        choice = choose("BT", items)
-        if choice is None:
-            return
-        if choice == 0:
-            checked(["bluetoothctl", "power", "off" if powered else "on"])
-            continue
-        if choice == 1:
-            if not powered:
-                notify("Turn Bluetooth on first")
-                continue
-            notify("Scanning for Bluetooth devices…")
-            checked(["bluetoothctl", "--timeout", "8", "scan", "on"], timeout=12)
-            continue
-        address = addresses[choice - 2]
-        if address in connected:
-            if choose(devices[address], ["Disconnect", "Back"]) == 0:
-                checked(["bluetoothctl", "--timeout", "20", "disconnect", address])
-                notify("Device disconnected")
-            return
-        if address not in paired:
-            if choose(devices[address], ["Pair and connect", "Back"]) != 0:
-                return
-            notify("Pairing… Put the device in pairing mode.")
-            checked(["bluetoothctl", "--agent", "NoInputNoOutput", "--timeout", "25", "pair", address])
-            if address not in bt_devices("Paired"):
-                raise RuntimeError("Pairing failed. Devices requiring a PIN or confirmation need an interactive bluetoothctl agent.")
-        checked(["bluetoothctl", "--timeout", "20", "connect", address])
-        if address not in bt_devices("Connected"):
-            raise RuntimeError("Bluetooth: device did not connect.")
-        notify("Bluetooth connected")
-        return
+    from pathlib import Path
+    subprocess.run([sys.executable, str(Path(__file__).with_name('popups.py')), 'bluetooth'], check=False)
 
 
 if __name__ == "__main__":

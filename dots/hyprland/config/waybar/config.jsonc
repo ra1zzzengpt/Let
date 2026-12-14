@@ -106,7 +106,7 @@
   },
   "pulseaudio": {
     "format": "{icon} {volume}%",
-    "format-muted": " mute",
+    "format-muted": "󰝟",
     "scroll-step": 1,
     "max-volume": 100,
     "on-click-right": "pactl set-sink-mute @DEFAULT_SINK@ toggle",

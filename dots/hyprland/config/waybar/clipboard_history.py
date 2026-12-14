@@ -67,7 +67,11 @@ def remove(row):
 def copy(row):
     data = decode(row)
     # Decode successfully before touching the current selection.
-    result = subprocess.run(['wl-copy', '--type', mime(data)], input=data, capture_output=True, timeout=8)
+    # wl-copy forks a selection owner which inherits stdout/stderr. Pipes here
+    # make communicate() wait for that owner, even after copying succeeds.
+    with tempfile.TemporaryFile() as errors:
+        result = subprocess.run(['wl-copy', '--type', mime(data)], input=data,
+                                stdout=subprocess.DEVNULL, stderr=errors, timeout=8)
     if result.returncode:
         raise RuntimeError('Could not copy this entry')
 

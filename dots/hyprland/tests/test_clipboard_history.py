@@ -2,6 +2,8 @@ import base64
 import os
 from pathlib import Path
 import shutil
+import subprocess
+import signal
 import sys
 import tempfile
 import unittest
@@ -28,6 +30,28 @@ class ClipboardTests(unittest.TestCase):
             self.assertEqual(os.stat(history.pin_path(pinned['pin'])).st_mode & 0o777, 0o600)
             history.remove(pinned)
             self.assertFalse(any(row['pin'] for row in history.entries()))
+
+    def test_copy_returns_while_selection_owner_is_alive(self):
+        # Reproduce wl-copy: the parent exits, its child keeps inherited FDs.
+        real_run = subprocess.run
+        with tempfile.TemporaryDirectory() as root:
+            pidfile = Path(root) / 'owner.pid'
+            script = ("import os,sys,time; sys.stdin.buffer.read(); pid=os.fork(); "
+                      "open(sys.argv[1], 'w').write(str(pid)) if pid else None; "
+                      "time.sleep(10) if not pid else None")
+            def run(args, **kwargs):
+                kwargs['timeout'] = 1
+                return real_run([sys.executable, '-c', script, str(pidfile)], **kwargs)
+            try:
+                with patch.object(history, 'decode', return_value=b'test'), patch.object(history.subprocess, 'run', side_effect=run):
+                    history.copy({})
+                os.kill(int(pidfile.read_text()), 0)
+            finally:
+                if pidfile.exists():
+                    try:
+                        os.kill(int(pidfile.read_text()), signal.SIGTERM)
+                    except ProcessLookupError:
+                        pass
 
     def test_decode_failure_never_copies(self):
         with patch.object(history,'decode',side_effect=ValueError('bad')),patch.object(history.subprocess,'run') as run:

@@ -1,6 +1,6 @@
 """Searchable text and image history, with lazy previews and durable pins."""
 import threading
-from gi.repository import Gtk, GLib, GdkPixbuf, Pango
+from gi.repository import Gtk, GLib, Gdk, GdkPixbuf, Pango
 import clipboard_history as history
 
 
@@ -10,6 +10,8 @@ class ClipboardPanel:
         self.alive = True
         self.generation = 0
         self.rows = []
+        self.cursor = -1
+        self.buttons = []
         self.loading = False
         self.thumbnails = {}
         box.set_size_request(520, -1)
@@ -21,6 +23,7 @@ class ClipboardPanel:
         for key in ('All', 'Text', 'Images', 'Pinned'):
             self.filter.append_text(key)
         self.filter.set_active(0)
+        self.filter.set_focus_on_click(False)
         toolbar.pack_start(self.filter, True, True, 0)
         refresh = Gtk.Button(label='Refresh')
         refresh.connect('clicked', lambda _: self.refresh())
@@ -39,6 +42,7 @@ class ClipboardPanel:
         box.pack_start(self.status, False, False, 0)
         search.connect('search-changed', lambda _: self.render())
         search.connect('activate', self.copy_first)
+        window.connect('key-press-event', self.navigate)
         self.filter.connect('changed', lambda _: self.render())
         box.connect('destroy', self.stop)
         GLib.idle_add(search.grab_focus)
@@ -90,7 +94,18 @@ class ClipboardPanel:
     def copy_first(self, *_):
         rows = self.selected()
         if rows:
-            self.copy(rows[0])
+            self.copy(rows[max(0, min(self.cursor, len(rows) - 1))])
+
+    def navigate(self, widget, event):
+        if event.keyval not in (Gdk.KEY_Up, Gdk.KEY_Down):
+            return False
+        if self.buttons:
+            focused = self.window.get_focus()
+            if focused in self.buttons:
+                self.cursor = self.buttons.index(focused)
+            self.cursor = max(0, min(len(self.buttons) - 1, self.cursor + (1 if event.keyval == Gdk.KEY_Down else -1)))
+            self.buttons[self.cursor].grab_focus()
+        return True
 
     def copy(self, row):
         self.work(lambda: history.copy(row), lambda _: self.window.destroy())
@@ -110,12 +125,15 @@ class ClipboardPanel:
         for child in self.list.get_children():
             child.destroy()
         rows = self.selected()
-        self.status.set_text(f'{len(rows)} entries · Enter copies the first result' if rows else 'Nothing here yet. Copy text or an image to get started.')
+        self.status.set_text(f'{len(rows)} entries · ↑/↓ select · Enter copies and closes' if rows else 'Nothing here yet. Copy text or an image to get started.')
+        self.cursor = -1
+        self.buttons = []
         pending = []
         for row in rows[:200]:
             line = Gtk.Box(spacing=8)
             line.get_style_context().add_class('clipboard-entry')
             copy_button = Gtk.Button()
+            self.buttons.append(copy_button)
             body = Gtk.Box(spacing=12)
             body.set_border_width(6)
             if row['image']:

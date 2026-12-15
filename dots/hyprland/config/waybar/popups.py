@@ -32,8 +32,8 @@ import mullvad_status
 from material_surface import draw_surface, flower
 from system_stats import add_stats
 import palettes
-import typing_sound
 import popup_position
+import typing_sound
 
 CSS = Path(__file__).with_name("popups.css").read_bytes() + b"\n" + Path(__file__).with_name("colors.css").read_bytes()
 
@@ -363,12 +363,13 @@ class Popup(Gtk.Application):
     def open_popup(self, mode):
         if mode not in ("volume", "brightness", "power", "calendar", "github", "clock", "ssh", "cpu", "memory", "themes", "vpn", "weather", "media", "clipboard", "wifi", "bluetooth", "battery"):
             return 2
-        if self.window and self.mode == mode:
+        origin = popup_position.capture()
+        monitor = popup_position.resolve_monitor(origin)
+        if self.mode == mode and popup_position.toggle_here(self.window, monitor):
             self.window.destroy()
             return 0
         if self.window:
             self.window.destroy()
-        origin = popup_position.capture()
         self.mode = mode
         win = Gtk.ApplicationWindow(application=self, title="Let " + mode)
         self.window = win

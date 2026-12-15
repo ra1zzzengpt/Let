@@ -344,3 +344,14 @@ Material password feedback in `tools/material-lock.patch` uses per-position birt
 ## Battery panel
 
 `battery_status.py` reads UPower's display battery and physical power-supply batteries through D-Bus. Prefer UPower time estimates; derive energy/rate estimates only in charging/discharging states with valid measurements. Do not mix missing capacities into multi-battery health calculations. Power profiles support modern and legacy service names and revalidate availability before setting ActiveProfile. Tests may read real state but must mock profile changes, leaving the user's mode unchanged.
+
+
+## Multiple outputs
+
+`waybar/popup_position.py` owns transient output selection: capture Hyprland's
+pointer output (focused output in gaps), resolve the GDK monitor by connector
+before using coordinates, and close bound menus on monitor removal. Launcher,
+wallpaper picker, panel popups and widget chooser share this path. Same-output
+invocation toggles; invoking on another output recreates the menu there.
+Widget layouts use connector names before coordinate matching so fractional
+scale and output enumeration changes do not switch saved layouts.

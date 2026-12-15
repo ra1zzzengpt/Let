@@ -833,3 +833,29 @@ Import copies the first second of local PCM WAV audio (up to 16 MB) to
 such as MP3, OGG and FLAC also work. Playback uses `pw-play` or `paplay`.
 The entire rounded button frame ripples outward for 175 ms on press. It follows
 **Sounds & motion → Animations**, independently of the sound switches.
+
+
+### Multiple monitors
+
+Application search, the wallpaper picker and the widget screen chooser open on
+the output under the pointer. The focused output is used if the pointer is in
+a gap between displays. Panel menus and the system drawer use the clicked
+output. Invoking the same menu on another output opens it there; invoking it
+again on the same output closes it. Transient menus close if their output is
+unplugged.
+
+Output selection uses Hyprland coordinates and connector names, including
+negative positions, rotated displays and mixed scales. Desktop and lock widget
+layouts remain separate per connector (Settings → Displays); unplugging a
+monitor preserves its saved layout. Wallpapers already cover every connected
+output and follow hotplug. Waybar has no output filter by default.
+
+To update an existing installation, run from the updated repository:
+
+```sh
+python3 dots/hyprland/apply-material.py --check
+python3 dots/hyprland/apply-material.py
+```
+
+Close any open menus before applying the update. Personal monitor rules in
+`~/.config/hypr/host.lua` and saved widget layouts are preserved.

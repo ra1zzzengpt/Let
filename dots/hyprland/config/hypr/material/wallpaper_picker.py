@@ -12,6 +12,7 @@ gi.require_version('GtkLayerShell', '0.1')
 gi.require_foreign('cairo')
 from gi.repository import Gtk, Gdk, Gio, GLib, GdkPixbuf, Pango, GtkLayerShell as Layer
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "waybar"))
+import popup_position
 import typing_sound
 from material_surface import draw_surface
 from wallpaper_library import read_settings, save_settings, discover, apply_image, refresh_effect, transform, EFFECTS
@@ -42,8 +43,11 @@ class Picker(Gtk.Application):
         self.connect('shutdown', lambda *_: self.pool.shutdown(wait=False, cancel_futures=True))
 
     def activate_window(self, *_):
-        if self.window:
+        monitor = popup_position.resolve_monitor(popup_position.capture())
+        if popup_position.toggle_here(self.window, monitor):
             self.window.destroy(); return
+        if self.window:
+            self.window.destroy()
         self.settings = read_settings(); self.selected = None; self.paths = []; self.index = 0
         win = Gtk.ApplicationWindow(application=self, title='Let wallpaper widget')
         self.window = win
@@ -52,6 +56,7 @@ class Picker(Gtk.Application):
         if visual: win.set_visual(visual)
         win.set_app_paintable(True); win.connect('draw', self.draw_surface)
         Layer.init_for_window(win); Layer.set_namespace(win, 'homelet-wallpaper-picker')
+        popup_position.bind_monitor(win, monitor)
         Layer.set_layer(win, Layer.Layer.OVERLAY)
         Layer.set_keyboard_mode(win, Layer.KeyboardMode.EXCLUSIVE)
         Layer.set_anchor(win, Layer.Edge.BOTTOM, True); Layer.set_margin(win, Layer.Edge.BOTTOM, 12)

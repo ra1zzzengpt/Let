@@ -25,6 +25,7 @@ import cairo
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parents[1]/'waybar'))
 import palettes
+import popup_position
 import typing_sound
 import weather
 from material_surface import flower, draw_surface
@@ -649,8 +650,11 @@ class Widgets(Gtk.Application):
             monitor=self.display.get_monitor(i);g=monitor.get_geometry()
             if monitor not in self.monitor_watches:
                 self.monitor_watches[monitor]=[monitor.connect('notify::'+prop,self.queue_monitor_refresh) for prop in ('geometry','scale-factor')]
-            row=next((r for r in rows if r.get('x')==g.x and r.get('y')==g.y),None)
-            name=row['name'] if row else f'{monitor.get_model() or "Display"}-{i}'
+            connector=Gdk.Screen.get_default().get_monitor_plug_name(i)
+            row=next((r for r in rows if r.get('name')==connector),None)
+            if row is None and not connector:
+                row=next((r for r in rows if r.get('x')==g.x and r.get('y')==g.y),None)
+            name=connector or (row['name'] if row else f'{monitor.get_model() or "Display"}-{i}')
             monitors[name]=monitor;self.monitor_scales[name]=row.get('scale',1) if row else 1
         for monitor in list(self.monitor_watches):
             if monitor not in monitors.values():
@@ -684,6 +688,7 @@ class Widgets(Gtk.Application):
         if visual:win.set_visual(visual)
         win.connect('draw',draw_surface)
         Layer.init_for_window(win);Layer.set_namespace(win,'minimal-popup')
+        popup_position.bind_monitor(win,popup_position.resolve_monitor(popup_position.capture()))
         Layer.set_layer(win,Layer.Layer.OVERLAY);Layer.set_keyboard_mode(win,Layer.KeyboardMode.EXCLUSIVE)
         box=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=10);box.set_border_width(22);win.add(box)
         box.pack_start(Gtk.Label(label='Choose a lock screen to edit' if lock else 'Choose a screen to edit'),False,False,0)

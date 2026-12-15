@@ -14,9 +14,10 @@ gi.require_version('GtkLayerShell', '0.1')
 gi.require_foreign('cairo')
 from gi.repository import Gtk, Gdk, Gio, GLib, Pango, GtkLayerShell as Layer
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'waybar'))
-import typing_sound
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'waybar'))
+import popup_position
+import typing_sound
 
 def palette():
     config = configparser.ConfigParser()
@@ -55,8 +56,13 @@ class Launcher(Gtk.Application):
         self.connect('activate', self.open)
 
     def open(self, *_):
+        monitor = popup_position.resolve_monitor(popup_position.capture())
+        if popup_position.toggle_here(self.window, monitor):
+            self.window.destroy()
+            return
         if self.window:
             self.window.destroy()
+        if monitor is None:
             return
         self.apps = sorted((app for app in Gio.AppInfo.get_all() if app.should_show()), key=lambda app: app.get_display_name().casefold())
         self.matches = []
@@ -90,10 +96,7 @@ class Launcher(Gtk.Application):
         Layer.set_exclusive_zone(win, 0)
         for edge in (Layer.Edge.BOTTOM, Layer.Edge.LEFT, Layer.Edge.RIGHT):
             Layer.set_anchor(win, edge, True)
-        display = Gdk.Display.get_default()
-        _, x, y = display.get_default_seat().get_pointer().get_position()
-        monitor = display.get_monitor_at_point(x, y)
-        Layer.set_monitor(win, monitor)
+        popup_position.bind_monitor(win, monitor)
         self.body_width = min(620, monitor.get_geometry().width - 72)
         rgb = tuple(int(background[i:i + 2], 16) / 255 for i in (1, 3, 5))
         def draw(widget, cr):

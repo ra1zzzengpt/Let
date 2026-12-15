@@ -50,6 +50,7 @@
   "waybar/colors.css": null,
   "hypr/material/colors.lua": null,
   "hypr/material/widgets.py": null,
+  "hypr/material/launcher.py": null,
   "hypr/material/widget_layout.py": null,
   "hypr/material/widget_audio.py": null,
   "hypr/material/homelet_bubble.ttf": null,

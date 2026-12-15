@@ -57,65 +57,69 @@ headerbar button.titlebutton:hover {
   box-shadow: none;
 }
 
-.nav-item,
-.nav-subitem {
+.nav-sidebar viewport, .nav-sidebar scrolledwindow {
   background: transparent;
-  background-image: none;
+}
+
+.nav-sidebar entry {
+  border-radius: 18px;
+  padding: 8px 12px;
+}
+
+.nav-sidebar entry:focus {
+  border-color: @primary;
+}
+
+button.nav-item {
+  background: transparent;
   color: @muted;
   border: none;
-  border-radius: 14px;
-  padding: 9px 12px;
+  border-radius: 18px;
+  padding: 8px 12px;
   box-shadow: none;
-  outline: none;
 }
 
-.nav-subitem {
-  padding: 7px 11px;
-  border-radius: 12px;
-}
-
-.nav-item label,
-.nav-subitem label {
+button.nav-item label {
   color: @muted;
   font-weight: 500;
 }
 
-.nav-item:hover,
-.nav-subitem:hover {
-  background: alpha(@text, 0.06);
+button.nav-item:hover {
+  background: alpha(@text, 0.08);
 }
 
-.nav-item:hover label,
-.nav-subitem:hover label {
+button.nav-item:hover label {
   color: @text;
 }
 
-.nav-item.selected,
-.nav-subitem.selected {
+button.nav-item.selected {
   background: @primary;
   color: @on_primary;
 }
 
-.nav-item.selected:focus,
-.nav-subitem.selected:focus {
-  box-shadow: none;
-}
-
-.nav-item.selected label,
-.nav-subitem.selected label {
+button.nav-item.selected label {
   color: @on_primary;
   font-weight: bold;
 }
 
-.nav-tree-line {
-  background: alpha(@muted, 0.28);
-  border-radius: 2px;
-  min-width: 2px;
+button.nav-item:focus:not(.selected) {
+  box-shadow: inset 0 0 0 2px alpha(@primary, 0.55);
 }
 
 .nav-divider {
   background: alpha(@text, 0.08);
   min-height: 1px;
+}
+
+.section-tabs {
+  background: @raised;
+  border-radius: 20px;
+  padding: 5px;
+}
+
+.section-tabs button.pill-btn {
+  padding: 6px 9px;
+  border: none;
 }
 
 /* Buttons & inputs */
@@ -306,6 +310,35 @@ spinbutton button:hover {
   background: alpha(@primary, 0.22);
 }
 
+/* Sound levels */
+scale trough, scale highlight {
+  min-height: 5px;
+  border: none;
+  border-radius: 6px;
+  background: @surface;
+}
+
+scale highlight, scale slider {
+  background: @primary;
+  border: none;
+  box-shadow: none;
+}
+
+scale slider {
+  min-width: 16px;
+  min-height: 16px;
+  margin: -6px;
+  border-radius: 50%;
+}
+
+scale value {
+  color: @text;
+}
+
+scale:disabled {
+  opacity: 0.45;
+}
+
 /* Switch */
 switch {
   background: @surface;
@@ -354,7 +387,7 @@ switch:checked slider {
   background: @surface;
   border: 1px solid alpha(@text, 0.08);
   border-radius: 16px;
-  padding: 10px 14px;
+  padding: 9px 10px;
 }
 
 .palette-tile:hover {
@@ -398,7 +431,7 @@ switch:checked slider {
 }
 
 .row-desc {
-  font-size: 11px;
+  font-size: 12px;
   color: @muted;
 }
 

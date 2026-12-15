@@ -98,5 +98,11 @@
   "waybar/audio_popup.py": null,
   "waybar/battery_status.py": null,
   "waybar/battery_popup.py": null,
-  "waybar/typing_sound.py": null
+  "waybar/typing_sound.py": null,
+  "waybar/button_wave.py": null,
+  "waybar/quick_settings.py": null,
+  "waybar/serpantinum-click.wav": null,
+  "waybar/serpantinum-quick.wav": null,
+  "waybar/SERPANTINUM-SOURCES.txt": null,
+  "waybar/SERPANTINUM-LICENSE.md": null
 }

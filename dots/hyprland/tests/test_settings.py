@@ -295,6 +295,44 @@ class SettingsTest(unittest.TestCase):
         self.assertFalse(values['typing_sound'])
         self.assertFalse(system.read()['typing_sound'])
 
+    def test_flat_navigation_and_panel_sections(self):
+        import settings
+        from gi.repository import Gtk
+        if not Gtk.init_check()[0]:
+            self.skipTest('No GTK display')
+        self.system_paths()
+        app = settings.Settings()
+        app.style()
+        window = Gtk.OffscreenWindow()
+        self.addCleanup(window.destroy)
+        body = Gtk.Box()
+        window.add(body)
+        app.search_entry = Gtk.SearchEntry()
+        app.page_scroll = Gtk.Adjustment()
+        app.build_sidebar(body)
+        app.content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        body.pack_start(app.content, True, True, 0)
+        window.show_all()
+        for key, button in app.navigation.items():
+            self.assertTrue(button.get_mapped(), key)
+            self.assertTrue(callable(getattr(app, 'page_' + key)))
+        with patch.object(settings.GLib, 'idle_add'), patch.object(settings.typing_sound, 'play'):
+            app.search_entry.set_text('тачпад')
+            app.search_settings(app.search_entry)
+            app.open_first_result(app.search_entry)
+            self.assertEqual(app.page, 'input')
+            self.assertEqual(app.search_entry.get_text(), '')
+            self.assertTrue(app.navigation['input'].get_style_context().has_class('selected'))
+            app.navigation['waybar'].clicked()
+            tabs = next(w for w in app.content.get_children() if w.get_style_context().has_class('section-tabs'))
+            for key, tab in zip(b.SECTIONS, tabs.get_children(), strict=True):
+                tab.clicked()
+                self.assertEqual(app.panel_section, key)
+                self.assertTrue(tab.get_style_context().has_class('active-pill'))
+            app.show_page('waybar')
+            self.assertEqual(app.panel_section, 'group/date-weather')
+            self.assertEqual(b.read_bar(), self.data)
+
     def test_system_sound_controls_start_silently_and_edit_independently(self):
         import settings
         from gi.repository import Gtk
@@ -318,6 +356,11 @@ class SettingsTest(unittest.TestCase):
         with patch.object(settings.typing_sound, 'play') as play, patch.object(app, 'change_sound') as save:
             app.page_system()
             window.show_all()
+            picker = next(w for w in widgets(window) if isinstance(w, Gtk.ComboBoxText)
+                          and w.get_accessible().get_name() == 'Button sound')
+            self.assertTrue(picker.set_active_id('serpantinum-quick'))
+            save.assert_called_once_with('button_sample', 'serpantinum-quick')
+            save.reset_mock()
             typing, buttons = [w for w in widgets(window) if isinstance(w, Gtk.Scale)]
             typing.set_value(28)
             save.assert_called_once_with('typing_volume', 28)
@@ -336,7 +379,7 @@ class SettingsTest(unittest.TestCase):
         store.parent.mkdir(parents=True)
         store.write_text(json.dumps({'typing_sound': False, 'kb_layout': 'ru'}))
         with patch.object(system, '_reload') as reload, patch.object(system, '_restart_idle') as restart:
-            system.update({'button_volume': 120, 'typing_volume': -5})
+            system.update({'button_volume': 120, 'typing_volume': -5, 'button_sample': 'serpantinum'})
             self.assertEqual(system.read()['typing_volume'], 0)
             self.assertEqual(system.read()['button_volume'], 100)
             system.update({'button_sound': False, 'typing_volume': 31})
@@ -346,6 +389,8 @@ class SettingsTest(unittest.TestCase):
         self.assertFalse(saved['typing_sound'])
         self.assertFalse(saved['button_sound'])
         self.assertEqual(saved['typing_volume'], 31)
+        self.assertEqual(saved['button_sample'], 'serpantinum')
+        self.assertEqual(system.normalize({'button_sample': '../file'})['button_sample'], 'let')
         self.assertEqual(saved['button_volume'], 100)
         self.assertEqual(saved['kb_layout'], 'ru')
         self.assertFalse(lua.exists())

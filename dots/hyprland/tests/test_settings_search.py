@@ -11,6 +11,12 @@ class SettingsSearchTests(unittest.TestCase):
             with self.subTest(query=query):
                 self.assertIn(page, [row[0] for row in settings_search.search(query)])
 
+    def test_separate_sound_input_and_lock_destinations(self):
+        for query, key in [('звук кнопок', 'system'), ('typing volume', 'system'), ('раскладка', 'input'),
+                           ('touchpad', 'input'), ('idle lock', 'lockscreen'), ('горячие клавиши', 'keybinds')]:
+            with self.subTest(query=query):
+                self.assertEqual(settings_search.search(query)[0][0], key)
+
     def test_no_results(self):
         self.assertEqual(settings_search.search(''), [])
         self.assertEqual(settings_search.search('does-not-exist'), [])

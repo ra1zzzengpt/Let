@@ -139,6 +139,63 @@ def ensure_samples(directory=None):
     return paths
 
 
+BUTTON_SAMPLES = {
+    'serpantinum': Path(__file__).with_name('serpantinum-click.wav'),
+    'serpantinum-quick': Path(__file__).with_name('serpantinum-quick.wav'),
+}
+
+
+def custom_path():
+    return state_path().with_name('button-custom.wav')
+
+
+def import_button_sound(source):
+    """Keep a bounded local PCM copy; an invalid replacement leaves the old click intact."""
+    source = Path(source)
+    if not source.is_file() or source.stat().st_size > 16 * 1024 * 1024:
+        raise ValueError('Choose a local sound file of up to 16 MB.')
+    try:
+        with wave.open(str(source), 'rb') as wav:
+            rate, channels, width = wav.getframerate(), wav.getnchannels(), wav.getsampwidth()
+            if channels not in (1, 2) or not 8000 <= rate <= 192000 or width not in (1, 2, 3, 4):
+                raise wave.Error('Unsupported PCM format')
+            frames = wav.readframes(rate)
+    except (wave.Error, EOFError):
+        if not shutil.which('ffmpeg'):
+            raise ValueError('Choose a PCM WAV or install FFmpeg for other formats.') from None
+        rate, channels, width = SAMPLE_RATE, 1, 2
+        # Decode local bytes only. Do not follow playlists or open URLs.
+        with source.open('rb') as stream:
+            result = subprocess.run([
+                'ffmpeg', '-v', 'error', '-nostdin', '-protocol_whitelist', 'pipe',
+                '-i', 'pipe:0', '-vn', '-t', '1', '-ac', '1', '-ar', str(rate),
+                '-f', 's16le', 'pipe:1',
+            ], stdin=stream, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=6)
+        frames = result.stdout if not result.returncode else b''
+    if not frames or len(frames) % (channels * width):
+        raise ValueError('Cannot decode this sound. Try a short PCM WAV file.')
+    target = custom_path()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    fd, temporary = tempfile.mkstemp(dir=target.parent, prefix='.click-')
+    try:
+        with os.fdopen(fd, 'wb') as stream, wave.open(stream, 'wb') as out:
+            out.setparams((channels, width, rate, 0, 'NONE', 'not compressed'))
+            out.writeframes(frames)
+        os.replace(temporary, target)
+    finally:
+        Path(temporary).unlink(missing_ok=True)
+
+
+def playback_path(name, directory=None):
+    if name == 'button':
+        choice = _settings().get('button_sample')
+        if isinstance(choice, str):
+            path = custom_path() if choice == 'custom' else BUTTON_SAMPLES.get(choice)
+            if path and path.is_file():
+                return path
+    return _sample_path(name, directory)
+
+
 def player_command(path, percent=DEFAULT_VOLUME):
     """Return a low-latency PipeWire or PulseAudio playback command, or None."""
     if shutil.which('pw-play'):
@@ -169,7 +226,7 @@ def play(kind='key', directory=None):
             return False
         sample_name = _pick_sample(kind)
         _LAST_PLAYED = now
-    path = _sample_path(sample_name, directory)
+    path = playback_path(sample_name, directory)
     command = player_command(path, percent)
     if not command or not _SLOTS.acquire(blocking=False):
         return False
@@ -244,12 +301,34 @@ def bind_editable(widget):
     return True
 
 
-def _on_button(widget, *_):
+def animate(widget):
+    if _settings().get('animations', True):
+        import button_wave
+        button_wave.start(widget)
+
+
+def _on_press(widget, event):
     from gi.repository import Gtk
+    if (isinstance(widget, (Gtk.Button, Gtk.Switch)) and event.get_button()[1] == 1
+            and widget.get_mapped() and widget.is_sensitive()
+            and getattr(widget.get_toplevel(), '_homelet_feedback', False)):
+        animate(widget)
+    return True
+
+
+def _on_button(widget, *args):
+    from gi.repository import Gdk, Gtk
     # ToggleButton.set_active() also emits clicked during background refreshes.
     if (widget.get_mapped() and widget.is_sensitive()
             and getattr(widget.get_toplevel(), '_homelet_feedback', False)
             and (not isinstance(widget, Gtk.ToggleButton) or Gtk.get_current_event() is not None)):
+        target = args[0] if isinstance(widget, Gtk.ListBox) else widget
+        # Keyboard activation and row selection need feedback too.
+        # A long pointer press can already have finished its pulse by release.
+        event = Gtk.get_current_event()
+        released = event and event.type == Gdk.EventType.BUTTON_RELEASE and isinstance(widget, Gtk.Button)
+        if target and not released and not getattr(target, '_wave_draw', None):
+            animate(target)
         play('button')
     return True  # Keep the emission hook; do not consume the widget signal.
 
@@ -263,6 +342,7 @@ def attach_window(window):
     bind_editable(window.get_focus())
     window.connect('set-focus', lambda _win, focus: bind_editable(focus))
     if not _BUTTON_HOOKS:
+        _BUTTON_HOOKS.append(GObject.add_emission_hook(Gtk.Widget, 'button-press-event', _on_press))
         for cls, signal in ((Gtk.Button, 'clicked'), (Gtk.ListBox, 'row-activated')):
             # GTK registers signals lazily, when the widget class is initialized.
             GObject.TypeClass.get(cls)

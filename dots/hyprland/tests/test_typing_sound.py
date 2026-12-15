@@ -162,6 +162,127 @@ class TypingSoundTests(unittest.TestCase):
             self.assertFalse(typing_sound._on_key_press(insensitive, event))
             play.assert_not_called()
 
+    def test_button_samples_and_private_import(self):
+        default = typing_sound.playback_path('button', self.cache)
+        for name, path in typing_sound.BUTTON_SAMPLES.items():
+            self.state.write_text(json.dumps({'button_sample': name}))
+            self.assertEqual(typing_sound.playback_path('button'), path)
+            self.assertEqual(path.read_bytes()[:4], b'RIFF')
+            self.assertNotEqual(typing_sound.playback_path('key-0'), path)
+        self.state.write_text(json.dumps({'button_sample': 'custom'}))
+        self.assertEqual(typing_sound.playback_path('button', self.cache), default)
+        source = self.root / 'a click.wav'
+        with wave.open(str(source), 'wb') as wav:
+            wav.setparams((1, 2, 8000, 0, 'NONE', 'not compressed'))
+            wav.writeframes(b'\x00\x10' * 16000)
+        typing_sound.import_button_sound(source)
+        source.unlink()
+        selected = typing_sound.playback_path('button')
+        self.assertEqual(selected.parent, self.state.parent)
+        self.assertEqual(selected.stat().st_mode & 0o777, 0o600)
+        with wave.open(str(selected)) as wav:
+            self.assertEqual(wav.getnframes(), 8000)
+        data = selected.read_bytes()
+        source.write_bytes(b'not audio')
+        with patch.object(typing_sound.shutil, 'which', return_value=None), self.assertRaises(ValueError):
+            typing_sound.import_button_sound(source)
+        self.assertEqual(selected.read_bytes(), data)
+
+    def test_wave_pulses_on_all_edges_without_painting_the_label(self):
+        import cairo
+        gi.require_version('Gtk', '3.0')
+        import button_wave
+        self.assertLessEqual(button_wave.DURATION_US, 200_000)
+        frames = set()
+        for progress in (0, 0.1, 0.3, 0.55, 0.8, 1):
+            image = cairo.ImageSurface(cairo.FORMAT_ARGB32, 180, 56)
+            button_wave.draw(cairo.Context(image), 180, 56, 18, progress, (1, 1, 1))
+            image.flush()
+            data = bytes(image.get_data())
+            self.assertEqual(any(data), 0 < progress < 1)
+            if 0 < progress < 1:
+                for x, y, w, h in [(75, 0, 30, 8), (75, 48, 30, 8), (0, 19, 8, 18), (172, 19, 8, 18)]:
+                    self.assertTrue(any(any(data[(row*180+x)*4:(row*180+x+w)*4])
+                                        for row in range(y, y+h)))
+            for y in range(10, 46):
+                self.assertFalse(any(data[(y*180+14)*4:(y*180+166)*4]))
+            frames.add(data)
+        self.assertEqual(len(frames), 5)
+
+    def test_wave_extends_outside_the_frame_and_cleans_up_on_unmap(self):
+        import cairo
+        gi.require_version('Gtk', '3.0')
+        from gi.repository import Gtk
+        import button_wave
+        if not Gtk.init_check()[0]:
+            self.skipTest('No GTK display')
+        window = Gtk.OffscreenWindow()
+        self.addCleanup(window.destroy)
+        window.set_default_size(260, 130)
+        scroll = Gtk.ScrolledWindow()
+        window.add(scroll)
+        button = Gtk.Button(label='Sample')
+        button.set_size_request(160, 48)
+        button.set_halign(Gtk.Align.CENTER)
+        button.set_valign(Gtk.Align.CENTER)
+        css = Gtk.CssProvider()
+        css.load_from_data(b'@define-color primary red; button { border-radius: 12px; background: black; }')
+        button.get_style_context().add_provider(css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        box = Gtk.Box()
+        scroll.add(box)
+        box.pack_start(button, True, True, 0)
+        window.show_all()
+        window.check_resize()
+        if not button.get_settings().get_property('gtk-enable-animations'):
+            self.skipTest('GTK animations disabled')
+
+        def snapshot():
+            image = cairo.ImageSurface(cairo.FORMAT_ARGB32, 260, 130)
+            window.draw(cairo.Context(image))
+            image.flush()
+            return bytes(image.get_data())
+
+        before = snapshot()
+        x, y = button.translate_coordinates(window, 0, 0)
+        w, h = button.get_allocated_width(), button.get_allocated_height()
+        with patch.object(button_wave.GLib, 'get_monotonic_time', return_value=0) as now:
+            button_wave.start(button)
+            now.return_value = int(button_wave.DURATION_US * 0.18)
+            peak = snapshot()
+        for row in (y - 2, y + h + 1):
+            edge = slice((row*260+x+12)*4, (row*260+x+w-12)*4)
+            self.assertNotEqual(before[edge], peak[edge])
+        for row in range(y + 1, y + h - 1):
+            inside = slice((row*260+x+12)*4, (row*260+x+w-12)*4)
+            self.assertEqual(before[inside], peak[inside])
+        button.hide()
+        self.assertIsNone(button._wave_draw)
+
+    def test_wave_starts_on_press_independent_of_sound_and_obeys_motion(self):
+        gi.require_version('Gtk', '3.0')
+        from gi.repository import Gtk
+        if not Gtk.init_check()[0]:
+            self.skipTest('No GTK display')
+        window = Gtk.OffscreenWindow()
+        self.addCleanup(window.destroy)
+        button = Gtk.Button(label='Sample')
+        button.connect('button-press-event', lambda *_: True)
+        window.add(button)
+        typing_sound.attach_window(window)
+        window.show_all()
+        event = Gdk.Event.new(Gdk.EventType.BUTTON_PRESS)
+        event.button.button = 1
+        event.button.window = button.get_window()
+        event.button.device = window.get_display().get_default_seat().get_pointer()
+        with patch('button_wave.start') as start, patch.object(typing_sound, 'play') as play:
+            self.state.write_text(json.dumps({'button_sound': False}))
+            button.emit('button-press-event', event)
+            start.assert_called_once_with(button)
+            self.state.write_text(json.dumps({'animations': False}))
+            button.emit('button-press-event', event)
+            self.assertEqual(start.call_count, 1)
+            play.assert_not_called()
+
     def test_windows_and_update_manifest_wire_typing_sound(self):
         for rel in (
             'config/waybar/popups.py',
@@ -172,7 +293,9 @@ class TypingSoundTests(unittest.TestCase):
         ):
             self.assertIn('typing_sound.attach_window', (HYPR / rel).read_text(), rel)
         manifest = json.loads((HYPR / 'material-update.json').read_text())
-        self.assertIn('waybar/typing_sound.py', manifest)
+        for path in ('typing_sound.py', 'button_wave.py', 'quick_settings.py', 'SERPANTINUM-LICENSE.md',
+                     'SERPANTINUM-SOURCES.txt', *(p.name for p in typing_sound.BUTTON_SAMPLES.values())):
+            self.assertIn('waybar/' + path, manifest)
         self.assertIsNone(manifest['waybar/typing_sound.py'])
 
 

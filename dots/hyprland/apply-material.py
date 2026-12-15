@@ -15,6 +15,9 @@ import time
 ROOT = Path(__file__).resolve().parent
 # Exact shipped revisions accepted without overwriting personal edits.
 LEGACY = {
+    'waybar/system_panel.py': {'92d76ff2fd2cbd8923eb42b199782e3e2c0a984e6207db2063006bf7338ad766'},
+    'waybar/palettes.py': {'a0d8bd4714c4e526230157a060b7be465280f67ead02255c6157896eb8ccaa1c'},
+    'waybar/popups.css': {'248699245bb5e2270f53fa2496abdbf8cea956cfb015da7781930d093611f55d'},
     'waybar/WORKSPACE-TURN-LICENSE.txt': {'1f6ad4edae6479aaace3112ede5279a23284ae54b2a34db66357aef5f64df160'},
     'waybar/style.css': {
         '3b3ea5950f58bc72eaf1ab57db431d452842aaec72c45e45c0c98d875a3f2d5a',
@@ -30,9 +33,14 @@ LEGACY = {
         '68a442e3f75ebd6d4d9705339ff581510c38ea73ce2bf27e55e13460840d6426',
         '0365aec091df4ecccd05dd0d2c77f4b87b86a69a930595267a9808f595eec6ad',
     },
-    'waybar/typing_sound.py': {'253d0614da5e2ccf73288545b890e39d6f13c7db38e87793877a96de23cfca4c'},
+    'waybar/typing_sound.py': {
+        '2451e02f3654c4e504171f540a281d47be6069ec7d7ab9ccb8ba86c29a46f2bd',
+        '253d0614da5e2ccf73288545b890e39d6f13c7db38e87793877a96de23cfca4c',
+    },
     'waybar/server_status.py': {'1acb1ff1653e189e70abb9649b81817a2cbd6fe9765c9a86b1da294001b1ffba'},
     'waybar/popups.py': {
+        '47f28bfc3691a4c3b7064107993b65c6c822cce74d1720c26474a861ec990e00',
+        '2b13a1d6b0ae3d1c59ded2c59fb9d33536e38962e2c987cedf97d9e0e52c42df',
         '4712d89ede1cfee238ca13002280bdf182b3bc671b3b49d978d11d2ff4bb0743',
         '49db7df7cc47eb54e59b49a8174db3397efbe3924afa7a305c15c3001eeb66a4',
         'b33692f8f03a59f285b56365f3ba27fa34c7289177f155447c32a75fc796f7ee',
@@ -51,15 +59,19 @@ LEGACY = {
         '4cd41be97ffe44b0ff8db304868d3a394d5dc43ea53581980988a3818cfeb1e3',
         '20d5e327215af998bea61ac99df64d60012f7d3df91c7902c7ce25a4e2e710a1',
     },
+    'hypr/material/settings.css': {'4407e9459579f073f4fe2a8f0572ddd8373de3ef9454cea33c72321db97411df'},
     'hypr/material/settings.py': {
+        '03c1cd22ba5e263fecd99760759d51e7a4a69e9884bc165125ea577d9e4bc33f',
         '4b46c21972949be0e7165853e0521d8ed3de9c78de2cf6c44fdbd960feb4df65',
         'b508660129f882d955f68c2d11abf0248ca87214e7730f834948f822f8ffa408',
     },
     'hypr/material/system_settings.py': {
+        '6ada14f0df0006302755de32245bde27c764909248e48a8546729f8558eea764',
         'ae9f6f20cce8b165ec2d272304a9264f434dd75641886c5f4dbb70049cb595c6',
         '5c32ad0cb5022ecc85fa3145aa0d0c862eddb06e03802c1f8bd53e3de810f2c3',
     },
     'hypr/material/settings_search.py': {
+        '937641faef9828b144193d1681e7f343b6f82b5e4ee3f91661f9a056fb4b1f32',
         '952416df7cbb467ab770bd0899abb013237f399d4ee00fd58e84757f577d812d',
         'aeeb3912bb62317ade902b600505459173e455cdc7029eb7457ad5cf5d63145a',
     },

@@ -117,3 +117,15 @@ progressbar.corebar { min-width: 0; }
 .clock-panel spinbutton entry { padding: 8px 4px; border: none; background: transparent; font-size: 17px; }
 .clock-panel spinbutton button { padding: 8px 10px; border: none; background: transparent; }
 .clock-panel button:disabled { opacity: 0.45; }
+
+/* Compact controls in the power drawer. */
+.quick-tile { padding: 10px 12px; min-height: 38px; border-radius: 19px; }
+.quick-tile .muted { font-size: 12px; }
+.quick-tile.quick-on { background: mix(@raised, @primary, 0.21); }
+.quick-tile.quick-on:hover { background: mix(@raised, @primary, 0.31); }
+.quick-tile.quick-on image, .quick-tile.quick-on .notification-title { color: @primary; }
+.quick-tile:disabled { opacity: 0.58; }
+.quick-control { padding: 0; min-width: 34px; min-height: 34px; }
+.quick-scale { padding: 6px 0; }
+.quick-scale trough, .quick-scale highlight { min-height: 16px; border-radius: 10px; }
+.quick-scale slider { min-height: 20px; min-width: 5px; border-width: 2px; }

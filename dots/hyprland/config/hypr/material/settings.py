@@ -11,6 +11,7 @@ import threading
 import types
 import settings_backend as backend
 import settings_motion as motion
+import settings_search
 
 HERE = Path(__file__).resolve().parent
 
@@ -99,7 +100,7 @@ def draw_vector_icon(cr, kind, size, hex_color, accent_color=None):
         cr.stroke()
         widget.rounded(cr, x + size * 0.07, y + size * 0.08, w - size * 0.14, size * 0.10, size * 0.05)
         cr.fill()
-    elif kind == 'keybinds':
+    elif kind == 'input':
         w, h = size * 0.78, size * 0.50
         x, y = (size - w) / 2, (size - h) / 2
         widget.rounded(cr, x, y, w, h, size * 0.10)
@@ -112,15 +113,48 @@ def draw_vector_icon(cr, kind, size, hex_color, accent_color=None):
         widget.rounded(cr, x + w * 0.63, y + h * 0.60, w * 0.24, h * 0.16, size * 0.02)
         cr.fill()
     elif kind == 'system':
-        cr.arc(c, c, r * 0.72, 0, math.tau)
+        for i, h in enumerate((.14, .29, .41, .23, .12)):
+            x = size * (.14 + i * .18)
+            cr.move_to(x, c - h * size)
+            cr.line_to(x, c + h * size)
         cr.stroke()
-        for index in range(8):
-            angle = index * math.tau / 8
-            cr.move_to(c + math.cos(angle) * r * 0.78, c + math.sin(angle) * r * 0.78)
-            cr.line_to(c + math.cos(angle) * r * 1.18, c + math.sin(angle) * r * 1.18)
+    elif kind == 'weather':
+        cr.arc(c, c, size * .19, 0, math.tau)
         cr.stroke()
-        cr.arc(c, c, r * 0.28, 0, math.tau)
-        cr.fill()
+        for i in range(8):
+            angle = i * math.pi / 4
+            dx, dy = math.cos(angle) * size, math.sin(angle) * size
+            cr.move_to(c + dx * .32, c + dy * .32)
+            cr.line_to(c + dx * .40, c + dy * .40)
+        cr.stroke()
+    elif kind == 'github':
+        for x, y in ((.28, .2), (.28, .8), (.74, .2)):
+            cr.arc(size*x, size*y, size*.105, 0, math.tau)
+            cr.stroke()
+        cr.move_to(size*.28, size*.305)
+        cr.line_to(size*.28, size*.695)
+        cr.curve_to(size*.28, size*.45, size*.74, size*.57, size*.74, size*.305)
+        cr.stroke()
+    elif kind == 'server':
+        for y in (.16, .56):
+            widget.rounded(cr, size*.13, y*size, size*.74, size*.28, size*.07)
+            cr.stroke()
+            cr.arc(size*.28, size*(y+.14), size*.05, 0, math.tau)
+            cr.fill()
+    elif kind == 'dev':
+        cr.move_to(size*.16, size*.22)
+        cr.line_to(size*.44, c)
+        cr.line_to(size*.16, size*.78)
+        cr.move_to(c, size*.78)
+        cr.line_to(size*.86, size*.78)
+        cr.stroke()
+    elif kind == 'keybinds':
+        for x in (.29, .71):
+            for y in (.29, .71):
+                cr.arc(size*x, size*y, size*.125, 0, math.tau)
+                cr.stroke()
+        widget.rounded(cr, size*.29, size*.29, size*.42, size*.42, size*.03)
+        cr.stroke()
     elif kind == 'about':
         cr.arc(c, c, r * 1.02, 0, math.tau)
         cr.stroke()
@@ -228,9 +262,6 @@ class OpeningOverlay(Gtk.Overlay):
 
 
 class Settings(Gtk.Application):
-    DISPLAY_SUBTABS = ('displays', 'widgets', 'lockscreen')
-    WAYBAR_SUBTABS = ('waybar', 'github', 'server', 'weather', 'dev')
-
     def __init__(self):
         super().__init__(application_id='local.homelet.Settings', flags=Gio.ApplicationFlags.FLAGS_NONE)
         self.window = None
@@ -239,8 +270,8 @@ class Settings(Gtk.Application):
         self.sound_timer = None
         self.saving_sound = False
         self.page = 'appearance'
-        self.displays_expanded = True
-        self.waybar_expanded = False
+        self.search_active = False
+        self.panel_section = 'modules-left'
         self.gallery_filter = {'widgets': 'all', 'lockscreen': 'all'}
         self.selected_monitor = {'widgets': None, 'lockscreen': None}
         self.state_stamp = None
@@ -271,7 +302,7 @@ class Settings(Gtk.Application):
         header.set_show_close_button(True)
         search_entry = Gtk.SearchEntry(placeholder_text='Search settings…')
         search_entry.set_tooltip_text('Search settings · Ctrl+F · Поиск настроек')
-        header.pack_end(search_entry)
+        search_entry.connect('activate', self.open_first_result)
         self.search_entry = search_entry
         self.search_return_page = 'appearance'
         search_entry.connect('search-changed', self.search_settings)
@@ -304,10 +335,17 @@ class Settings(Gtk.Application):
         scroller = Gtk.ScrolledWindow()
         scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         body.pack_start(scroller, True, True, 0)
+        self.page_scroll = scroller.get_vadjustment()
 
         self.content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
-        self.content.set_margin_start(28)
-        self.content.set_margin_end(28)
+        # Keep controls near their labels on wide and ultrawide monitors.
+        def fit_content(_, allocation):
+            margin = max(20, (allocation.width - 960) // 2)
+            if self.content.get_margin_start() != margin:
+                self.content.set_margin_start(margin)
+                self.content.set_margin_end(margin)
+
+        scroller.connect('size-allocate', fit_content)
         self.content.set_margin_top(22)
         self.content.set_margin_bottom(28)
         scroller.add(self.content)
@@ -339,7 +377,7 @@ class Settings(Gtk.Application):
         return tuple(stamps)
 
     def on_window_focus(self, *_):
-        if self.busy or self.page not in ('widgets', 'lockscreen'):
+        if self.busy or self.search_active or self.page not in ('widgets', 'lockscreen'):
             return False
         stamp = self.layout_stamp()
         if stamp != self.state_stamp:
@@ -348,19 +386,12 @@ class Settings(Gtk.Application):
 
     def build_sidebar(self, parent):
         sidebar = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        sidebar.set_size_request(236, -1)
+        sidebar.set_size_request(238, -1)
         sidebar.get_style_context().add_class('nav-sidebar')
-        scroll = Gtk.ScrolledWindow()
-        scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
-        scroll.add(sidebar)
-        parent.pack_start(scroll, False, False, 0)
-
-        inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-        inner.set_margin_start(14)
-        inner.set_margin_end(14)
-        inner.set_margin_top(18)
-        inner.set_margin_bottom(18)
-        sidebar.pack_start(inner, True, True, 0)
+        parent.pack_start(sidebar, False, False, 0)
+        top = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        top.set_border_width(14)
+        sidebar.pack_start(top, False, False, 0)
 
         header = Gtk.Box(spacing=10)
         header.set_margin_start(6)
@@ -386,136 +417,59 @@ class Settings(Gtk.Application):
         title_box.pack_start(eyebrow, False, False, 0)
         title_box.pack_start(title, False, False, 0)
         header.pack_start(title_box, True, True, 0)
-        inner.pack_start(header, False, False, 0)
-
+        top.pack_start(header, False, False, 0)
+        top.pack_start(self.search_entry, False, False, 0)
+        scroll = Gtk.ScrolledWindow()
+        scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        sidebar.pack_start(scroll, True, True, 0)
+        inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        inner.set_margin_start(12)
+        inner.set_margin_end(12)
+        inner.set_margin_bottom(12)
+        scroll.add(inner)
         self.navigation = {}
+        for group, pages in settings_search.GROUPS.items():
+            if group:
+                section = self.label(group.upper(), 'eyebrow')
+                section.set_margin_start(12)
+                section.set_margin_top(10 if self.navigation else 0)
+                section.set_margin_bottom(4)
+                inner.pack_start(section, False, False, 0)
+            else:
+                inner.pack_start(self.divider(margin=6), False, False, 0)
+            for key, title, description, _ in pages:
+                button = Gtk.Button()
+                button.get_style_context().add_class('nav-item')
+                button.get_accessible().set_name(title)
+                button.set_tooltip_text(description)
+                row = Gtk.Box(spacing=10)
+                icon = Gtk.DrawingArea()
+                icon.set_size_request(20, 20)
+                icon.set_valign(Gtk.Align.CENTER)
 
-        def nav_button(key, label, icon_kind, sub=False, chevron=False):
-            btn = Gtk.Button()
-            btn.get_style_context().add_class('nav-subitem' if sub else 'nav-item')
-            row = Gtk.Box(spacing=10)
-            ico = Gtk.DrawingArea()
-            ico_size = 18 if sub else 20
-            ico.set_size_request(ico_size, ico_size)
+                def paint(_, cr, k=key):
+                    selected = self.page == k and not self.search_active
+                    fg = self.colors[1] if selected else self.colors[4]
+                    bg = self.colors[3] if selected else self.colors[2]
+                    draw_vector_icon(cr, k, 20, fg, bg)
+                    return False
 
-            def paint(_, cr, k=icon_kind, s=ico_size, b=btn):
-                selected = b.get_style_context().has_class('selected')
-                fg = self.colors[1] if selected else self.colors[4]
-                bg = self.colors[3] if selected else self.colors[2]
-                draw_vector_icon(cr, k, s, fg, bg)
-                return False
-
-            ico.connect('draw', paint)
-            row.pack_start(ico, False, False, 0)
-            lbl = Gtk.Label(label=label, xalign=0)
-            lbl.set_ellipsize(Pango.EllipsizeMode.END)
-            row.pack_start(lbl, True, True, 0)
-            chev = None
-            if chevron:
-                chev = Gtk.Label(label='▾' if self.displays_expanded else '▸')
-                row.pack_end(chev, False, False, 0)
-            btn.add(row)
-            return btn, chev
-
-        app_btn, _ = nav_button('appearance', 'Appearance', 'appearance')
-        app_btn.connect('clicked', lambda *_: self.show_page('appearance'))
-        inner.pack_start(app_btn, False, False, 0)
-        self.navigation['appearance'] = app_btn
-
-        def nav_group(name, label, rows):
-            header, chevron = nav_button(name, label, name, chevron=True)
-            header.connect('clicked', lambda *_: self.toggle_group(name))
-            inner.pack_start(header, False, False, 0)
-            setattr(self, name + '_header_btn', header)
-            setattr(self, name + '_chevron', chevron)
-
-            children = Gtk.Box(spacing=8)
-            children.set_no_show_all(True)
-            children.set_margin_top(2)
-            children.set_margin_bottom(4)
-            tree_line = Gtk.Box()
-            tree_line.set_size_request(2, -1)
-            tree_line.set_margin_start(19)
-            tree_line.set_margin_top(4)
-            tree_line.set_margin_bottom(4)
-            tree_line.get_style_context().add_class('nav-tree-line')
-            children.pack_start(tree_line, False, False, 0)
-            column = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-            for key, title, icon in rows:
-                button, _ = nav_button(key, title, icon, sub=True)
+                icon.connect('draw', paint)
+                row.pack_start(icon, False, False, 0)
+                row.pack_start(Gtk.Label(label=title, xalign=0), True, True, 0)
+                button.add(row)
                 button.connect('clicked', lambda _, page=key: self.show_page(page))
-                column.pack_start(button, False, False, 0)
+                inner.pack_start(button, False, False, 0)
                 self.navigation[key] = button
-            children.pack_start(column, True, True, 0)
-            tree_line.show_all()
-            column.show_all()
-            inner.pack_start(children, False, False, 0)
-            setattr(self, name + '_sub_box', children)
-
-        nav_group('displays', 'Displays', [
-            ('displays', 'Display scale', 'scale'),
-            ('widgets', 'Desktop widgets', 'widgets'),
-            ('lockscreen', 'Lock screen', 'lockscreen'),
-        ])
-        inner.pack_start(self.divider(margin=6), False, False, 0)
-        nav_group('waybar', 'Waybar', [
-            ('waybar', 'Panel layout', 'waybar'),
-            ('github', 'GitHub', 'widgets'),
-            ('server', 'Server', 'widgets'),
-            ('weather', 'Weather', 'widgets'),
-            ('dev', 'Dev session', 'widgets'),
-        ])
-        inner.pack_start(self.divider(margin=6), False, False, 0)
-
-        key_btn, _ = nav_button('keybinds', 'Keybinds', 'keybinds')
-        key_btn.connect('clicked', lambda *_: self.show_page('keybinds'))
-        inner.pack_start(key_btn, False, False, 0)
-        self.navigation['keybinds'] = key_btn
-
-        system_btn, _ = nav_button('system', 'System', 'system')
-        system_btn.connect('clicked', lambda *_: self.show_page('system'))
-        inner.pack_start(system_btn, False, False, 0)
-        self.navigation['system'] = system_btn
-
-        inner.pack_start(self.divider(margin=6), False, False, 0)
-
-        about_btn, _ = nav_button('about', 'About', 'about')
-        about_btn.connect('clicked', lambda *_: self.show_page('about'))
-        inner.pack_start(about_btn, False, False, 0)
-        self.navigation['about'] = about_btn
-
-    def toggle_group(self, group):
-        if self.busy:
-            return
-        pages = self.DISPLAY_SUBTABS if group == 'displays' else self.WAYBAR_SUBTABS
-        if self.page not in pages:
-            setattr(self, group + '_expanded', True)
-            self.show_page(group)
-        else:
-            setattr(self, group + '_expanded', not getattr(self, group + '_expanded'))
-            self.sync_sidebar()
 
     def sync_sidebar(self):
         for name, button in self.navigation.items():
-            visible = ((name not in self.DISPLAY_SUBTABS or self.displays_expanded)
-                       and (name not in self.WAYBAR_SUBTABS or self.waybar_expanded))
             ctx = button.get_style_context()
-            if name == self.page and visible:
+            if name == self.page and not self.search_active:
                 ctx.add_class('selected')
             else:
                 ctx.remove_class('selected')
             button.queue_draw()
-        for group, pages in [('displays', self.DISPLAY_SUBTABS), ('waybar', self.WAYBAR_SUBTABS)]:
-            expanded = getattr(self, group + '_expanded')
-            header = getattr(self, group + '_header_btn')
-            ctx = header.get_style_context()
-            if self.page in pages and not expanded:
-                ctx.add_class('selected')
-            else:
-                ctx.remove_class('selected')
-            header.queue_draw()
-            getattr(self, group + '_chevron').set_text('▾' if expanded else '▸')
-            getattr(self, group + '_sub_box').set_visible(expanded)
 
     def label(self, text, style=None):
         lbl = Gtk.Label(label=text, xalign=0)
@@ -612,22 +566,27 @@ class Settings(Gtk.Application):
         btn.connect('clicked', callback)
         return btn
 
+    def open_first_result(self, entry):
+        results = settings_search.search(entry.get_text())
+        if results:
+            self.show_page(results[0][0])
+
     def search_settings(self, entry):
         if self.busy or not hasattr(self, 'content'):
             return
-        from settings_search import search
         query = entry.get_text().strip()
         if not query:
-            if getattr(self, 'search_active', False):
-                self.search_active = False
+            if self.search_active:
                 self.show_page(self.search_return_page)
             return
-        if not getattr(self, 'search_active', False):
+        if not self.search_active:
             self.search_return_page = self.page
         self.search_active = True
         for child in self.content.get_children():
             child.destroy()
-        results = search(query)
+        self.sync_sidebar()
+        self.page_scroll.set_value(0)
+        results = settings_search.search(query)
         self.heading('Search settings', f'{len(results)} results · {query}')
         for key, title, description, _ in results:
             button = Gtk.Button()
@@ -645,14 +604,12 @@ class Settings(Gtk.Application):
     def show_page(self, key):
         if self.busy:
             return
+        if self.search_active or self.page != key:
+            self.page_scroll.set_value(0)
         self.search_active = False
         if hasattr(self, 'search_entry'):
             self.search_entry.set_text('')
         self.page = key
-        if key in self.DISPLAY_SUBTABS:
-            self.displays_expanded = True
-        if key in self.WAYBAR_SUBTABS:
-            self.waybar_expanded = True
         self.state_stamp = self.layout_stamp()
         for child in self.content.get_children():
             child.destroy()
@@ -726,7 +683,7 @@ class Settings(Gtk.Application):
             return [], str(error)
 
     def page_appearance(self):
-        self.heading('A little more you.', 'Choose a palette, then give your wallpaper the same colors.')
+        self.heading('Appearance', 'Choose a color palette and a wallpaper for your desktop.')
         preview_card, preview_inner = self.card(pad=12, spacing=0)
         path = wallpapers.STATE / 'current.png'
         if not path.exists():
@@ -734,7 +691,7 @@ class Settings(Gtk.Application):
         try:
             pixbuf = GdkPixbuf.Pixbuf.new_from_file_at_scale(str(path), 1400, 900, True)
             art = Gtk.DrawingArea()
-            art.set_size_request(-1, 168)
+            art.set_size_request(-1, 130)
 
             def draw_wallpaper(area, cr):
                 width, height = area.get_allocated_width(), area.get_allocated_height()
@@ -749,16 +706,18 @@ class Settings(Gtk.Application):
 
             art.connect('draw', draw_wallpaper)
             preview_inner.pack_start(art, False, False, 0)
-            self.content.pack_start(preview_card, False, False, 0)
         except GLib.Error:
             pass
 
         pal_card, pal_inner = self.card(pad=16, spacing=12)
         pal_inner.pack_start(self.label('Color palette', 'card-title'), False, False, 0)
-        grid = Gtk.Grid(column_spacing=10, row_spacing=10, column_homogeneous=True)
+        grid = Gtk.FlowBox(column_spacing=8, row_spacing=8, homogeneous=True)
+        grid.set_selection_mode(Gtk.SelectionMode.NONE)
+        grid.set_min_children_per_line(2)
+        grid.set_max_children_per_line(4)
         pal_inner.pack_start(grid, False, False, 0)
         active_palette = palettes.selected()
-        for i, (name, colors) in enumerate(palettes.PALETTES.items()):
+        for name, colors in palettes.PALETTES.items():
             button = Gtk.Button()
             button.get_style_context().add_class('palette-tile')
             if name == active_palette:
@@ -766,12 +725,16 @@ class Settings(Gtk.Application):
             box = Gtk.Box(spacing=10)
             button.add(box)
             swatch = Gtk.DrawingArea()
-            swatch.set_size_request(26, 26)
+            swatch.set_size_request(36, 28)
             swatch.set_valign(Gtk.Align.CENTER)
 
-            def draw(_, cr, color=colors[3]):
-                widget.color(cr, color)
-                widget.flower(cr, 13, 13, 12, 6)
+            def draw(_, cr, scheme=colors):
+                for x, color in zip((14, 22), scheme[1:3]):
+                    widget.color(cr, color)
+                    cr.arc(x, 14, 13, 0, math.tau)
+                    cr.fill()
+                widget.color(cr, scheme[3])
+                widget.flower(cr, 14, 14, 11, 6)
                 return False
 
             swatch.connect('draw', draw)
@@ -784,48 +747,30 @@ class Settings(Gtk.Application):
                 box.pack_end(chk, False, False, 0)
             button.connect('clicked', lambda _, key=name: self.work(lambda: palettes.apply(key), 'Color scheme applied.'))
             button.set_hexpand(True)
-            grid.attach(button, i % 3, i // 3, 1, 1)
+            grid.add(button)
         self.content.pack_start(pal_card, False, False, 0)
 
-        wp_blob = self.blob()
         effect = Gtk.ComboBoxText()
         effect.set_size_request(185, -1)
         for key, label in wallpapers.EFFECTS.items():
             effect.append(key, label)
         effect.set_active_id(wallpapers.read_settings()['effect'])
-        effect.connect(
-            'changed',
-            lambda combo: self.work(lambda: wallpapers.refresh_effect(combo.get_active_id()), 'Wallpaper colors applied.'),
-        )
-        wp_blob.pack_start(
-            self.setting_row(
-                'Wallpaper colors',
-                'Keep original colors, convert to grayscale or tint to your palette',
-                'appearance',
-                (effect,),
-            ),
-            False,
-            False,
-            0,
-        )
-        wp_blob.pack_start(self.divider(), False, False, 0)
+        def change_effect(combo):
+            value = combo.get_active_id()
+            self.work(lambda: wallpapers.refresh_effect(value), 'Wallpaper colors applied.')
+
+        effect.connect('changed', change_effect)
         browse = self.button('Browse wallpapers', lambda *_: self.launch(HERE / 'wallpaper_picker.py'), 'primary-btn')
-        wp_blob.pack_start(
-            self.setting_row(
-                'Wallpaper collection',
-                'Choose local folders, search images and manage favorites (Super + W)',
-                'wallpaper',
-                (browse,),
-            ),
-            False,
-            False,
-            0,
-        )
-        self.content.pack_start(wp_blob, False, False, 0)
+        preview_inner.pack_start(self.setting_row('Wallpaper', 'Open the collection with Super + W.',
+                                                 'wallpaper', (browse,)), False, False, 0)
+        preview_inner.pack_start(self.divider(), False, False, 0)
+        preview_inner.pack_start(self.setting_row('Wallpaper colors', 'Original, grayscale or palette tint.',
+                                                 'appearance', (effect,)), False, False, 0)
+        self.content.pack_start(preview_card, False, False, 0)
 
     def page_displays(self):
         self.heading(
-            'Comfort at every size.',
+            'Displays',
             'Change scale per display. Resolution, refresh rate and placement stay with your monitor rules.',
         )
         top_blob = self.blob()
@@ -1162,7 +1107,7 @@ class Settings(Gtk.Application):
 
     def page_widgets(self):
         self.heading(
-            'Desktop widgets.',
+            'Desktop widgets',
             'Arrange widgets per display, remove old ones, or place a new widget directly in the desktop editor.',
         )
         desktop_data = backend.desktop_widgets()
@@ -1173,9 +1118,10 @@ class Settings(Gtk.Application):
 
     def page_lockscreen(self):
         self.heading(
-            'Lock screen.',
+            'Lock screen',
             'Arrange your clock, password pill and widgets on the lock screen separately from the desktop.',
         )
+        self.idle_lock_card()
         screens = self.monitor_screens()
         layouts_by_monitor = {name: backend.lock_widgets(name, screen) for name, screen in screens.items()}
 
@@ -1406,60 +1352,85 @@ class Settings(Gtk.Application):
 
     def page_waybar(self):
         self.heading(
-            'Your panel, your essentials.',
+            'Waybar',
             'Show, hide and reorder modules. Changes apply immediately; module actions and personal settings are preserved.',
         )
-        card, inner = self.card()
-        inner.pack_start(self.button('Arrange panel…', self.open_panel_editor), False, False, 0)
+        inner = self.blob()
+        arrange = self.button('Arrange panel…', self.open_panel_editor, 'primary-btn')
+        inner.pack_start(self.setting_row('Layout', 'Drag modules between panel sections.', 'waybar', (arrange,)), False, False, 0)
+        inner.pack_start(self.divider(), False, False, 0)
         mode = Gtk.ComboBoxText()
         for key, title in [('numbers', 'Numbers'), ('icons', 'Application icons'), ('mixed', 'Number + icons')]:
             mode.append(key, title)
         mode.set_active_id(backend.workspace_mode())
         mode.connect('changed', lambda control: self.work(
             lambda value=control.get_active_id(): backend.set_workspace_mode(value), 'Workspace style saved'))
-        inner.pack_start(self.setting_row('Workspace style', 'Pills grow with your open applications.', controls=(mode,)), False, False, 0)
-        self.content.pack_start(card, False, False, 0)
+        inner.pack_start(self.setting_row('Workspace style', 'Show numbers, app icons or both.', 'widgets', (mode,)), False, False, 0)
+        self.content.pack_start(inner, False, False, 0)
         data = backend.read_bar()
-        for section, title in backend.SECTIONS.items():
+        tabs = Gtk.Box(spacing=6)
+        tabs.get_style_context().add_class('section-tabs')
+        self.content.pack_start(tabs, False, False, 0)
+        modules = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        self.content.pack_start(modules, False, False, 0)
+        buttons = {}
+
+        def select(section):
+            self.panel_section = section
+            for key, btn in buttons.items():
+                style = btn.get_style_context()
+                if key == section:
+                    style.add_class('active-pill')
+                else:
+                    style.remove_class('active-pill')
+            for old in modules.get_children():
+                old.destroy()
+            title = backend.SECTIONS[section]
             card = self.blob()
             enabled = backend.module_list(data, section)
             count_badge = Gtk.Label(label=f'{len(enabled)} active')
             count_badge.get_style_context().add_class('badge-pill')
             card.pack_start(self.setting_row(title, None, 'waybar', (count_badge,)), False, False, 0)
 
-            for name in backend.candidates(data, section):
+            def update(name, enabled=None, direction=0):
+                self.work(lambda: backend.edit_module(section, name, enabled, direction), 'Panel updated.')
+
+            def module_title(name):
+                return backend.LABELS.get(name, name.replace('custom/ws', 'Workspace '))
+
+            for pos, name in enumerate(enabled):
                 card.pack_start(self.divider(), False, False, 0)
-                label = backend.LABELS.get(name, name.replace('custom/ws', 'Workspace '))
-                controls = []
-                if name in enabled:
-                    pos = enabled.index(name)
-                    up_btn = self.button(
-                        '↑',
-                        lambda _, s=section, n=name: self.work(
-                            lambda: backend.edit_module(s, n, direction=-1), 'Panel order updated.'
-                        ),
-                        'icon-btn',
-                    )
-                    up_btn.set_sensitive(pos > 0)
-                    down_btn = self.button(
-                        '↓',
-                        lambda _, s=section, n=name: self.work(
-                            lambda: backend.edit_module(s, n, direction=1), 'Panel order updated.'
-                        ),
-                        'icon-btn',
-                    )
-                    down_btn.set_sensitive(pos < len(enabled) - 1)
-                    controls.extend([up_btn, down_btn])
-                switch = self.switch(name in enabled)
+                label = module_title(name)
+                up = self.button('↑', lambda _, n=name: update(n, direction=-1), 'icon-btn')
+                down = self.button('↓', lambda _, n=name: update(n, direction=1), 'icon-btn')
+                up.set_sensitive(pos > 0)
+                down.set_sensitive(pos < len(enabled) - 1)
+                up.get_accessible().set_name('Move up: ' + label)
+                down.get_accessible().set_name('Move down: ' + label)
+                switch = self.switch(True)
+                switch.get_accessible().set_name(label)
+                switch.connect('notify::active', lambda control, _, n=name: update(n, control.get_active()))
+                card.pack_start(self.setting_row(label, controls=(up, down, switch)), False, False, 0)
+            modules.pack_start(card, False, False, 0)
+            available = [name for name in backend.candidates(data, section) if name not in enabled]
+            if available:
+                add_card, body = self.card()
+                add_card.set_margin_top(14)
+                body.pack_start(self.label('Add to ' + title, 'card-title'), False, False, 0)
+                choices = Gtk.FlowBox(column_spacing=6, row_spacing=6)
+                choices.set_selection_mode(Gtk.SelectionMode.NONE)
+                choices.set_min_children_per_line(1)
+                for name in available:
+                    choices.add(self.button('+ ' + module_title(name), lambda _, n=name: update(n, True), 'pill-btn'))
+                body.pack_start(choices, False, False, 0)
+                modules.pack_start(add_card, False, False, 0)
+            modules.show_all()
 
-                def toggle(control, _, s=section, n=name):
-                    value = control.get_active()
-                    self.work(lambda: backend.edit_module(s, n, value), 'Panel updated.')
-
-                switch.connect('notify::active', toggle)
-                controls.append(switch)
-                card.pack_start(self.setting_row(label, None, None, controls), False, False, 0)
-            self.content.pack_start(card, False, False, 0)
+        for key, label in backend.SECTIONS.items():
+            btn = self.button(label, lambda _, k=key: select(k), 'pill-btn')
+            tabs.pack_start(btn, True, True, 0)
+            buttons[key] = btn
+        select(self.panel_section)
 
     def finish_keybind(self):
         self.show_page('keybinds')
@@ -1615,7 +1586,7 @@ class Settings(Gtk.Application):
 
     def page_keybinds(self):
         self.heading(
-            'Your keys, your commands.',
+            'Shortcuts',
             'Create a shortcut that launches an app or runs a command. Changes reload Hyprland immediately.',
         )
         form, inner = self.card(pad=16, spacing=12)
@@ -1832,7 +1803,7 @@ class Settings(Gtk.Application):
                 if not error and not self.sound_changes:
                     if 'typing_volume' in patch:
                         typing_sound.play('key')
-                    elif 'button_volume' in patch:
+                    elif 'button_volume' in patch or 'button_sample' in patch:
                         typing_sound.play('button')
             self.release()
             return False
@@ -1848,35 +1819,69 @@ class Settings(Gtk.Application):
         threading.Thread(target=save, daemon=True).start()
         return False
 
-    def page_system(self):
-        self.heading(
-            'Keep the session comfortable.',
-            'Keyboard, widget sounds, idle locking, touchpad and motion. Changes apply immediately and survive restarts.',
-        )
+    def button_sound_picker(self, selected):
+        combo = Gtk.ComboBoxText()
+        combo.get_accessible().set_name('Button sound')
+        combo.append('let', 'Let')
+        combo.append('serpantinum', 'Serpantinum')
+        combo.append('serpantinum-quick', 'Serpantinum · Quick')
+        has_custom = typing_sound.custom_path().is_file()
+        if has_custom:
+            combo.append('custom', 'Custom')
+        if not combo.set_active_id(selected):
+            combo.set_active_id('let')
+        combo.connect('changed', lambda control: self.change_sound('button_sample', control.get_active_id()))
+
+        def imported(_):
+            nonlocal has_custom
+            if not has_custom:
+                combo.append('custom', 'Custom')
+                has_custom = True
+            if combo.get_active_id() == 'custom':
+                self.change_sound('button_sample', 'custom')
+            else:
+                combo.set_active_id('custom')
+
+        def choose(_):
+            dialog = Gtk.FileChooserNative.new('Choose a button sound', self.window,
+                                               Gtk.FileChooserAction.OPEN, 'Import', 'Cancel')
+            audio = Gtk.FileFilter()
+            audio.set_name('Audio files')
+            audio.add_mime_type('audio/*')
+            dialog.add_filter(audio)
+            if dialog.run() == Gtk.ResponseType.ACCEPT:
+                path = dialog.get_filename()
+                if path:
+                    self.work(lambda: typing_sound.import_button_sound(path), 'Sound imported.', done=imported)
+            dialog.destroy()
+
+        return self.setting_row('Click sound', 'Import the first second of a local file.',
+                                controls=(combo, self.button('Import…', choose, 'pill-btn')))
+
+    def commit_system(self, patch, message):
+        self.work(lambda: system.update(patch), message)
+
+    def system_toggle(self, inner, values, title, description, key, icon_kind, message):
+        switch = self.switch(bool(values[key]))
+        switch.get_accessible().set_name(title)
+        switch.connect('notify::active', lambda control, _:
+                       self.commit_system({key: control.get_active()}, message))
+        inner.pack_start(self.setting_row(title, description, icon_kind, (switch,)), False, False, 0)
+
+    def titled_card(self, text):
+        card = self.blob()
+        title = self.label(text, 'card-title')
+        title.set_margin_start(16)
+        title.set_margin_end(16)
+        title.set_margin_top(14)
+        title.set_margin_bottom(2)
+        card.pack_start(title, False, False, 0)
+        return card
+
+    def page_input(self):
+        self.heading('Keyboard & touchpad', 'Choose input languages and how the touchpad responds.')
         values = system.read()
-        values.update(self.sound_changes)
-
-        def commit(patch, message):
-            self.work(lambda: system.update(patch), message)
-
-        def toggle_row(inner, title, description, key, icon_kind, message):
-            switch = self.switch(bool(values[key]))
-            switch.connect(
-                'notify::active',
-                lambda control, _: commit({key: control.get_active()}, message),
-            )
-            inner.pack_start(self.setting_row(title, description, icon_kind, (switch,)), False, False, 0)
-
-        def card_title(card, text):
-            title = self.label(text, 'card-title')
-            title.set_margin_start(16)
-            title.set_margin_end(16)
-            title.set_margin_top(14)
-            title.set_margin_bottom(2)
-            card.pack_start(title, False, False, 0)
-
-        keyboard_card = self.blob()
-        card_title(keyboard_card, 'Keyboard & language')
+        keyboard_card = self.titled_card('Keyboard & language')
         for key, title, choices in (
             ('kb_layout', 'Input languages', (('us,ru', 'English + Русский'), ('us', 'English'), ('ru', 'Русский'), ('us,ua', 'English + Українська'), ('us,de', 'English + Deutsch'), ('us,fr', 'English + Français'))),
             ('kb_options', 'Switch language', (('grp:win_space_toggle', 'Super + Space'), ('grp:alt_shift_toggle', 'Alt + Shift'), ('grp:ctrl_shift_toggle', 'Ctrl + Shift'), ('grp:caps_toggle', 'Caps Lock'))),
@@ -1885,18 +1890,62 @@ class Settings(Gtk.Application):
             for value, label in choices:
                 combo.append(value, label)
             combo.set_active_id(values[key])
-            combo.connect('changed', lambda control, key=key: commit({key: control.get_active_id()}, 'Keyboard updated.'))
-            keyboard_card.pack_start(self.setting_row(title, 'Keyboard input settings', 'keybinds', (combo,)), False, False, 0)
+            combo.connect('changed', lambda control, key=key: self.commit_system({key: control.get_active_id()}, 'Keyboard updated.'))
+            keyboard_card.pack_start(self.divider(), False, False, 0)
+            keyboard_card.pack_start(self.setting_row(title, None, 'input', (combo,)), False, False, 0)
         self.content.pack_start(keyboard_card, False, False, 0)
 
-        sounds = self.blob()
-        card_title(sounds, 'Widget sounds')
+        touch_card = self.titled_card('Touchpad')
+        touch_card.pack_start(self.divider(), False, False, 0)
+        self.system_toggle(touch_card, values, 'Tap to click', 'Tap the pad instead of pressing it.', 'tap_to_click', 'input', 'Touchpad updated.')
+        touch_card.pack_start(self.divider(), False, False, 0)
+        self.system_toggle(touch_card, values, 'Natural scrolling', 'Move content in the direction of your fingers.', 'natural_scroll', 'scale', 'Touchpad updated.')
+        touch_card.pack_start(self.divider(), False, False, 0)
+        self.system_toggle(touch_card, values, 'Ignore while typing', 'Disable taps while the keyboard is in use.', 'disable_while_typing', 'input', 'Touchpad updated.')
+        self.content.pack_start(touch_card, False, False, 0)
+
+    def idle_lock_card(self):
+        values = system.read()
+        lock_card = self.blob()
+        choices = list(system.LOCK_CHOICES)
+        if values['lock_minutes'] not in choices:
+            choices.append(values['lock_minutes'])
+            choices.sort()
+        lock_combo = Gtk.ComboBoxText()
+        for minutes in choices:
+            lock_combo.append(str(minutes), 'Never' if not minutes else f'{minutes} min')
+        lock_combo.set_active_id(str(values['lock_minutes']))
+        lock_combo.connect(
+            'changed',
+            lambda control: self.commit_system(
+                {'lock_minutes': int(control.get_active_id() or 0)}, 'Idle lock updated.'
+            ),
+        )
+        lock_card.pack_start(
+            self.setting_row(
+                'Lock screen after',
+                'Time without input. Sleep locks the screen immediately.',
+                'lockscreen',
+                (lock_combo,),
+            ),
+            False,
+            False,
+            0,
+        )
+        self.content.pack_start(lock_card, False, False, 0)
+
+    def page_system(self):
+        self.heading('Sounds & motion', 'Adjust feedback in Let without changing system volume.')
+        values = system.read()
+        values.update(self.sound_changes)
+        sounds = self.titled_card('Widget sounds')
         for group, title, description in (
             ('typing', 'Typing sounds', 'Soft keystrokes in text fields.'),
             ('button', 'Button sounds', 'Short clicks on buttons and switches.'),
         ):
             sounds.pack_start(self.divider(), False, False, 0)
             switch = self.switch(values[group + '_sound'])
+            switch.get_accessible().set_name(title)
             volume = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 100, 1)
             volume.set_size_request(190, -1)
             volume.set_digits(0)
@@ -1914,73 +1963,24 @@ class Settings(Gtk.Application):
 
             switch.connect('notify::active', toggle_sound)
             sounds.pack_start(self.setting_row(title, description, None, (volume, switch)), False, False, 0)
+        sounds.pack_start(self.divider(), False, False, 0)
+        sounds.pack_start(self.button_sound_picker(values['button_sample']), False, False, 0)
         self.content.pack_start(sounds, False, False, 0)
 
-        lock_card = self.blob()
-        card_title(lock_card, 'Idle & lock')
-        lock_card.pack_start(self.divider(), False, False, 0)
-        choices = list(system.LOCK_CHOICES)
-        if values['lock_minutes'] not in choices:
-            choices.append(values['lock_minutes'])
-            choices.sort()
-        lock_combo = Gtk.ComboBoxText()
-        for minutes in choices:
-            lock_combo.append(str(minutes), 'Never' if not minutes else f'{minutes} min')
-        lock_combo.set_active_id(str(values['lock_minutes']))
-        lock_combo.connect(
-            'changed',
-            lambda control: commit(
-                {'lock_minutes': int(control.get_active_id() or 0)}, 'Idle lock updated.'
-            ),
-        )
-        lock_card.pack_start(
-            self.setting_row(
-                'Lock screen after',
-                'Hypridle waits this long before locking. Sleep still locks immediately.',
-                'lockscreen',
-                (lock_combo,),
-            ),
-            False,
-            False,
-            0,
-        )
-        self.content.pack_start(lock_card, False, False, 0)
-
-        touch_card = self.blob()
-        card_title(touch_card, 'Touchpad')
-        touch_card.pack_start(self.divider(), False, False, 0)
-        toggle_row(touch_card, 'Tap to click', 'Tap the pad instead of pressing it.', 'tap_to_click', 'system', 'Touchpad updated.')
-        touch_card.pack_start(self.divider(), False, False, 0)
-        toggle_row(touch_card, 'Natural scrolling', 'Move content in the direction of your fingers.', 'natural_scroll', 'scale', 'Touchpad updated.')
-        touch_card.pack_start(self.divider(), False, False, 0)
-        toggle_row(touch_card, 'Ignore while typing', 'Disable taps while the keyboard is in use.', 'disable_while_typing', 'keybinds', 'Touchpad updated.')
-        self.content.pack_start(touch_card, False, False, 0)
-
-        motion_card = self.blob()
-        card_title(motion_card, 'Motion')
+        motion_card = self.titled_card('Motion')
         motion_card.pack_start(self.divider(), False, False, 0)
-        toggle_row(
-            motion_card,
-            'Reduce motion',
-            'Disable window and workspace transitions.',
+        self.system_toggle(
+            motion_card, values,
+            'Animations',
+            'Animate windows, workspaces and button outlines.',
             'animations',
             'appearance',
             'Motion updated.',
         )
-        note = self.label(
-            'Lock timers are written to hypridle.conf; touchpad and motion options are stored in '
-            '~/.local/state/homelet/system.lua.',
-            'row-desc',
-        )
-        note.set_margin_start(16)
-        note.set_margin_end(16)
-        note.set_margin_top(4)
-        note.set_margin_bottom(14)
-        motion_card.pack_start(note, False, False, 0)
         self.content.pack_start(motion_card, False, False, 0)
 
     def page_about(self):
-        self.heading('Let', 'A personal Material-inspired environment, from the desktop to your watch.')
+        self.heading('About Let', 'Desktop shortcuts and configuration files.')
         hero, hero_inner = self.card(pad=18, spacing=12)
         hero_row = Gtk.Box(spacing=16)
         emblem = Gtk.DrawingArea()

@@ -6,32 +6,37 @@ import gi
 gi.require_version('Gtk','3.0')
 from gi.repository import Gtk, GLib, Pango
 import notification_history as history
+from quick_settings import QuickSettings
 
 
 class SystemPanel:
-    def __init__(self,box,window):
+    def __init__(self,box,window,backlight):
         self.alive=True;self.busy=False;self.pending=None;self.last=None
         clock=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=2)
         self.time=Gtk.Label(xalign=0);self.time.get_style_context().add_class('drawer-clock')
         self.date=Gtk.Label(xalign=0);self.date.get_style_context().add_class('muted')
         clock.pack_start(self.time,False,False,0);clock.pack_start(self.date,False,False,0)
         box.pack_start(clock,False,False,8)
-        bar=Gtk.Box(spacing=8)
-        self.dnd=Gtk.ToggleButton(label='Do not disturb');self.dnd.set_sensitive(False)
-        self.dnd.connect('clicked',lambda *_:self.request('dnd') if not getattr(self,'updating',False) else None)
-        bar.pack_start(self.dnd,True,True,0)
-        self.clear=Gtk.Button(label='Dismiss active');self.clear.set_sensitive(False)
-        self.clear.connect('clicked',lambda *_:self.request('dismiss_all'))
-        bar.pack_start(self.clear,False,False,0);box.pack_start(bar,False,False,0)
-        header=Gtk.Box(spacing=10)
-        title=Gtk.Label(label='Recent notifications',xalign=0);title.get_style_context().add_class('section')
-        header.pack_start(title,True,True,0)
-        self.count=Gtk.Label(label='');self.count.get_style_context().add_class('muted')
-        header.pack_end(self.count,False,False,0);box.pack_start(header,False,False,0)
-        scroll=Gtk.ScrolledWindow();scroll.set_policy(Gtk.PolicyType.NEVER,Gtk.PolicyType.AUTOMATIC)
+        scroll=Gtk.ScrolledWindow()
+        scroll.set_policy(Gtk.PolicyType.NEVER,Gtk.PolicyType.AUTOMATIC)
         scroll.set_min_content_height(90)
-        self.items=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=8);scroll.add(self.items)
         box.pack_start(scroll,True,True,0)
+        body=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=8)
+        scroll.add(body)
+        self.quick=QuickSettings(body,window.get_application(),backlight)
+        self.dnd=self.quick.dnd
+        self.dnd.connect('clicked',lambda *_:self.request('dnd'))
+        header=Gtk.Box(spacing=8)
+        title=Gtk.Label(label='Notifications',xalign=0);title.get_style_context().add_class('section')
+        header.pack_start(title,False,False,0)
+        self.count=Gtk.Label(label='');self.count.get_style_context().add_class('muted')
+        header.pack_start(self.count,False,False,0)
+        self.clear=Gtk.Button(label='Dismiss active');self.clear.set_sensitive(False)
+        self.clear.get_style_context().add_class('notification-action')
+        self.clear.connect('clicked',lambda *_:self.request('dismiss_all'))
+        header.pack_end(self.clear,False,False,0);body.pack_start(header,False,False,0)
+        self.items=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=8)
+        body.pack_start(self.items,False,False,0)
         self.error=Gtk.Label(xalign=0,wrap=True);self.error.set_max_width_chars(40)
         self.error.get_style_context().add_class('muted');box.pack_start(self.error,False,False,0)
         self.timer=GLib.timeout_add_seconds(5,self.tick);window.connect('destroy',self.close)
@@ -39,6 +44,7 @@ class SystemPanel:
 
     def tick(self):
         now=dt.datetime.now();self.time.set_text(now.strftime('%H:%M'));self.date.set_text(now.strftime('%A, %d %B'))
+        self.quick.poll()
         self.request();return self.alive
 
     def request(self,action=None,ident=None):
@@ -61,11 +67,10 @@ class SystemPanel:
     def received(self,data,error):
         if not self.alive:return False
         self.busy=False;self.error.set_text(error)
-        self.dnd.set_sensitive(data is not None)
+        paused=bool(data and data['paused'])
+        self.dnd.update(paused, ('On' if paused else 'Off') if data else 'Unavailable', data is not None)
         self.clear.set_sensitive(data is not None and data['active_count']>0)
         if data is not None:
-            self.updating=True;self.dnd.set_active(data['paused']);self.updating=False
-            self.dnd.set_label('Do not disturb · on' if data['paused'] else 'Do not disturb')
             self.count.set_text(str(len(data['rows'])))
             if data['rows']!=self.last:self.render(data['rows']);self.last=data['rows']
         if self.pending:
@@ -110,5 +115,6 @@ class SystemPanel:
         self.items.show_all()
 
     def close(self,*_):
+        self.quick.close()
         self.alive=False;self.pending=None
         if self.timer:GLib.source_remove(self.timer);self.timer=None

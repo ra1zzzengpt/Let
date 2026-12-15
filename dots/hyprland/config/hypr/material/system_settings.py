@@ -35,8 +35,9 @@ DEFAULTS = {
     'typing_volume': 55,
     'button_sound': True,
     'button_volume': 55,
+    'button_sample': 'let',
 }
-SOUND_KEYS = {'typing_sound', 'typing_volume', 'button_sound', 'button_volume'}
+SOUND_KEYS = {'typing_sound', 'typing_volume', 'button_sound', 'button_volume', 'button_sample'}
 _UPDATE_LOCK = threading.Lock()
 LISTENER_RE = re.compile(r'(?ms)^[ \t]*listener[ \t]*\{.*?^[ \t]*\}[ \t]*\n?')
 TIMEOUT_RE = re.compile(r'(?m)^([ \t]*timeout[ \t]*=[ \t]*)(\d+)')
@@ -75,6 +76,7 @@ def normalize(values):
     for key in ('tap_to_click', 'natural_scroll', 'disable_while_typing', 'animations', 'typing_sound', 'button_sound'):
         result[key] = bool(source.get(key, DEFAULTS[key]))
     for key, choices in (
+        ('button_sample', ('let', 'serpantinum', 'serpantinum-quick', 'custom')),
         ('kb_layout', ('us,ru', 'us', 'ru', 'us,ua', 'us,de', 'us,fr')),
         ('kb_options', ('grp:win_space_toggle', 'grp:alt_shift_toggle', 'grp:ctrl_shift_toggle', 'grp:caps_toggle')),
     ):

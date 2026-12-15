@@ -341,7 +341,7 @@ class MaterialCalendar(Gtk.DrawingArea):
 
 def backlight():
     """Read the primary backlight with brightnessctl as (device, percent)."""
-    row = command(["brightnessctl", "-m"]).strip().splitlines()
+    row = command(["brightnessctl", "-c", "backlight", "-m"]).strip().splitlines()
     if not row:
         raise ValueError("No backlight device found")
     fields = row[0].split(",")
@@ -470,7 +470,10 @@ class Popup(Gtk.Application):
 
     def themes(self, box):
         current = palettes.selected()
-        for name,(label,surface,raised,accent,text,muted) in palettes.PALETTES.items():
+        grid = Gtk.Grid(column_homogeneous=True, column_spacing=8, row_spacing=8)
+        box.pack_start(grid, False, False, 0)
+        for index, (name, colors) in enumerate(palettes.PALETTES.items()):
+            label, surface, raised, accent, text, muted = colors
             button=Gtk.Button()
             row=Gtk.Box(spacing=12)
             swatch=Gtk.DrawingArea();swatch.set_size_request(22,22)
@@ -499,7 +502,8 @@ class Popup(Gtk.Application):
                     except (OSError,subprocess.SubprocessError) as exc:error=str(exc)
                     GLib.idle_add(done,error)
                 threading.Thread(target=work,daemon=True).start()
-            button.connect('clicked',choose);box.pack_start(button,False,False,0)
+            button.connect('clicked',choose)
+            grid.attach(button, index % 2, index // 2, 1, 1)
         box.set_size_request(320,-1)
 
     def volume(self, box):
@@ -533,7 +537,7 @@ class Popup(Gtk.Application):
 
         def apply():
             pending[0] = None
-            self.safe(["brightnessctl", "set", f"{round(scale.get_value())}%"])
+            self.safe(["brightnessctl", "-d", device, "set", f"{round(scale.get_value())}%"])
             return False
 
         def changed(widget):
@@ -562,7 +566,7 @@ class Popup(Gtk.Application):
 
     def power(self, box):
         from system_panel import SystemPanel
-        SystemPanel(box,self.window)
+        SystemPanel(box,self.window,backlight)
         actions=Gtk.Box(spacing=8,homogeneous=True)
         box.pack_end(actions,False,False,8)
         self.power_controls(actions)

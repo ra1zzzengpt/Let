@@ -160,8 +160,8 @@ hyprctl configerrors
 ## Laptop behavior
 
 Touchpad tapping and natural scrolling are enabled; two-finger scrolling uses
-libinput's default. Change tapping, natural scrolling, typing protection and
-motion later under **Settings → System**. Brightness is bounded above zero. Waybar reads CPU/RAM every
+libinput's default. Adjust these under **Settings → Keyboard & touchpad**.
+Animation preferences are under **Sounds & motion**. Brightness is bounded above zero. Waybar reads CPU/RAM every
 10 seconds and battery every 60 seconds; battery transitions at 20% and 10%
 produce notifications without another daemon.
 
@@ -493,8 +493,8 @@ Upstream reference: [Hyprlock renderer](https://github.com/hyprwm/hyprlock/tree/
 
 ### Palette picker and local system statistics
 
-**Super+Shift+W** opens Colors: Monochrome, Sage, Forest, Ocean, Lavender and
-Sand. The selection applies to the panel, GTK widgets, wallpaper picker and
+**Super+Shift+W** opens Colors: Monochrome, Sage, Forest, Ocean, Lavender,
+Sand, Burgundy, Copper, Lagoon, Indigo, Plum and Lime. The selection applies to the panel, GTK widgets, wallpaper picker and
 window borders. Wallpaper images, SDDM and terminal application themes keep
 their own colours. The choice is saved in `$XDG_STATE_HOME/homelet/palette.json`
 (default `~/.local/state/homelet/palette.json`); generated `waybar/colors.css`
@@ -509,7 +509,7 @@ entry/exit and focus-change fades.
 
 ### Desktop widgets
 
-Open **Let Settings** (**Super+I** or **Power** menu → **Settings**) → **Displays → Desktop widgets** → **Open editor** (or choose a screen).
+Open **Let Settings** (**Super+I** or **Power** menu → **Settings**) → **Desktop widgets** → **Open editor** (or choose a screen).
 The fullscreen editor shows that monitor's wallpaper. Select **Weather**,
 **Bubble clock**, **Equalizer**, **CPU**, **GPU**, **Memory**, **Storage** or
 **Battery** from the list and click **Add**. Drag a widget to move it; the
@@ -574,8 +574,7 @@ Open the wallpaper carousel with **Super+W** and use **Wallpaper colors**:
 - **Black & white** removes color and preserves luminance.
 - **Theme colors** maps the same composition to the selected shell palette.
   Changing colors with **Super+Shift+W** also updates the wallpaper. Monochrome
-  keeps the wallpaper grayscale; Sage, Forest, Ocean, Lavender and Sand add their
-  corresponding colors. This is the default for existing and new installations.
+  keeps the wallpaper grayscale; the other palettes add their corresponding colors. This is the default for existing and new installations.
 
 The filter immediately affects the current wallpaper and thumbnail previews,
 and stays selected when applying another image. The source is saved separately
@@ -587,7 +586,7 @@ renderer; the original file in your wallpaper folder is never overwritten.
 
 ### Lock screen editor
 
-Open **Let Settings** (**Super+I** or **Power** menu → **Settings**) → **Displays → Lock screen** → **Edit lock screen** (or choose a monitor). This is a separate
+Open **Let Settings** (**Super+I** or **Power** menu → **Settings**) → **Lock screen** → **Edit lock screen** (or choose a monitor). This is a separate
 layout from the desktop: drag the clock, date, password field, user/layout label
 and unlock hint, resize them proportionally, and add any existing widget.
 **Save** applies to the next lock; **Cancel / Esc** discards the edit. The password
@@ -624,19 +623,22 @@ lock receive their edited layout on the next lock.
 ### Let Settings
 
 Open **Super+I**, **power menu → Settings**, or **Let Settings** in the app
-launcher. It is a standalone GTK window with sections modeled after Serpantinum's
-sidebar navigation:
+launcher. The sidebar lists all pages under Desktop, System and Services. **Ctrl+F**
+focuses the search field, **Enter** opens the first result and **Esc** clears the search.
+Search accepts English and Russian keywords.
 
 | Section | Controls |
 | --- | --- |
-| Appearance | Six palettes, original/grayscale/theme wallpaper colors and the local wallpaper picker |
-| Displays · Display scale | Per-monitor scale from 0.75 to 3.0, applied live and saved for future logins |
-| Displays · Desktop widgets | Per-monitor widget overview, quick removal, editor launch and widget gallery |
-| Displays · Lock screen | Live lock preview, per-monitor layout items, reset and lock widget gallery |
+| Appearance | Twelve palettes, original/grayscale/theme wallpaper colors and the local wallpaper picker |
+| Displays | Per-monitor scale from 0.75 to 3.0, applied live and saved for future logins |
+| Desktop widgets | Per-monitor widget overview, quick removal, editor launch and widget gallery |
+| Lock screen | Idle timeout, live lock preview, per-monitor layout items, reset and lock widget gallery |
 | Waybar | Show/hide and reorder left, center and right modules, workspace buttons, date, time and weather |
-| Keybinds | Create, change and delete shortcuts, including stock ones, and browse every active shortcut |
-| System | Idle lock timeout, keyboard language, widget sound levels, touchpad options and reduced motion |
-| About | Entry points and configuration locations |
+| Shortcuts | Create, change and delete shortcuts, including stock ones, and browse every active shortcut |
+| Sounds & motion | Widget sound levels, custom button clicks and animations |
+| Keyboard & touchpad | Input languages, language shortcut, tap and scrolling behavior |
+| Services | Weather, GitHub, Server and Dev session each have a separate page |
+| About Let | Entry points and configuration locations |
 
 System changes write `~/.local/state/homelet/system.lua`, which
 `hypr/config/settings.lua` loads after the stock options. The lock timeout is
@@ -651,14 +653,17 @@ to the preceding value; unsupported scales are not saved. Disconnected monitors
 retain their saved overrides. This is display scaling, so it affects the entire
 output rather than only Settings.
 
-Waybar changes preserve module definitions, commands and user values. Every
+Choose **Left**, **Center**, **Right**, **Workspaces** or **Date & weather** to
+edit one Waybar section at a time. Use the arrows to reorder modules, switch
+one off to hide it, or use **+** to add it back. Waybar changes preserve
+module definitions, commands and user values. Every
 change saves a backup in `~/.local/state/homelet/settings-backups` and reloads
 Waybar. The current Settings panel supports Let's single-bar, JSON-formatted
 `config.jsonc`; custom multi-bar files or added JSONC comments are left untouched
 and reported as unsupported. Hiding the power menu does not remove access to
 Settings: **Super+I** and its app launcher entry remain available.
 
-**Keybinds** changes shortcuts without editing the managed configuration. Binds
+**Shortcuts** changes shortcuts without editing the managed configuration. Binds
 are stored in `~/.local/state/homelet/keybinds.json` and rendered to
 `~/.local/state/homelet/keybinds.lua`, which `material/bindings.lua` loads on
 every config parse. Adding, editing or removing a bind reloads Hyprland and rolls
@@ -713,7 +718,7 @@ Waybar weather uses a larger tinted condition icon and bold gradient temperature
 inspired by [Serpantinum's bar weather face](https://github.com/ilyamiro/serpantinum/blob/master/src/quickshell/bar/faces/weather/WeatherFace.qml).
 Click it for a Material forecast popup with feels-like, wind, humidity and the
 next five hours. The desktop and lock-screen weather retain their original
-diagonal illustration. No Serpantinum QML code or assets are bundled.
+diagonal illustration. No Serpantinum QML code is bundled. The optional button sounds are credited below.
 
 Mullvad VPN is visible in Waybar by default. An open lock means disconnected;
 a closed lock and country means connected. Transitional, blocked and unavailable
@@ -752,8 +757,11 @@ refreshes preserve the selection and leave controls usable.
 
 The power button opens a right-hand system drawer inspired by
 [Serpantinum's SystemPanel](https://github.com/ilyamiro/serpantinum/blob/master/src/quickshell/syspanel/SystemPanel.qml),
-with time/date, Do Not Disturb, recent Mako notifications and lock/restart/shutdown
-controls. Restart and shutdown still require confirmation. Notifications remain
+with time/date, Wi-Fi, Bluetooth, Mullvad VPN, Do Not Disturb, volume/mute,
+backlight brightness and playback controls for the active Waybar media player.
+The tiles toggle their services directly. Unavailable devices are disabled.
+Quick settings and Mako notifications scroll together; lock/restart/shutdown
+stay at the bottom. Restart and shutdown still require confirmation. Notifications remain
 in Mako's memory (up to 30 by default), never in a second on-disk archive. Existing
 custom history limits are preserved. **Settings** now has its own Let mini-logo
 button beside the system button in Waybar; it is no longer a power-menu action.
@@ -802,9 +810,15 @@ Fuzzel palette. Fuzzel remains available for connection menus.
 
 ### Widget sounds
 
-**Settings → System → Widget sounds** has separate switches and volume sliders
+**Settings → Sounds & motion → Widget sounds** has separate switches and volume sliders
 for **Typing sounds** and **Button sounds**. Both default to 55%; 0% is silent.
 Adjusting a slider previews the selected sound. Changes apply to open Let GTK
 windows without changing the system output volume or restarting Hyprland.
-The key taps and short button clicks are synthesized locally and played through
-`pw-play` or `paplay`; no third-party sounds are bundled.
+**Click sound** offers the synthesized Let click, the original Serpantinum
+button and Quick panel clicks ([credits](config/waybar/SERPANTINUM-SOURCES.txt),
+[AGPL-3.0-or-later](config/waybar/SERPANTINUM-LICENSE.md)), or **Import…**.
+Import copies the first second of local PCM WAV audio (up to 16 MB) to
+`$XDG_STATE_HOME/homelet/button-custom.wav`; with FFmpeg installed, formats
+such as MP3, OGG and FLAC also work. Playback uses `pw-play` or `paplay`.
+The entire rounded button frame ripples outward for 175 ms on press. It follows
+**Sounds & motion → Animations**, independently of the sound switches.

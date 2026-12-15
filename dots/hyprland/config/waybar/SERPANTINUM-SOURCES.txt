@@ -1,0 +1,13 @@
+serpantinum-click.wav — unmodified click.wav from Serpantinum
+Copyright (C) 2026 Illia Miroshnichenko
+Source: https://github.com/ilyamiro/serpantinum/blob/master/src/assets/sounds/reusables/clickbutton/click.wav
+SHA-256: 0dea4d30acdb3c5d5c3c9cccea70e2634efd9a90a04f0ca0253c3eca9d8fd2e2
+
+serpantinum-quick.wav — unmodified quick_click.wav from Serpantinum
+Copyright (C) 2026 Illia Miroshnichenko
+Source: https://github.com/ilyamiro/serpantinum/blob/master/src/assets/sounds/system/quick_click.wav
+SHA-256: 9ed3369b07b571ddbdd125bde50de3b8896610beaa4617f5c75712b7cb5b0b00
+
+These standalone sound assets are distributed under the GNU Affero General
+Public License, version 3 or (at your option) any later version, without
+warranty. See SERPANTINUM-LICENSE.md. The WAV files are the original sources.

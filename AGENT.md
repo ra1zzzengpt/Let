@@ -8,7 +8,7 @@
 
 ## Как устроен интерфейс
 
-Путь пользователя: Settings (**Super+I** или отдельная кнопка **Settings** в Waybar) → **Displays → Desktop widgets** / **Lock screen** → редактор.
+Путь пользователя: Settings (**Super+I** или отдельная кнопка **Settings** в Waybar) → **Desktop widgets** / **Lock screen** → редактор.
 В редакторе выбирают тип из списка и нажимают **Add**. Виджеты перемещаются
 мышью; нижний правый угол меняет **единый масштаб**, а не ширину и высоту
 независимо. **Save** сохраняет, **Cancel / Esc** отменяет, **Remove / Delete**
@@ -226,9 +226,8 @@ Hyprland; никогда не вводи пароль и не разблокир
 
 ## Settings и статичные формы
 
-`settings.py` — отдельное GTK Application-окно, не layer-shell popup. Разделы:
-appearance, displays (`displays` / `widgets` / `lockscreen`), waybar, keybinds,
-system, about. `settings_backend.py` делает узкие изменения конфигурации, сохраняет бэкапы Waybar и проверяет применённый scale. Блокирующие изменения выполняй через `Settings.work`; не обращайся к Gtk из
+`settings.py` — отдельное GTK Application-окно, не layer-shell popup. Плоское меню и поиск используют один реестр `settings_search.GROUPS`.
+Звук и анимация — `system`, клавиатура и тачпад — `input`, таймер блокировки — `lockscreen`. `settings_backend.py` делает узкие изменения конфигурации, сохраняет бэкапы Waybar и проверяет применённый scale. Блокирующие изменения выполняй через `Settings.work`; не обращайся к Gtk из
 worker (сними значение контрола до запуска потока). `--install-launcher`
 работает без графического интерфейса и создаёт desktop entry текущего пользователя.
 
@@ -303,6 +302,20 @@ worker while open; `notification_history.py` normalizes them without saving
 message bodies. Only user clicks dismiss notifications or invoke their actions.
 Settings has a separate `custom/settings` button and SVG mini-logo. Power actions
 retain explicit confirmation; cancel returns to the drawer's action tiles.
+
+`quick_settings.py` shares the system drawer's scroll area with notifications.
+Poll devices independently only while open. Keep service calls off GTK and
+flush pending slider writes on close. Test radio, VPN, volume, brightness and
+media actions with mocks; never toggle the user's devices for validation.
+
+## Widget feedback
+
+`typing_sound.attach_window` handles dynamically created GTK controls. The
+full-outline pulse in `button_wave.py` follows the Animations switch, not the sound
+switch. Test it in an offscreen GTK window. `button_sample` selects a fixed
+preset or an imported private `button-custom.wav` in state, never a command.
+Keep both Serpantinum WAVs with their source notice and license. Use mocked
+playback and temporary state for sound tests.
 
 ## Panel layout editor
 

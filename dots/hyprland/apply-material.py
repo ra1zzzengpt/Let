@@ -17,7 +17,18 @@ ROOT = Path(__file__).resolve().parent
 LEGACY = {
     'waybar/system_panel.py': {'92d76ff2fd2cbd8923eb42b199782e3e2c0a984e6207db2063006bf7338ad766'},
     'waybar/palettes.py': {'a0d8bd4714c4e526230157a060b7be465280f67ead02255c6157896eb8ccaa1c'},
-    'waybar/popups.css': {'248699245bb5e2270f53fa2496abdbf8cea956cfb015da7781930d093611f55d'},
+    'waybar/wifi_status.py': {'4b04324abfa7249dced9adba6b9aa12f5c6d4190d64ddd6fe4dff539ae612e33'},
+    'waybar/wifi_popup.py': {'6f784f6bee82739aab5431aaa1545d7110fb9a860c36ba24d816bf2b3f385e37'},
+    'waybar/quick_settings.py': {'0d1f8f307f5c075838964c82108b0c7a6422fc10ca1b55a5de130e8aecfcf252'},
+    'waybar/clock_popup.py': {
+        '6bbab6e30d7e6ae1843ef877106b7632c4c6f881ae03e4b8fad69554bd42026d',
+        'ca743c1a0634a875d6171bc2796aaafc7ec85ccd2703f5ba7587de2879c9bf9a',
+    },
+    'waybar/popups.css': {
+        'a9c81024ee5041b87f8015eaefb9cbab0e775ff6cc6737f43c368f0e409a5fd2',
+        '0371bc2231e68bdedec7e854b407b105a74edba3b14936ceecec2aee715796d9',
+        '248699245bb5e2270f53fa2496abdbf8cea956cfb015da7781930d093611f55d',
+    },
     'waybar/WORKSPACE-TURN-LICENSE.txt': {'1f6ad4edae6479aaace3112ede5279a23284ae54b2a34db66357aef5f64df160'},
     'waybar/style.css': {
         '3b3ea5950f58bc72eaf1ab57db431d452842aaec72c45e45c0c98d875a3f2d5a',
@@ -39,6 +50,8 @@ LEGACY = {
     },
     'waybar/server_status.py': {'1acb1ff1653e189e70abb9649b81817a2cbd6fe9765c9a86b1da294001b1ffba'},
     'waybar/popups.py': {
+        '7a728a36652956568eac5ff69372261dd0ab288368a095f016cd874a2293c4d9',
+        '76b354d015b6bfe324f0779c1f060630efc719516b5b2d5b3e041f23011710b2',
         '47f28bfc3691a4c3b7064107993b65c6c822cce74d1720c26474a861ec990e00',
         '2b13a1d6b0ae3d1c59ded2c59fb9d33536e38962e2c987cedf97d9e0e52c42df',
         '4712d89ede1cfee238ca13002280bdf182b3bc671b3b49d978d11d2ff4bb0743',

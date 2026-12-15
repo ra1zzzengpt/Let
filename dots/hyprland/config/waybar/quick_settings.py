@@ -11,9 +11,15 @@ import mullvad_status as vpn
 import wifi_status as wifi
 
 
+OPEN_NETWORK = object()
+
+
 def wifi_state():
     devices = wifi.run(['-t', '-f', 'TYPE,STATE,CONNECTION', 'device', 'status'])
-    rows = [wifi.fields(line) for line in devices.splitlines() if line.startswith('wifi:')]
+    rows = [wifi.fields(line) for line in devices.splitlines()]
+    if any(len(row) == 3 and row[0] == 'ethernet' and wifi.wired_connected(row[1]) for row in rows):
+        return True, 'Local devices', OPEN_NETWORK
+    rows = [row for row in rows if row[0] == 'wifi']
     if not rows:
         return None
     enabled = wifi.run(['radio', 'wifi']) == 'enabled'
@@ -123,9 +129,11 @@ class Tile(Gtk.Button):
         super().__init__()
         self.get_style_context().add_class('quick-tile')
         row = Gtk.Box(spacing=10)
-        row.pack_start(Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.LARGE_TOOLBAR), False, False, 0)
+        self.icon = Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.LARGE_TOOLBAR)
+        row.pack_start(self.icon, False, False, 0)
         text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-        text.pack_start(label(title, 'notification-title'), False, False, 0)
+        self.title = label(title, 'notification-title')
+        text.pack_start(self.title, False, False, 0)
         self.detail = label('…', 'muted')
         text.pack_start(self.detail, False, False, 0)
         row.pack_start(text, True, True, 0)
@@ -170,10 +178,17 @@ class QuickSettings:
         def show(value, failed):
             nonlocal action
             active, detail, action = value or (False, 'Failed' if failed else 'Unavailable', None)
+            if read is wifi_state:
+                wired = action is OPEN_NETWORK
+                tile.title.set_text('Ethernet' if wired else title)
+                tile.get_accessible().set_name(tile.title.get_text())
+                tile.icon.set_from_icon_name('network-wired-symbolic' if wired else icon, Gtk.IconSize.LARGE_TOOLBAR)
             tile.update(active, detail, action is not None)
 
         def clicked(_):
-            if action:
+            if action is OPEN_NETWORK:
+                self.app.open_popup('wifi')
+            elif action:
                 tile.set_sensitive(False)
                 channel.write(action)
 

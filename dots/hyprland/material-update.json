@@ -7,6 +7,8 @@
   "waybar/config.jsonc": "6f2718231c9dc842481fb2cd67e13c81662617ef5d58cf54d8c6a6ee6d672112",
   "waybar/popups.py": "d171d3652914f1bd6326bb1940a42d8e3528162097b288a4714980fb5d7f00de",
   "waybar/popups.css": null,
+  "waybar/clock_popup.py": null,
+  "waybar/timekeeper.py": null,
   "waybar/petal.svg": null,
   "waybar/connections.py": "9c5dd987acd0ce3dc648ee141445ff52920811de211e38f1b685f06065ea15bd",
   "mako/config": "c791c4c0f997041a9d6e313b88bc6fae76795b629ddbabba590947e19a650c1f",

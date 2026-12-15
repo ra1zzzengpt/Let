@@ -358,7 +358,9 @@ class Popup(Gtk.Application):
         self.connect("command-line", self.activate_command)
 
     def activate_command(self, app, invocation):
-        mode = invocation.get_arguments()[-1]
+        return self.open_popup(invocation.get_arguments()[-1])
+
+    def open_popup(self, mode):
         if mode not in ("volume", "brightness", "power", "calendar", "github", "clock", "ssh", "cpu", "memory", "themes", "vpn", "weather", "media", "clipboard", "wifi", "bluetooth", "battery"):
             return 2
         if self.window and self.mode == mode:
@@ -397,7 +399,7 @@ class Popup(Gtk.Application):
         box.set_border_width(16 if mode == 'power' else 20)
         win.add(box)
         header = Gtk.Box(spacing=12)
-        title = {"volume": "Volume", "brightness": "Brightness", "power": "System", "calendar": "Calendar", "github": "GitHub", "clock": "Clock", "ssh": "Server", "cpu": "Processor", "memory": "Memory", "themes": "Colors", "vpn": "Mullvad VPN", "weather": "Weather", "media": "Now playing", "clipboard": "Clipboard", "wifi": "Wi-Fi", "bluetooth": "Bluetooth", "battery": "Battery"}[mode]
+        title = {"volume": "Volume", "brightness": "Brightness", "power": "System", "calendar": "Calendar", "github": "GitHub", "clock": "Clock", "ssh": "Server", "cpu": "Processor", "memory": "Memory", "themes": "Colors", "vpn": "Mullvad VPN", "weather": "Weather", "media": "Now playing", "clipboard": "Clipboard", "wifi": "Network", "bluetooth": "Bluetooth", "battery": "Battery"}[mode]
         emblem = Gtk.Label(label="✦")
         emblem.get_style_context().add_class("popup-emblem")
         header.pack_start(emblem, False, False, 0)

@@ -261,9 +261,10 @@ the renderer only requests animation frames during that transition.
 The wallpaper applies to all desktop monitors. Lockscreen and SDDM retain their
 bundled background, and the monochrome panel palette is preserved.
 
-### Timer, stopwatch and notifications
+### Analog clock, timer, stopwatch and notifications
 
-Click the date for the calendar, or the time for Timer / Stopwatch tabs. Set
+Click the date for the calendar, or the time for a palette-matched analog clock
+with local time and date. Switch to **Timer** or **Stopwatch** above the dial. Set
 minutes/seconds and Start a timer; Cancel / reset cancels it. The stopwatch
 supports Start, Pause and Reset. Both retain their state when the popup closes.
 The display updates once per second only while open. No Python process stays
@@ -714,6 +715,8 @@ Dev session supports installed desktop applications and custom commands. Set a
 unique name, command, window class (from `hyprctl clients`) and workspace 1–99.
 Quoted command arguments are preserved; the launcher reuses matching windows.
 
+To show weather next to the time, enable **Weather** under **Settings → Waybar →
+Date & weather**. Set the location separately under **Settings → Weather**.
 Waybar weather uses a larger tinted condition icon and bold gradient temperature,
 inspired by [Serpantinum's bar weather face](https://github.com/ilyamiro/serpantinum/blob/master/src/quickshell/bar/faces/weather/WeatherFace.qml).
 Click it for a Material forecast popup with feels-like, wind, humidity and the
@@ -788,6 +791,14 @@ Settings → Waybar → **Arrange panel…** opens the drag-and-drop editor. Mov
 The wallpaper picker spans the bottom of the monitor and adapts the number of visible previews to its width. Arrow keys browse; select a preview and press Enter to apply.
 
 Clipboard history opens at a fixed top-center position below Waybar on the current monitor. Pin and delete controls sit side by side, vertically centered alongside each entry.
+
+On a wired connection, click the Waybar network module or the drawer’s **Ethernet**
+tile for link speed, live traffic and **Local devices**. The list reads the selected
+adapter’s existing ARP/NDP cache every five seconds while open, without probing
+other hosts. The gateway appears first. **Reachable** indicates recent confirmation;
+**Cached** is not proof the device is online. This is not a full router client list.
+Search by IP or MAC; hover a row to see additional addresses. **Show Wi-Fi** and
+**Show Ethernet** switch views without disconnecting either adapter.
 
 Click the Wi-Fi module to open the network panel: signal strength, frequency, security, live adapter traffic and NetworkManager connectivity status. Expand **Connection details** for IP addresses, gateway, DNS, access-point address, channel and advertised AP rate. Search nearby networks, scan, toggle Wi-Fi, or select a network to connect/disconnect. Enter a password inline for a new personal network, or leave it empty to use a saved profile; enterprise Wi-Fi requires a preconfigured profile. Traffic refreshes every five seconds while the panel is open and is not an internet speed test.
 

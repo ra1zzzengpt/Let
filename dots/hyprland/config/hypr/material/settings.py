@@ -47,6 +47,7 @@ gi.require_version('GdkPixbuf', '2.0')
 from gi.repository import Gtk, Gdk, Gio, GLib, GdkPixbuf, Pango
 import widgets as widget
 import palettes
+import typing_sound
 import keybinds
 import system_settings as system
 import wallpaper_library as wallpapers
@@ -284,6 +285,7 @@ class Settings(Gtk.Application):
         win.set_titlebar(header)
         win.connect('destroy', lambda *_: setattr(self, 'window', None))
         win.connect('focus-in-event', self.on_window_focus)
+        typing_sound.attach_window(win)
 
         gtk_settings = Gtk.Settings.get_default()
         motion_enabled = system.read()['animations'] and gtk_settings.get_property('gtk-enable-animations')
@@ -1535,6 +1537,7 @@ class Settings(Gtk.Application):
             transient_for=self.window,
             modal=True,
         )
+        typing_sound.attach_window(dialog)
         dialog.set_default_size(560, -1)
         dialog.add_button('Cancel', Gtk.ResponseType.CANCEL)
         save = dialog.add_button('Save changes' if editing else 'Add keybind', Gtk.ResponseType.OK)
@@ -1834,6 +1837,15 @@ class Settings(Gtk.Application):
             combo.set_active_id(values[key])
             combo.connect('changed', lambda control, key=key: commit({key: control.get_active_id()}, 'Keyboard updated.'))
             keyboard_card.pack_start(self.setting_row(title, 'Keyboard input settings', 'keybinds', (combo,)), False, False, 0)
+        keyboard_card.pack_start(self.divider(), False, False, 0)
+        toggle_row(
+            keyboard_card,
+            'Typing sounds',
+            'Play a soft key click when typing in widgets and popups.',
+            'typing_sound',
+            'keybinds',
+            'Typing sounds updated.',
+        )
         self.content.pack_start(keyboard_card, False, False, 0)
 
         lock_card = self.blob()

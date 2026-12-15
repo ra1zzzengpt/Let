@@ -627,7 +627,7 @@ sidebar navigation:
 | Displays · Lock screen | Live lock preview, per-monitor layout items, reset and lock widget gallery |
 | Waybar | Show/hide and reorder left, center and right modules, workspace buttons, date, time and weather |
 | Keybinds | Create, change and delete shortcuts, including stock ones, and browse every active shortcut |
-| System | Idle lock timeout, touchpad tap/scroll/typing options and reduced motion |
+| System | Idle lock timeout, keyboard language, typing sounds, touchpad options and reduced motion |
 | About | Entry points and configuration locations |
 
 System changes write `~/.local/state/homelet/system.lua`, which
@@ -791,3 +791,8 @@ Click the battery module for charge state, estimated time remaining/until full, 
 bottom screen edge; the search field sits below the results. Type to filter, use
 **↑/↓** to select, **Enter** to launch, or **Esc** to close. Colors follow the
 Fuzzel palette. Fuzzel remains available for connection menus.
+
+Typing in GTK search and input fields across Let popups, the application launcher,
+the wallpaper picker and Settings plays a soft synthesized key click through
+PipeWire (`pw-play` / `paplay`) with no bundled third-party audio assets. Toggle
+**Typing sounds** in **Settings → System**.

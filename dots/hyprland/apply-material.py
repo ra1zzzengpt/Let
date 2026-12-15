@@ -13,8 +13,27 @@ import tempfile
 import time
 
 ROOT = Path(__file__).resolve().parent
-# Exact shipped revision 7492268, before the Homelet → Let rename.
-LEGACY = {'waybar/server_status.py': {'1acb1ff1653e189e70abb9649b81817a2cbd6fe9765c9a86b1da294001b1ffba'}}
+# Exact shipped revisions accepted without overwriting personal edits.
+LEGACY = {
+    'waybar/server_status.py': {'1acb1ff1653e189e70abb9649b81817a2cbd6fe9765c9a86b1da294001b1ffba'},
+    'waybar/popups.py': {
+        'b33692f8f03a59f285b56365f3ba27fa34c7289177f155447c32a75fc796f7ee',
+        '4e5e92654e535d5e1b95d9077f65d5a680897503246c5a82bbe4741ee7353169',
+    },
+    'waybar/popup_position.py': {'f81edd5cdacdf53b2a708c97516ccc348e9db64e4bebb18ba521db7a7f82fcc7'},
+    'hypr/material/launcher.py': {
+        '07e06e4fe6ddf51a9126a5b1e7691a5405f527f80e31ef3352aa99f02ba96dc8',
+        '708c03330f9b98cbc2a4ac2622cd16b5db8b038e6e2631c4a4cb1a96e831e00b',
+    },
+    'hypr/material/wallpaper_picker.py': {
+        'b22a47279d19eb016b41b220fbba7dcc65f7e458ccebb051322a10a55a4f8f7e',
+        '35282cc8820f86a37862892c2b09bb516b33c5a7bb631399de0d15f5704710bc',
+    },
+    'hypr/material/widgets.py': {'4cd41be97ffe44b0ff8db304868d3a394d5dc43ea53581980988a3818cfeb1e3'},
+    'hypr/material/settings.py': {'4b46c21972949be0e7165853e0521d8ed3de9c78de2cf6c44fdbd960feb4df65'},
+    'hypr/material/system_settings.py': {'ae9f6f20cce8b165ec2d272304a9264f434dd75641886c5f4dbb70049cb595c6'},
+    'hypr/material/settings_search.py': {'952416df7cbb467ab770bd0899abb013237f399d4ee00fd58e84757f577d812d'},
+}
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()

@@ -94,5 +94,6 @@
   "waybar/audio_mixer.py": null,
   "waybar/audio_popup.py": null,
   "waybar/battery_status.py": null,
-  "waybar/battery_popup.py": null
+  "waybar/battery_popup.py": null,
+  "waybar/typing_sound.py": null
 }

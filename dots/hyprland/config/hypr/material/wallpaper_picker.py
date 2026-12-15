@@ -12,6 +12,7 @@ gi.require_version('GtkLayerShell', '0.1')
 gi.require_foreign('cairo')
 from gi.repository import Gtk, Gdk, Gio, GLib, GdkPixbuf, Pango, GtkLayerShell as Layer
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "waybar"))
+import typing_sound
 from material_surface import draw_surface
 from wallpaper_library import read_settings, save_settings, discover, apply_image, refresh_effect, transform, EFFECTS
 
@@ -57,6 +58,7 @@ class Picker(Gtk.Application):
         for edge in (Layer.Edge.LEFT, Layer.Edge.RIGHT):
             Layer.set_anchor(win, edge, True); Layer.set_margin(win, edge, 12)
         win.connect('destroy', self.closed); win.connect('key-press-event', self.key)
+        typing_sound.attach_window(win)
         outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12); outer.set_border_width(18); win.add(outer)
         header = Gtk.Box(spacing=10); outer.pack_start(header,False,False,0)
         title = Gtk.Label(label='Wallpapers',xalign=0); title.get_style_context().add_class('title'); header.pack_start(title,True,True,0)

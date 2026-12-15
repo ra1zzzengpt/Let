@@ -30,6 +30,7 @@ DEFAULTS = {
     'natural_scroll': True,
     'disable_while_typing': False,
     'animations': True,
+    'typing_sound': True,
 }
 LISTENER_RE = re.compile(r'(?ms)^[ \t]*listener[ \t]*\{.*?^[ \t]*\}[ \t]*\n?')
 TIMEOUT_RE = re.compile(r'(?m)^([ \t]*timeout[ \t]*=[ \t]*)(\d+)')
@@ -63,7 +64,7 @@ def normalize(values):
     source = values if isinstance(values, dict) else {}
     result = dict(DEFAULTS)
     result['lock_minutes'] = _number(source.get('lock_minutes'), 0, 24 * 60, DEFAULTS['lock_minutes'])
-    for key in ('tap_to_click', 'natural_scroll', 'disable_while_typing', 'animations'):
+    for key in ('tap_to_click', 'natural_scroll', 'disable_while_typing', 'animations', 'typing_sound'):
         result[key] = bool(source.get(key, DEFAULTS[key]))
     for key, choices in (
         ('kb_layout', ('us,ru', 'us', 'ru', 'us,ua', 'us,de', 'us,fr')),

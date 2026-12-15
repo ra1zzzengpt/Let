@@ -32,6 +32,7 @@ import mullvad_status
 from material_surface import draw_surface, flower
 from system_stats import add_stats
 import palettes
+import typing_sound
 import popup_position
 
 CSS = Path(__file__).with_name("popups.css").read_bytes() + b"\n" + Path(__file__).with_name("colors.css").read_bytes()
@@ -390,6 +391,7 @@ class Popup(Gtk.Application):
             popup_position.attach(win, origin)
         win.connect("key-press-event", lambda w, e: w.destroy() if e.keyval == Gdk.KEY_Escape else False)
         win.connect("destroy", self.closed)
+        typing_sound.attach_window(win)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         box.set_border_width(16 if mode == 'power' else 20)
         win.add(box)

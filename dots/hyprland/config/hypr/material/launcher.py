@@ -14,6 +14,9 @@ gi.require_version('GtkLayerShell', '0.1')
 gi.require_foreign('cairo')
 from gi.repository import Gtk, Gdk, Gio, GLib, Pango, GtkLayerShell as Layer
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'waybar'))
+import typing_sound
+
 
 def palette():
     config = configparser.ConfigParser()
@@ -105,6 +108,7 @@ class Launcher(Gtk.Application):
         win.connect('draw', draw)
         win.connect('destroy', self.closed)
         win.connect('key-press-event', self.key)
+        typing_sound.attach_window(win)
         win.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
         win.connect('button-press-event', self.outside)
         body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)

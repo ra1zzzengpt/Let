@@ -251,6 +251,7 @@ class SettingsTest(unittest.TestCase):
         self.assertTrue(values['natural_scroll'])
         self.assertFalse(values['disable_while_typing'])
         self.assertTrue(values['animations'])
+        self.assertTrue(values['typing_sound'])
         store.write_text('{broken')
         self.assertEqual(system.read()['lock_minutes'], 10)
 
@@ -284,6 +285,15 @@ class SettingsTest(unittest.TestCase):
         self.assertEqual(reload.call_count, 1)
         self.assertEqual(restart.call_count, 1)
         self.assertEqual(system.read()['lock_minutes'], 15)
+
+    def test_system_persists_typing_sound_toggle(self):
+        store, lua, idle = self.system_paths()
+        idle.parent.mkdir(parents=True)
+        idle.write_text('listener {\n    timeout = 300\n    on-timeout = loginctl lock-session\n}\n')
+        with patch.object(system, '_reload'), patch.object(system, '_restart_idle'):
+            values = system.apply({'typing_sound': False})
+        self.assertFalse(values['typing_sound'])
+        self.assertFalse(system.read()['typing_sound'])
 
     def test_system_never_removes_the_lock_listener(self):
         store, lua, idle = self.system_paths()

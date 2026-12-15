@@ -154,10 +154,9 @@ EVENTS = {b'workspace', b'workspacev2', b'focusedmon', b'focusedmonv2', b'active
           b'createworkspace', b'destroyworkspace'}
 
 
-def watch(sock, bar):
+def watch(sock, bar, tracker):
     pending = b''
     turn = IconTurn()
-    tracker = app_activity.Tracker()
     deadline = wake = 0
     while True:
         changed = False
@@ -189,6 +188,11 @@ def watch(sock, bar):
         wake = min(deadline, tick) if tick is not None else deadline
 
 
+def terminate(*_):
+    # Unwind the socket loop and save the current batch before releasing the lock.
+    raise SystemExit(0)
+
+
 def main():
     runtime = Path(os.environ['XDG_RUNTIME_DIR'])
     directory = runtime/'minimal-hyprland'
@@ -200,11 +204,16 @@ def main():
             return
         socket_path = runtime/'hypr'/os.environ['HYPRLAND_INSTANCE_SIGNATURE']/'.socket2.sock'
         bar = Waybar(directory)
+        signal.signal(signal.SIGTERM, terminate)
         while True:
             try:
                 with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
                     sock.connect(str(socket_path))
-                    watch(sock, bar)
+                    tracker = app_activity.Tracker()
+                    try:
+                        watch(sock, bar, tracker)
+                    finally:
+                        tracker.close()
             except (OSError, ValueError, subprocess.SubprocessError):
                 time.sleep(2)
 

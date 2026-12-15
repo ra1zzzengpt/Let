@@ -47,6 +47,7 @@ gi.require_version('Gdk', '3.0')
 gi.require_version('GdkPixbuf', '2.0')
 from gi.repository import Gtk, Gdk, Gio, GLib, GdkPixbuf, Pango
 import widgets as widget
+import app_activity
 import palettes
 import typing_sound
 import keybinds
@@ -67,6 +68,13 @@ def draw_vector_icon(cr, kind, size, hex_color, accent_color=None):
         widget.color(cr, accent_color or '#1f1f1f')
         cr.arc(c, c, r * 0.32, 0, math.tau)
         cr.fill()
+    elif kind == 'activity':
+        for i, height in enumerate((.34, .64, .48)):
+            x = size * (.24 + .26*i)
+            cr.move_to(x, size*.82)
+            cr.line_to(x, size*(.82-height))
+        cr.set_line_width(size*.16)
+        cr.stroke()
     elif kind == 'displays':
         w, h = size * 0.68, size * 0.46
         x, y = (size - w) / 2, size * 0.19
@@ -377,7 +385,13 @@ class Settings(Gtk.Application):
         return tuple(stamps)
 
     def on_window_focus(self, *_):
-        if self.busy or self.search_active or self.page not in ('widgets', 'lockscreen'):
+        if self.busy or self.search_active:
+            return False
+        if self.page == 'activity':
+            # Waybar can change the same switch while Settings is in the background.
+            self.show_page(self.page)
+            return False
+        if self.page not in ('widgets', 'lockscreen'):
             return False
         stamp = self.layout_stamp()
         if stamp != self.state_stamp:
@@ -1877,6 +1891,68 @@ class Settings(Gtk.Application):
         title.set_margin_bottom(2)
         card.pack_start(title, False, False, 0)
         return card
+
+    def page_activity(self):
+        self.heading('App activity', 'Review your focus time by day, week or month in Waybar.')
+        card = self.titled_card('Focus time')
+        card.pack_start(self.divider(), False, False, 0)
+        self.content.pack_start(card, False, False, 0)
+
+        def changed(control, _):
+            active = control.get_active()
+            self.work(lambda: app_activity.configure('start' if active else 'pause'),
+                      'Tracking enabled.' if active else 'Tracking paused. History kept.')
+
+        def show_switch(active):
+            if card.get_parent() is None:
+                return False
+            if active is None:
+                row = self.setting_row('Activity database unavailable', 'Check the file location and permissions.')
+            else:
+                toggle = self.switch(active)
+                toggle.get_accessible().set_name('Track app activity')
+                toggle.connect('notify::active', changed)
+                row = self.setting_row('Track app activity',
+                    'Start at login and keep counting when the dashboard is closed. '
+                    'Switching off keeps your history.', 'activity', (toggle,))
+            card.pack_start(row, False, False, 0)
+            row.show_all()
+            return False
+
+        def read_switch():
+            import sqlite3
+            try:
+                active = app_activity.enabled()
+            except (OSError, sqlite3.Error):
+                active = None
+            GLib.idle_add(show_switch, active)
+
+        threading.Thread(target=read_switch, daemon=True).start()
+        storage, inner = self.card()
+        inner.pack_start(self.label('Local history', 'card-title'), False, False, 0)
+        inner.pack_start(self.label('Only app names and focus time are saved, for up to a year. '
+                                    'Window titles and keystrokes are not recorded.', 'row-desc'), False, False, 0)
+        inner.pack_start(self.divider(), False, False, 0)
+        inner.pack_start(self.label('Database file', 'row-title'), False, False, 0)
+        path = self.label(str(app_activity.DB), 'row-desc')
+        path.set_selectable(True)
+        inner.pack_start(path, False, False, 0)
+
+        def copy_path(_):
+            Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(str(app_activity.DB), -1)
+            self.status.set_text('Database path copied.')
+
+        def open_folder(_):
+            try:
+                subprocess.Popen(['xdg-open', str(app_activity.DB.parent)], start_new_session=True)
+            except OSError as error:
+                self.status.set_text(str(error))
+
+        actions = Gtk.Box(spacing=8)
+        actions.pack_start(self.button('Copy path', copy_path, 'pill-btn'), False, False, 0)
+        actions.pack_start(self.button('Open folder', open_folder, 'pill-btn'), False, False, 0)
+        inner.pack_start(actions, False, False, 0)
+        self.content.pack_start(storage, False, False, 0)
 
     def page_input(self):
         self.heading('Keyboard & touchpad', 'Choose input languages and how the touchpad responds.')

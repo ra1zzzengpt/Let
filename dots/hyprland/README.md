@@ -862,8 +862,13 @@ Close any open menus before applying the update. Personal monitor rules in
 
 ### App activity and GitHub dashboards
 
-Click the bar chart in Waybar → **Start tracking**. Tracking is opt-in. The
-**Day** view shows hours, **Week** starts Monday, and **Month** covers a calendar
+App activity starts automatically at login, even with no widgets or panels open.
+Use **Settings → System → App activity → Track app activity** to turn it off or
+back on. The same page shows the exact database path with **Copy path** and
+**Open folder** actions. The switch and Waybar’s **Pause / Resume** share one
+preference, retained across restarts. Turning tracking off preserves history.
+
+Click the bar chart in Waybar to review activity. The **Day** view shows hours, **Week** starts Monday, and **Month** covers a calendar
 month. Use the arrows for history, click a day column to inspect that day, or
 select **Today**. **Pause** stops collection; **Clear history** requires confirmation.
 For a transparent summary with today's top four apps, choose **Settings → Desktop
@@ -876,7 +881,7 @@ outputs. No additional daemon is needed. It saves local date, hour, app class
 and duration only, in `$XDG_STATE_HOME/homelet/activity.sqlite3` (default
 `~/.local/state/homelet`), in batches of about 15 seconds. The oldest buckets
 are pruned on recording after 365 days. No window titles, URLs or keystrokes
-are recorded. Stopping the helper can lose the current unflushed batch.
+are recorded. A normal session reload flushes the current batch before the helper exits.
 
 **GitHub** uses the username in Settings. The dashboard shows contribution
 levels, current and best streaks and active days in the last month. Commits,

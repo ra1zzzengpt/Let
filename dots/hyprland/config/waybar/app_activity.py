@@ -29,26 +29,40 @@ def bounds(day, period):
 
 
 @contextmanager
-def connect():
+def connect(initialize=False):
+    if initialize:
+        DB.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        if not DB.exists():
+            DB.touch(mode=0o600, exist_ok=True)
     with closing(sqlite3.connect(DB, timeout=.2)) as db, db:
+        if initialize:
+            # Bootstrap once, never reactivate a user who switched tracking off.
+            db.execute('BEGIN IMMEDIATE')
+            db.execute('CREATE TABLE IF NOT EXISTS control (enabled INTEGER, generation INTEGER)')
+            db.execute('''CREATE TABLE IF NOT EXISTS usage (day TEXT, hour INTEGER, app TEXT,
+                          seconds REAL NOT NULL, PRIMARY KEY(day,hour,app)) WITHOUT ROWID''')
+            db.execute('INSERT INTO control SELECT 1,0 WHERE NOT EXISTS (SELECT 1 FROM control)')
         yield db
+
+
+def enabled():
+    """Read the same preference as the publisher, without querying app history."""
+    if not DB.is_file():
+        return True
+    with connect() as db:
+        return bool(db.execute('SELECT enabled FROM control').fetchone()[0])
 
 
 def configure(action):
     if action not in ('start', 'pause', 'clear'):
         raise ValueError('Unknown activity action')
-    DB.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-    DB.touch(mode=0o600, exist_ok=True)
-    with connect() as db:
-        db.execute('CREATE TABLE IF NOT EXISTS control (enabled INTEGER, generation INTEGER)')
-        db.execute('''CREATE TABLE IF NOT EXISTS usage (day TEXT, hour INTEGER, app TEXT,
-                      seconds REAL NOT NULL, PRIMARY KEY(day,hour,app)) WITHOUT ROWID''')
-        db.execute('INSERT INTO control SELECT 0,0 WHERE NOT EXISTS (SELECT 1 FROM control)')
+    with connect(initialize=True) as db:
         if action == 'clear':
             db.execute('UPDATE control SET generation=generation+1')
             db.execute('DELETE FROM usage')
         else:
-            db.execute('UPDATE control SET enabled=?, generation=generation+1', (action == 'start',))
+            db.execute('UPDATE control SET enabled=?, generation=generation+1 WHERE enabled<>?',
+                       (action == 'start', action == 'start'))
 
 
 def focused(workspace, windows):
@@ -72,15 +86,15 @@ class Tracker:
         self.pending = defaultdict(float)
         self.last_flush = 0
         self.pruned = None
+        self.initialized = False
 
     def sample(self, workspace, windows, locked, resync):
         try:
             if resync:
-                generation = None
-                if DB.is_file():
-                    with connect() as db:
-                        row = db.execute('SELECT generation FROM control WHERE enabled=1').fetchone()
-                        generation = row[0] if row else None
+                with connect(initialize=not self.initialized or not DB.is_file()) as db:
+                    row = db.execute('SELECT generation FROM control WHERE enabled=1').fetchone()
+                self.initialized = True
+                generation = row[0] if row else None
                 if generation != self.generation:
                     self.generation = generation
                     self.previous = None
@@ -93,6 +107,16 @@ class Tracker:
             self.previous = None
             self.pending.clear()
             self.generation = None
+            self.initialized = False
+
+    def close(self):
+        """Keep the last partial batch across a socket disconnect or session reload."""
+        try:
+            self.flush(dt.date.today())
+        except (OSError, sqlite3.Error):
+            pass
+        self.previous = None
+        self.pending.clear()
 
     def record(self, app, wall, mono):
         previous, self.previous = self.previous, (app, wall, mono)
@@ -130,7 +154,7 @@ def summary(day, period='day'):
     start, end = bounds(day, period)
     bars = [0.] * (24 if period == 'day' else (end-start).days)
     apps = defaultdict(float)
-    enabled = False
+    enabled = True
     if DB.is_file():
         with connect() as db:
             enabled = bool(db.execute('SELECT enabled FROM control').fetchone()[0])

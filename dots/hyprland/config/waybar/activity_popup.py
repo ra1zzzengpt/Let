@@ -44,7 +44,7 @@ class ActivityPanel:
         self.rows = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=5)
         scroll.add(self.rows)
         self.controls = pack(box, Gtk.Box(spacing=6))
-        self.switch = button(self.controls, 'Start tracking', self.toggle)
+        self.switch = button(self.controls, 'Pause', self.toggle)
         self.clear = button(self.controls, 'Clear history', self.erase)
         self.cancel = button(self.controls, 'Cancel', self.cancel_erase)
         self.cancel.set_no_show_all(True)
@@ -145,10 +145,10 @@ class ActivityPanel:
             label(row, activity.duration(seconds), 'dash-sub')
         if not total:
             label(self.rows, 'No focus time recorded for this period.' if data['enabled'] else
-                  'Start tracking to see your most used apps here.', align=.5)
+                  'Resume tracking to see your most used apps here.', align=.5)
         self.stats.show_all()
         self.rows.show_all()
-        self.switch.set_label('Pause' if data['enabled'] else 'Start tracking')
+        self.switch.set_label('Pause' if data['enabled'] else 'Resume')
         self.status.set_text(('Recording locally · updates every 15 seconds' if data['enabled'] else 'Tracking paused') +
                              '\nApp names and focus time only · no titles or keystrokes')
         if data['enabled'] and end > dt.date.today():

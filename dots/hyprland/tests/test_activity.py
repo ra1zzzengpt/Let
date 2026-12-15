@@ -30,10 +30,47 @@ class ActivityTests(unittest.TestCase):
              patch.object(a.time,'monotonic',return_value=100+offset):
             self.tracker.sample(self.workspace,self.clients if clients is None else clients,locked,True)
 
-    def test_disabled_has_no_file_or_data(self):
+    def test_publisher_starts_by_default_without_opening_a_panel(self):
+        self.assertTrue(a.enabled())
+        self.assertTrue(a.summary(self.day)['enabled'])
+        self.assertFalse(a.DB.exists())  # Read-only previews do not start a publisher.
         self.sample(0)
-        self.assertFalse(a.summary(self.day)['enabled'])
-        self.assertFalse(a.DB.exists())
+        self.sample(3)
+        self.assertTrue(a.enabled())
+        self.assertEqual(a.summary(self.day, 'week')['total'], 3)
+
+    def test_pause_survives_restart_and_resume_keeps_existing_history(self):
+        self.sample(0)
+        self.sample(3)
+        a.configure('pause')
+        self.tracker = a.Tracker()
+        self.sample(6)
+        self.sample(9)
+        self.assertFalse(a.enabled())
+        self.assertEqual(a.summary(self.day, 'week')['total'], 3)
+        a.configure('start')
+        self.sample(12)
+        self.sample(15)
+        self.assertEqual(a.summary(self.day, 'week')['total'], 6)
+
+    def test_pause_before_first_login_and_clear_do_not_enable_tracking(self):
+        a.configure('pause')
+        a.configure('clear')
+        self.sample(0)
+        self.sample(3)
+        self.assertFalse(a.enabled())
+        self.assertEqual(a.summary(self.day, 'week')['total'], 0)
+
+    def test_disconnect_saves_only_valid_pending_time(self):
+        for t in (0,3,6):self.sample(t)
+        self.assertEqual(a.summary(self.day, 'week')['total'],3)
+        self.tracker.close()
+        self.assertEqual(a.summary(self.day, 'week')['total'],6)
+        self.tracker = a.Tracker()
+        for t in (9,12,15):self.sample(t)
+        a.configure('pause')
+        self.tracker.close()
+        self.assertEqual(a.summary(self.day, 'week')['total'],9)
 
     def test_focus_midnight_and_privacy(self):
         a.configure('start')

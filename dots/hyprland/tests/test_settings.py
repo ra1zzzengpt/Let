@@ -333,6 +333,51 @@ class SettingsTest(unittest.TestCase):
             self.assertEqual(app.panel_section, 'group/date-weather')
             self.assertEqual(b.read_bar(), self.data)
 
+    def test_app_activity_toggle_and_path_use_the_publishers_database(self):
+        import settings
+        from gi.repository import Gtk
+        if not Gtk.init_check()[0]:
+            self.skipTest('No GTK display')
+        app = settings.Settings()
+        app.colors = settings.palettes.PALETTES['mono']
+        app.content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        app.status = Gtk.Label()
+        window = Gtk.OffscreenWindow()
+        self.addCleanup(window.destroy)
+        window.add(app.content)
+        path = self.root / 'local state' / 'activity.sqlite3'
+
+        def controls(widget):
+            yield widget
+            if isinstance(widget, Gtk.Container):
+                for child in widget.get_children():
+                    yield from controls(child)
+
+        with patch.object(settings.app_activity, 'DB', path), \
+             patch.object(settings.threading, 'Thread', side_effect=lambda target, **kw: Mock(start=target)), \
+             patch.object(settings.GLib, 'idle_add', side_effect=lambda cb,*args: cb(*args)), \
+             patch.object(settings.typing_sound, 'play'), \
+             patch.object(app, 'work', side_effect=lambda task, msg: task()), \
+             patch.object(settings.Gtk, 'Clipboard') as clipboard, \
+             patch.object(settings.subprocess, 'Popen') as launch:
+            app.page_activity()
+            window.show_all()
+            children = list(controls(app.content))
+            switch = next(c for c in children if isinstance(c, Gtk.Switch))
+            self.assertTrue(switch.get_active())
+            self.assertFalse(path.exists())
+            switch.set_active(False)
+            self.assertFalse(settings.app_activity.enabled())
+            switch.set_active(True)
+            self.assertTrue(settings.app_activity.enabled())
+            self.assertTrue(any(c.get_text()==str(path) and c.get_selectable()
+                                for c in children if isinstance(c,Gtk.Label)))
+            buttons = {c.get_label():c for c in children if isinstance(c,Gtk.Button)}
+            buttons['Copy path'].clicked()
+            clipboard.get.return_value.set_text.assert_called_once_with(str(path), -1)
+            buttons['Open folder'].clicked()
+            launch.assert_called_once_with(['xdg-open', str(path.parent)], start_new_session=True)
+
     def test_system_sound_controls_start_silently_and_edit_independently(self):
         import settings
         from gi.repository import Gtk

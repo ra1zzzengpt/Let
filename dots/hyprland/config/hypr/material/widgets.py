@@ -456,7 +456,7 @@ class Surface:
             for i in (0,6,12,18):
                 text(cr, f'{i:02}:00', 14+i*13, 141, 10, muted)
             if not data['apps']:
-                fitted_text(cr, 'No focus time yet' if data['enabled'] else 'Start tracking in Waybar → App activity', 14, 185, 13, fg, w-28)
+                fitted_text(cr, 'No focus time yet' if data['enabled'] else 'Resume in Settings → App activity', 14, 185, 13, fg, w-28)
             for i, (name, amount) in enumerate(data['apps'][:4]):
                 y = 172 + i*26
                 fitted_text(cr, name, 14, y, 13, fg, 142)

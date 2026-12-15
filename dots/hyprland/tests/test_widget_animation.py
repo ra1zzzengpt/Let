@@ -24,6 +24,23 @@ class AnimationTest(unittest.TestCase):
         items.clear();app.ensure_animation()
         self.assertIsNone(app.animation_timer)
 
+    def test_activity_widget_uses_shared_data_and_preserves_transparency(self):
+        data = {'enabled': True, 'bars': [0]*23+[3600], 'total': 3600,
+                'apps': [('Example App',2400), ('Browser',1200)]}
+        view = object.__new__(w.Surface)
+        view.app = types.SimpleNamespace(colors=w.palettes.PALETTES['burgundy'],
+                                         feeds=types.SimpleNamespace(data={'apps':data}))
+        _, width, height = w.layouts.SPECS['app_activity']
+        for scale in (.7, 1, 2):
+            image = w.cairo.ImageSurface(w.cairo.FORMAT_ARGB32, int(width*scale), int(height*scale))
+            cr = w.cairo.Context(image)
+            cr.scale(scale, scale)
+            view.draw_information(cr,width,height,'app_activity')
+            image.flush()
+            pixels = bytes(image.get_data())
+            self.assertEqual(pixels[:4],bytes(4))
+            self.assertTrue(any(pixels[len(pixels)//2:]))
+
     def test_metric_interpolation_and_unknown_reading(self):
         app=self.app();app.metric_data={'cpu':{'fraction':.8}}
         app.metric_previous={'cpu':.2};app.metric_transition=100

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Publish workspace state to Waybar on Hyprland socket events."""
+import app_activity
 import fcntl
 import html
 import json
@@ -83,14 +84,20 @@ class Waybar:
     def __init__(self, directory):
         self.directory = directory
         self.handles = []
+        self.locked = False
 
     def resync(self):
         for handle in self.handles:
             os.close(handle)
         self.handles.clear()
-        result = subprocess.run(['pgrep', '-u', str(os.getuid()), '-x', 'waybar'],
+        result = subprocess.run(['pgrep', '-u', str(os.getuid()), '-l', '-x', 'waybar|hyprlock'],
                                 capture_output=True, text=True, timeout=2)
-        for pid in result.stdout.split():
+        self.locked = False
+        for line in result.stdout.splitlines():
+            pid, name = line.split(maxsplit=1)
+            if name == "hyprlock":
+                self.locked = True
+                continue
             try:
                 self.handles.append(os.pidfd_open(int(pid)))
             except ProcessLookupError:
@@ -150,6 +157,7 @@ EVENTS = {b'workspace', b'workspacev2', b'focusedmon', b'focusedmonv2', b'active
 def watch(sock, bar):
     pending = b''
     turn = IconTurn()
+    tracker = app_activity.Tracker()
     deadline = wake = 0
     while True:
         changed = False
@@ -170,6 +178,7 @@ def watch(sock, bar):
             workspace = query('activeworkspace')
             active = workspace.get('id')
             windows = query('clients')
+            tracker.sample(workspace, windows, bar.locked, due)
             mode = display_mode()
             turn.update(workspace, windows, mode, time.monotonic())
         frame, tick = turn.sample(time.monotonic())

@@ -58,3 +58,26 @@ def load(username):
         if saved:
             return saved, True
         raise
+
+
+def activity(days, today=None):
+    today = today or dt.date.today()
+    clean = {}
+    for key, value in days.items():
+        try: day = dt.date.fromisoformat(key)
+        except (ValueError, TypeError): continue
+        if day <= today and isinstance(value, int) and 0 <= value <= 4:
+            clean[day.isoformat()] = value
+    # GitHub counts all contributions, not just commits; levels are not counts.
+    cursor = today if clean.get(today.isoformat(), 0) else today-dt.timedelta(days=1)
+    streak = 0
+    while clean.get(cursor.isoformat(), 0):
+        streak += 1
+        cursor -= dt.timedelta(days=1)
+    recent = [clean.get((today-dt.timedelta(days=i)).isoformat()) for i in range(30)]
+    best = run = 0
+    for i in reversed(range(365)):
+        run = run+1 if clean.get((today-dt.timedelta(days=i)).isoformat()) else 0
+        best = max(best, run)
+    return {'best':best, 'days':clean, 'streak':streak, 'active_days':sum(bool(v) for v in recent),
+            'observed_days':sum(v is not None for v in recent)}

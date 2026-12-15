@@ -33,11 +33,13 @@ def normalize(data):
     return rows
 
 
-def load(username):
+def load(username, section='commits'):
     """Share a ten-minute cache between desktop, lock widgets and the popup."""
     if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9-]{0,38}', username):
         raise ValueError('Invalid GitHub username')
-    root = Path(os.getenv('XDG_CACHE_HOME', Path.home() / '.cache')) / 'homelet/github-commits'
+    if section not in ('commits', 'repositories', 'pulls', 'issues'):
+        raise ValueError('Unknown GitHub section')
+    root = Path(os.getenv('XDG_CACHE_HOME', Path.home() / '.cache')) / 'homelet' / ('github-' + section)
     path = root / (username.lower() + '.json')
     saved = None
     try:
@@ -49,7 +51,7 @@ def load(username):
     except (OSError, ValueError, TypeError, KeyError):
         pass
     try:
-        rows = fetch(username)
+        rows = fetch(username) if section == 'commits' else public_rows(username, section)
     except (OSError, ValueError, TypeError, KeyError):
         if saved is not None:
             return saved['rows'], True
@@ -69,44 +71,30 @@ def load(username):
     return rows, False
 
 
-def add_commits(box, username):
-    import threading
-    from gi.repository import Gtk, GLib
-    alive = [True]
-    box.connect('destroy', lambda *_: alive.__setitem__(0, False))
-    heading = Gtk.Label(label='Recent public commits', xalign=0)
-    heading.get_style_context().add_class('section')
-    box.pack_start(heading, False, False, 8)
-    content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-    status = Gtk.Label(label='Loading commits…', xalign=0, wrap=True)
-    status.get_style_context().add_class('muted')
-    box.pack_start(content, False, False, 0)
-    box.pack_start(status, False, False, 0)
-
-    def render(rows, error):
-        if not alive[0]:
-            return False
-        status.set_text(error or ('No public commits found' if not rows else 'Public commits indexed by GitHub'))
-        for row in rows:
-            link = Gtk.LinkButton(uri=row['url'])
-            labels = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-            title = Gtk.Label(label=row['title'], xalign=0, wrap=True)
-            title.set_max_width_chars(55)
-            detail = Gtk.Label(label=f"{row['repo']} · {row['sha']} · {row['date']}", xalign=0)
-            detail.get_style_context().add_class('muted')
-            labels.pack_start(title, False, False, 0)
-            labels.pack_start(detail, False, False, 0)
-            if link.get_child():
-                link.remove(link.get_child())
-            link.add(labels)
-            content.pack_start(link, False, False, 0)
-        content.show_all()
-        return False
-
-    def worker():
-        try:
-            rows, stale = load(username)
-            GLib.idle_add(render, rows, 'Cached public commits · offline' if stale else None)
-        except (OSError, ValueError, TypeError, KeyError):
-            GLib.idle_add(render, [], 'Commits unavailable · check connection or GitHub rate limit')
-    threading.Thread(target=worker, daemon=True).start()
+def public_rows(username, section):
+    if section == 'repositories':
+        path = f'users/{username}/repos?sort=pushed&per_page=15'
+    else:
+        kind = 'pr' if section == 'pulls' else 'issue'
+        path = 'search/issues?' + urlencode({'q': f'author:{username} is:{kind} is:open',
+                                              'sort':'updated', 'per_page':15})
+    request = Request('https://api.github.com/' + path, headers={
+        'Accept':'application/vnd.github+json', 'User-Agent':'Let-desktop'})
+    with urlopen(request, timeout=8) as response:
+        data = json.load(response)
+    results = data if section == 'repositories' else data['items']
+    rows = []
+    for result in results:
+        url = result['html_url']
+        if not re.fullmatch(r'https://github\.com/[\w.-]+/[\w.-]+(?:/(?:pull|issues)/\d+)?', url):
+            continue
+        if section == 'repositories':
+            title = result['full_name']
+            repo = result.get('language') or 'Repository'
+            badge = f"★ {result['stargazers_count']}"
+        else:
+            title = result['title']
+            repo = '/'.join(url.split('/')[3:5])
+            badge = '#' + str(result['number'])
+        rows.append(dict(title=title, repo=repo, sha=badge, url=url, date=result['updated_at'][:10]))
+    return rows

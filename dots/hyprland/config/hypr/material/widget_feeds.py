@@ -12,8 +12,8 @@ import server_status
 
 FAMILIES = {'github_activity':'github', 'github_streak':'github',
             'server':'server', 'server_network':'server', 'server_containers':'server',
-            'network':'network', 'uptime':'uptime'}
-INTERVALS = {'github':600, 'commits':600, 'server':10, 'network':5, 'uptime':30}
+            'network':'network', 'uptime':'uptime', 'app_activity':'apps'}
+INTERVALS = {'github':600, 'commits':600, 'server':10, 'network':5, 'uptime':30, 'apps':15}
 CONFIG = Path(__file__).resolve().parents[2]/'waybar'
 
 
@@ -24,23 +24,7 @@ def number(value):
     return value if math.isfinite(value) and value >= 0 else None
 
 
-def activity(days, today=None):
-    today = today or dt.date.today()
-    clean = {}
-    for key, value in days.items():
-        try: day = dt.date.fromisoformat(key)
-        except (ValueError, TypeError): continue
-        if day <= today and isinstance(value, int) and 0 <= value <= 4:
-            clean[day.isoformat()] = value
-    # GitHub counts all contributions, not just commits; levels are not counts.
-    cursor = today if clean.get(today.isoformat(), 0) else today-dt.timedelta(days=1)
-    streak = 0
-    while clean.get(cursor.isoformat(), 0):
-        streak += 1
-        cursor -= dt.timedelta(days=1)
-    recent = [clean.get((today-dt.timedelta(days=i)).isoformat()) for i in range(30)]
-    return {'days':clean, 'streak':streak, 'active_days':sum(bool(v) for v in recent),
-            'observed_days':sum(v is not None for v in recent)}
+activity = github_activity.activity
 
 
 def counters():
@@ -104,6 +88,12 @@ class Feeds:
         return False
 
     def collect(self, family):
+        if family == 'apps':
+            import app_activity, sqlite3
+            try:
+                return app_activity.summary(dt.date.today())
+            except sqlite3.Error:
+                return {'error':'Local history unavailable'}
         if family == 'github':
             username = json.loads((CONFIG/'github.json').read_text())['username']
             saved, stale = github_activity.load(username)

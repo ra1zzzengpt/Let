@@ -135,3 +135,20 @@ progressbar.corebar { min-width: 0; }
 .quick-scale { padding: 6px 0; }
 .quick-scale trough, .quick-scale highlight { min-height: 16px; border-radius: 10px; }
 .quick-scale slider { min-height: 20px; min-width: 5px; border-width: 2px; }
+
+/* Shared dashboard typography and palette-aware surfaces. */
+.dashboard .clock-tabs button.selected { background: @primary; }
+.dashboard .clock-tabs button.selected label { color: @on_primary; font-weight: bold; }
+.dash-stat { background: @raised; border-radius: 20px; padding: 11px 6px; }
+.dash-value { font-size: 23px; font-weight: bold; color: @primary; }
+.dash-sub { color: @muted; font-size: 11px; }
+.dash-heading { font-size: 15px; font-weight: bold; }
+.dash-name { font-size: 13px; font-weight: 600; }
+.dash-row, .dashboard button.dash-row { padding: 9px 13px; border-radius: 15px; background: @raised; }
+.dashboard button.dash-row:hover { background: alpha(@primary, 0.19); }
+.dashboard button.dash-row label { text-decoration: none; }
+.dash-row progressbar trough { background: @surface; min-width: 90px; min-height: 8px; border-radius: 6px; }
+.dash-row progressbar progress { background: @primary; min-height: 8px; border-radius: 6px; }
+.dash-badge { color: @primary; font-size: 12px; font-weight: bold; }
+.dashboard button { padding: 6px 12px; }
+.dashboard .clock-tabs button { padding: 7px 8px; }

@@ -10,6 +10,7 @@ import math
 import os
 from pathlib import Path
 import re
+import runpy
 import shlex
 import shutil
 import subprocess
@@ -19,7 +20,7 @@ from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[2]
 COMPONENTS = ('dots', 'zen', 'firefox', 'clion', 'rustrover', 'telegram', 'android', 'sddm')
-DOT_PACKAGES = '''fastfetch hyprland waybar fuzzel kitty mako hyprlock hypridle grim slurp satty wl-clipboard cliphist brightnessctl wireplumber pipewire pipewire-pulse libpulse xdg-desktop-portal xdg-desktop-portal-hyprland hyprpolkitagent ttf-jetbrains-mono ttf-nerd-fonts-symbols-mono noto-fonts playerctl cava libnotify networkmanager iproute2 bluez bluez-utils upower power-profiles-daemon python python-gobject python-cairo gtk3 gtk-layer-shell'''.split()
+DOT_PACKAGES = '''fastfetch hyprland waybar fuzzel kitty mako hyprlock hypridle grim slurp satty wl-clipboard cliphist brightnessctl wireplumber pipewire pipewire-pulse libpulse xdg-desktop-portal xdg-desktop-portal-hyprland hyprpolkitagent ttf-jetbrains-mono ttf-nerd-fonts-symbols-mono noto-fonts playerctl cava libnotify networkmanager iproute2 bluez bluez-utils upower power-profiles-daemon python python-gobject python-cairo gtk3 gtk-layer-shell gcc pkgconf json-glib'''.split()
 
 
 def run(argv, **kw):
@@ -247,6 +248,9 @@ def prepare_dots(plan, destination):
     rows=plan.get('session',default_session(plan.get('browser','zen')))
     (bar/'session.json').write_text(json.dumps({'apps':rows},indent=2)+'\n')
     cfg=json.loads((bar/'config.jsonc').read_text())
+    motion=runpy.run_path(str(ROOT/'dots/hyprland/tools/waybar_motion.py'))
+    built=motion['build'](bar,cfg)
+    if built: built[0].write_bytes(built[1])
     if not user['github']: cfg['modules-right']=[x for x in cfg['modules-right'] if x!='custom/github']
     if not (user['host'] or user.get('agent_url')): cfg['modules-right']=[x for x in cfg['modules-right'] if x!='custom/ssh']
     if not plan.get('weather'): cfg['group/date-weather']['modules'].remove('custom/weather')

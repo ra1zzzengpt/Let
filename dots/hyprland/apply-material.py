@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import re
 import signal
+import runpy
 import subprocess
 import tempfile
 import time
@@ -15,6 +16,11 @@ import time
 ROOT = Path(__file__).resolve().parent
 # Exact shipped revisions accepted without overwriting personal edits.
 LEGACY = {
+    'hypr/material/settings_backend.py': {'dfa70d656423ab21ec48e8e6d5eaff079522fe3e224db109fdf05e226f34737e'},
+    'hypr/material/widget_feeds.py': {'076eb50244a8a738c21c692fdf706db96743f6d62a4eed23d9411ffc49ae620a'},
+    'hypr/material/widget_layout.py': {'2052221b40348f8f62d62f851a045b626952b400742fc9c2bbc40bf846f9f240'},
+    'waybar/github_commits.py': {'2a792ae7decf222530fd90a5a3f532f8f578ffcc337d4fa760548fbd99a32a78'},
+    'waybar/github_activity.py': {'cab17fc60711b97139a042364b4aef7bb258daa48771dac3f111623d7e040db3'},
     'waybar/system_panel.py': {'92d76ff2fd2cbd8923eb42b199782e3e2c0a984e6207db2063006bf7338ad766'},
     'waybar/palettes.py': {'a0d8bd4714c4e526230157a060b7be465280f67ead02255c6157896eb8ccaa1c'},
     'waybar/wifi_status.py': {'4b04324abfa7249dced9adba6b9aa12f5c6d4190d64ddd6fe4dff539ae612e33'},
@@ -25,17 +31,20 @@ LEGACY = {
         'ca743c1a0634a875d6171bc2796aaafc7ec85ccd2703f5ba7587de2879c9bf9a',
     },
     'waybar/popups.css': {
+        'cace51ae34985e5f84e89da99ea960c4cd94eb30450c2356f73cecaa3011b3ea',
         'a9c81024ee5041b87f8015eaefb9cbab0e775ff6cc6737f43c368f0e409a5fd2',
         '0371bc2231e68bdedec7e854b407b105a74edba3b14936ceecec2aee715796d9',
         '248699245bb5e2270f53fa2496abdbf8cea956cfb015da7781930d093611f55d',
     },
     'waybar/WORKSPACE-TURN-LICENSE.txt': {'1f6ad4edae6479aaace3112ede5279a23284ae54b2a34db66357aef5f64df160'},
     'waybar/style.css': {
+        '086bb23cff0046e77200cc0ca93f5f6a857dee2a219a43da5c80757cfc1f025d',
         '3b3ea5950f58bc72eaf1ab57db431d452842aaec72c45e45c0c98d875a3f2d5a',
         '55807c290b83b34651644c9ee87323b0347787a90dcee4c40b8b95beaaf657e0',
         '01ac853d4a61280ed8004df2f2f80956886ccaca4436a64d8490c7dc304aec0b',
     },
     'waybar/workspaces.py': {
+        '524ad0476c1b3404c27ce7e1abbb46931f1f7088676251cef9c876e6bd2dc677',
         '117befa6e661230c179ed28aacee5d6e2ad0031dfed390243f91ec3aa6ce2cc5',
         'f957ba5c46cb27c8e31793dad7d43fac7a4ad7c2a833179b2734854f3eaf20d8',
         '99f256d5858970a6a973bc96037ac6ae1c6a0323384fd3992d9b075a05fe6d80',
@@ -50,6 +59,8 @@ LEGACY = {
     },
     'waybar/server_status.py': {'1acb1ff1653e189e70abb9649b81817a2cbd6fe9765c9a86b1da294001b1ffba'},
     'waybar/popups.py': {
+        'bd6e7c543b43b3bb3a882e047efcc4f002b0be83fc7309a7b0cfb7177992d877',
+        '7213d788871f14f729e9089972016174cf88cc7706528b12b0b475fbf36fa8e6',
         '7a728a36652956568eac5ff69372261dd0ab288368a095f016cd874a2293c4d9',
         '76b354d015b6bfe324f0779c1f060630efc719516b5b2d5b3e041f23011710b2',
         '47f28bfc3691a4c3b7064107993b65c6c822cce74d1720c26474a861ec990e00',
@@ -69,6 +80,8 @@ LEGACY = {
         '35282cc8820f86a37862892c2b09bb516b33c5a7bb631399de0d15f5704710bc',
     },
     'hypr/material/widgets.py': {
+        '262a64a838432273eff982e4141c828a5a19f2c8b3b1ab2fd007e16bcf4576b5',
+        '36b157cf56aaec5876f49db8b68c729e90fbf6ea27103594f3d0a17c6fc08d7d',
         '4cd41be97ffe44b0ff8db304868d3a394d5dc43ea53581980988a3818cfeb1e3',
         '20d5e327215af998bea61ac99df64d60012f7d3df91c7902c7ce25a4e2e710a1',
     },
@@ -178,8 +191,8 @@ def changes(config, state):
         old = target.read_bytes() if target.exists() else None
         new = source.read_bytes()
         if relative == 'waybar/config.jsonc':
-            # Change geometry and date separators only. Keep every module,
-            # handler, personalized tooltip and disabled module in place.
+            # Add new stock modules once. Keep existing handlers, personalized
+            # tooltips, module order and disabled modules in place.
             if old is None:
                 raise RuntimeError(f'Missing {target}; install the dots with Let first.')
             current = json.loads(old)
@@ -203,6 +216,16 @@ def changes(config, state):
                 left = current.get('modules-left')
                 if isinstance(left,list) and 'custom/settings' not in left:
                     left.insert(left.index('custom/power')+1 if 'custom/power' in left else 0,'custom/settings')
+            if 'custom/activity' not in current:
+                current['custom/activity'] = theme['custom/activity']
+                right = current.setdefault('modules-right', [])
+                if 'custom/activity' not in right:
+                    right.insert(right.index('custom/github')+1 if 'custom/github' in right else 0, 'custom/activity')
+            motion = runpy.run_path(str(ROOT/'tools/waybar_motion.py'))
+            built = motion['build'](config/'waybar', current)
+            if built:
+                library, binary = built
+                result.append(('waybar/'+library.name, library, None, binary))
             if 'custom/vpn' not in current:
                 current['custom/vpn'] = theme['custom/vpn']
                 right = current.get('modules-right')

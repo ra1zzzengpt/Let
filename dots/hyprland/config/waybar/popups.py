@@ -26,7 +26,6 @@ gi.require_version("PangoCairo", "1.0")
 gi.require_foreign("cairo")
 gi.require_version("GtkLayerShell", "0.1")
 from gi.repository import Gdk, Gio, GLib, Gtk, GtkLayerShell as Layer, Pango, PangoCairo
-from github_activity import load
 import server_status
 import mullvad_status
 from material_surface import draw_surface, flower
@@ -361,7 +360,7 @@ class Popup(Gtk.Application):
         return self.open_popup(invocation.get_arguments()[-1])
 
     def open_popup(self, mode):
-        if mode not in ("volume", "brightness", "power", "calendar", "github", "clock", "ssh", "cpu", "memory", "themes", "vpn", "weather", "media", "clipboard", "wifi", "bluetooth", "battery"):
+        if mode not in ("volume", "brightness", "power", "calendar", "activity", "github", "clock", "ssh", "cpu", "memory", "themes", "vpn", "weather", "media", "clipboard", "wifi", "bluetooth", "battery"):
             return 2
         origin = popup_position.capture()
         monitor = popup_position.resolve_monitor(origin)
@@ -400,7 +399,7 @@ class Popup(Gtk.Application):
         box.set_border_width(16 if mode == 'power' else 20)
         win.add(box)
         header = Gtk.Box(spacing=12)
-        title = {"volume": "Volume", "brightness": "Brightness", "power": "System", "calendar": "Calendar", "github": "GitHub", "clock": "Clock", "ssh": "Server", "cpu": "Processor", "memory": "Memory", "themes": "Colors", "vpn": "Mullvad VPN", "weather": "Weather", "media": "Now playing", "clipboard": "Clipboard", "wifi": "Network", "bluetooth": "Bluetooth", "battery": "Battery"}[mode]
+        title = {"volume": "Volume", "brightness": "Brightness", "power": "System", "calendar": "Calendar", "activity": "App activity", "github": "GitHub", "clock": "Clock", "ssh": "Server", "cpu": "Processor", "memory": "Memory", "themes": "Colors", "vpn": "Mullvad VPN", "weather": "Weather", "media": "Now playing", "clipboard": "Clipboard", "wifi": "Network", "bluetooth": "Bluetooth", "battery": "Battery"}[mode]
         emblem = Gtk.Label(label="✦")
         emblem.get_style_context().add_class("popup-emblem")
         header.pack_start(emblem, False, False, 0)
@@ -910,59 +909,20 @@ class Popup(Gtk.Application):
         from media_popup import add_media
         add_media(box)
 
+    def activity(self, box):
+        from activity_popup import ActivityPanel
+        ActivityPanel(box, self.status)
+
     def github(self, box):
-        settings = Path(__file__).with_name("github.json")
-        username = json.loads(settings.read_text())["username"]
-        heading = Gtk.Label(label=username + " · loading…", xalign=0)
-        box.pack_start(heading, False, False, 0)
-        grid = Gtk.Grid(column_spacing=2, row_spacing=2)
-        box.pack_start(grid, False, False, 0)
-        from github_commits import add_commits
-        add_commits(box, username)
-        win = self.window
-
-        def render(data, stale, error):
-            if self.window != win:
-                return False
-            if error:
-                heading.set_text(username + " · data unavailable")
-                self.status.set_text(error)
-                return False
-            days = data["days"]
-            end = dt.date.fromisoformat(max(days))
-            start = end - dt.timedelta(days=364)
-            start -= dt.timedelta(days=(start.weekday() + 1) % 7)
-            for date, level in sorted(days.items()):
-                day = dt.date.fromisoformat(date)
-                if day < start or day > end:
-                    continue
-                offset = (day - start).days
-                square = Gtk.DrawingArea()
-                square.set_size_request(9, 9)
-                square.set_tooltip_text(f"{date}: activity level {level}/4")
-                square.connect("draw", self.draw_square, level)
-                grid.attach(square, offset // 7, offset % 7, 1, 1)
-            stamp = dt.datetime.fromtimestamp(data['fetched']).strftime('%d %b %H:%M')
-            heading.set_text(username + " · contributions over the past year")
-            self.status.set_text(("Cached · offline · " if stale else "Updated ") + stamp + "\nGitHub · brightness = activity level")
-            grid.show_all()
-            return False
-
-        def fetch():
-            try:
-                data, stale = load(username)
-                GLib.idle_add(render, data, stale, None)
-            except (OSError, ValueError, KeyError, TypeError) as error:
-                GLib.idle_add(render, None, False, str(error))
-        threading.Thread(target=fetch, daemon=True).start()
-
-    @staticmethod
-    def draw_square(widget, cr, level):
-        color = ["2d2d2d", "474747", "6a6a6a", "959595", "c5c5c5"][int(level)]
-        cr.set_source_rgb(*(int(color[i:i+2], 16) / 255 for i in (0, 2, 4)))
-        cr.rectangle(1, 1, widget.get_allocated_width()-2, widget.get_allocated_height()-2)
-        cr.fill()
-        return False
+        from github_dashboard import Dashboard
+        try:
+            username = json.loads(Path(__file__).with_name('github.json').read_text()).get('username')
+        except (OSError, ValueError, AttributeError):
+            username = None
+        if not username:
+            self.status.set_text('Set your username in Settings → GitHub.')
+            return
+        Dashboard(box, self.status, username)
 
 
 if __name__ == "__main__":

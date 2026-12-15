@@ -18,6 +18,7 @@
   "modules-right": [
     "custom/ssh",
     "custom/github",
+    "custom/activity",
     "tray",
     "hyprland/language",
     "custom/vpn",
@@ -123,6 +124,11 @@
     "tooltip": true,
     "on-click": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/popups.py\" power",
     "tooltip-format": "System panel · recent notifications and power"
+  },
+  "custom/activity": {
+    "format": "",
+    "tooltip-format": "App activity · focus time",
+    "on-click": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/popups.py\" activity"
   },
   "custom/github": {
     "format": "",

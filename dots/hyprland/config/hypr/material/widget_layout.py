@@ -8,6 +8,7 @@ import uuid
 
 STATE = Path(os.getenv('XDG_STATE_HOME', Path.home()/'.local/state'))/'homelet/widgets.json'
 SPECS = {
+    'app_activity': ('App activity',340,265),
     'github_activity': ('GitHub activity & commits',560,460), 'github_streak': ('GitHub streak',280,200),
     'server': ('Server overview',320,225), 'server_network': ('Server traffic',300,170),
     'server_containers': ('Containers',340,225), 'calendar': ('Calendar',285,280),

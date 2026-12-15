@@ -365,7 +365,9 @@ class Surface:
     def draw_github_activity(self, cr, w, h, activity, commits):
         accent, fg, muted = self.app.colors[3:6]
         username = activity.get('username') or commits.get('username')
-        fitted_text(cr, '@' + username if username else 'GitHub', 14, 50, 20, fg, w-28)
+        fitted_text(cr, '@' + username if username else 'GitHub', 14, 50, 20, fg, w-260)
+        if activity.get('days'):
+            text(cr, f"{activity['streak']}d streak   ·   {activity['best']}d best", w-205, 48, 14, accent)
         today = dt.date.today()
         start = today - dt.timedelta(days=today.weekday() + 7*52)
         step = (w-28)/53
@@ -441,6 +443,26 @@ class Surface:
         if not data or data.get('error'):
             text(cr,'—',14,h*.53,46,fg)
             fitted_text(cr,data.get('error','Waiting for data'),14,h-22,12,muted,w-28)
+            return
+        if kind == 'app_activity':
+            from app_activity import duration
+            text(cr, duration(data['total']), 14, 64, 34, accent)
+            text(cr, 'Today' if data['enabled'] else 'Paused', w-72, 60, 13, muted)
+            peak = max(data['bars']) or 1
+            for i, seconds in enumerate(data['bars']):
+                height = 5+seconds/peak*40
+                color(cr, accent, .9 if seconds else .18)
+                rounded(cr, 14+i*13, 125-height, 9, height, 4); cr.fill()
+            for i in (0,6,12,18):
+                text(cr, f'{i:02}:00', 14+i*13, 141, 10, muted)
+            if not data['apps']:
+                fitted_text(cr, 'No focus time yet' if data['enabled'] else 'Start tracking in Waybar → App activity', 14, 185, 13, fg, w-28)
+            for i, (name, amount) in enumerate(data['apps'][:4]):
+                y = 172 + i*26
+                fitted_text(cr, name, 14, y, 13, fg, 142)
+                color(cr, accent, .22); rounded(cr, 166, y-9, 87, 8, 4); cr.fill()
+                color(cr, accent); rounded(cr, 166, y-9, max(8,87*amount/data['total']), 8, 4); cr.fill()
+                text(cr, duration(amount), 266, y, 12, muted)
             return
         if kind == 'github_streak':
             fitted_text(cr,'@'+data['username'],14,49,17,fg,w-28)

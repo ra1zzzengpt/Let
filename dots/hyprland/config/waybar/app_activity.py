@@ -1,0 +1,143 @@
+"""Local foreground time. Persist only app class, local date, hour and duration."""
+from collections import defaultdict
+from contextlib import closing, contextmanager
+import datetime as dt
+import os
+from pathlib import Path
+import sqlite3
+import time
+
+DB = Path(os.getenv('XDG_STATE_HOME', Path.home()/'.local/state'))/'homelet/activity.sqlite3'
+DAY = dt.timedelta(days=1)
+
+
+def duration(seconds):
+    minutes = int(seconds // 60)
+    if minutes < 1:
+        return '<1m' if seconds else '0m'
+    return f'{minutes//60}h {minutes%60:02}m' if minutes >= 60 else f'{minutes}m'
+
+
+def bounds(day, period):
+    if period == 'week':
+        start = day - DAY*day.weekday()
+        return start, start + DAY*7
+    if period == 'month':
+        start = day.replace(day=1)
+        return start, (start + DAY*31).replace(day=1)
+    return day, day + DAY
+
+
+@contextmanager
+def connect():
+    with closing(sqlite3.connect(DB, timeout=.2)) as db, db:
+        yield db
+
+
+def configure(action):
+    if action not in ('start', 'pause', 'clear'):
+        raise ValueError('Unknown activity action')
+    DB.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    DB.touch(mode=0o600, exist_ok=True)
+    with connect() as db:
+        db.execute('CREATE TABLE IF NOT EXISTS control (enabled INTEGER, generation INTEGER)')
+        db.execute('''CREATE TABLE IF NOT EXISTS usage (day TEXT, hour INTEGER, app TEXT,
+                      seconds REAL NOT NULL, PRIMARY KEY(day,hour,app)) WITHOUT ROWID''')
+        db.execute('INSERT INTO control SELECT 0,0 WHERE NOT EXISTS (SELECT 1 FROM control)')
+        if action == 'clear':
+            db.execute('UPDATE control SET generation=generation+1')
+            db.execute('DELETE FROM usage')
+        else:
+            db.execute('UPDATE control SET enabled=?, generation=generation+1', (action == 'start',))
+
+
+def focused(workspace, windows):
+    for w in windows:
+        if w.get('focusHistoryID') != 0 or w.get('hidden') or not w.get('mapped', True):
+            continue
+        space = w.get('workspace', {}).get('id')
+        if space != workspace.get('id') and not (w.get('pinned') or (space or 0) < 0):
+            continue
+        if workspace.get('lastwindow') in ('0x0', '') and not w.get('pinned') and space == workspace.get('id'):
+            continue
+        name = w.get('initialClass') or w.get('class') or ''
+        return ' '.join(name.split())[:100] or None
+    return None
+
+
+class Tracker:
+    """Use the workspace publisher's existing 3 s resync, never the animation tick."""
+    def __init__(self):
+        self.previous = self.generation = None
+        self.pending = defaultdict(float)
+        self.last_flush = 0
+        self.pruned = None
+
+    def sample(self, workspace, windows, locked, resync):
+        try:
+            if resync:
+                generation = None
+                if DB.is_file():
+                    with connect() as db:
+                        row = db.execute('SELECT generation FROM control WHERE enabled=1').fetchone()
+                        generation = row[0] if row else None
+                if generation != self.generation:
+                    self.generation = generation
+                    self.previous = None
+                    self.pending.clear()
+            if self.generation is None:
+                return
+            self.record(None if locked else focused(workspace, windows), time.time(), time.monotonic())
+        except (OSError, sqlite3.Error):
+            # Statistics must never interrupt workspace updates or grow unbounded.
+            self.previous = None
+            self.pending.clear()
+            self.generation = None
+
+    def record(self, app, wall, mono):
+        previous, self.previous = self.previous, (app, wall, mono)
+        if previous and previous[0] and app:
+            name, start, before = previous
+            elapsed = mono - before
+            # Don't bridge suspend, session changes, clock jumps or lost events.
+            if 0 < elapsed <= 8 and abs(wall-start-elapsed) < .5:
+                local = dt.datetime.fromtimestamp(start)
+                first = min(elapsed, 3600-local.minute*60-local.second-local.microsecond/1e6)
+                self.pending[local.date().isoformat(), local.hour, name] += first
+                if elapsed > first:
+                    after = dt.datetime.fromtimestamp(start + elapsed)
+                    self.pending[after.date().isoformat(), after.hour, name] += elapsed-first
+        if self.pending and (not app or mono-self.last_flush >= 15):
+            self.flush(dt.date.fromtimestamp(wall))
+            self.last_flush = mono
+
+    def flush(self, today):
+        if not self.pending or not DB.is_file():
+            return
+        with connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            if db.execute('SELECT generation FROM control WHERE enabled=1').fetchone() == (self.generation,):
+                db.executemany('''INSERT INTO usage VALUES(?,?,?,?) ON CONFLICT(day,hour,app)
+                                  DO UPDATE SET seconds=seconds+excluded.seconds''',
+                               ((*key, amount) for key, amount in self.pending.items()))
+                if self.pruned != today:
+                    db.execute('DELETE FROM usage WHERE day < ?', ((today-365*DAY).isoformat(),))
+                    self.pruned = today
+        self.pending.clear()
+
+
+def summary(day, period='day'):
+    start, end = bounds(day, period)
+    bars = [0.] * (24 if period == 'day' else (end-start).days)
+    apps = defaultdict(float)
+    enabled = False
+    if DB.is_file():
+        with connect() as db:
+            enabled = bool(db.execute('SELECT enabled FROM control').fetchone()[0])
+            for date, hour, app, seconds in db.execute(
+                    'SELECT day,hour,app,seconds FROM usage WHERE day>=? AND day<?',
+                    (start.isoformat(), end.isoformat())):
+                apps[app] += seconds
+                bars[hour if period == 'day' else (dt.date.fromisoformat(date)-start).days] += seconds
+    return dict(enabled=enabled, total=sum(bars), bars=bars, start=start, end=end,
+                apps=sorted(apps.items(), key=lambda row: -row[1]))

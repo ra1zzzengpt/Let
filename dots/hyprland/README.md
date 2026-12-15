@@ -859,3 +859,37 @@ python3 dots/hyprland/apply-material.py
 
 Close any open menus before applying the update. Personal monitor rules in
 `~/.config/hypr/host.lua` and saved widget layouts are preserved.
+
+### App activity and GitHub dashboards
+
+Click the bar chart in Waybar → **Start tracking**. Tracking is opt-in. The
+**Day** view shows hours, **Week** starts Monday, and **Month** covers a calendar
+month. Use the arrows for history, click a day column to inspect that day, or
+select **Today**. **Pause** stops collection; **Clear history** requires confirmation.
+For a transparent summary with today's top four apps, choose **Settings → Desktop
+widgets → App activity**. The desktop widget does not handle clicks.
+
+This measures foreground window time, not keyboard/mouse use: an unlocked app
+left in focus can still accrue time. Hyprlock, gaps in observations and suspend
+are excluded. The existing workspace helper tracks one focused app across all
+outputs. No additional daemon is needed. It saves local date, hour, app class
+and duration only, in `$XDG_STATE_HOME/homelet/activity.sqlite3` (default
+`~/.local/state/homelet`), in batches of about 15 seconds. The oldest buckets
+are pruned on recording after 365 days. No window titles, URLs or keystrokes
+are recorded. Stopping the helper can lose the current unflushed batch.
+
+**GitHub** uses the username in Settings. The dashboard shows contribution
+levels, current and best streaks and active days in the last month. Commits,
+repositories, open pull requests and open issues link to public GitHub pages.
+Additional tabs are requested only when opened. Lists use separate ten-minute
+caches, the calendar a six-hour cache; stale results are labeled. No token is
+required; GitHub's unauthenticated rate limits apply.
+
+### Click-only Waybar icons
+
+Let compiles `tools/waybar_motion.c` locally with `gcc`, `pkgconf`, GTK 3 and
+JSON-GLib. The optional Waybar CFFI module animates supported icon labels on
+left press for 360 ms, then detaches the draw and frame callbacks. It does not
+poll or start another process. Disable **Click animations** in Waybar settings
+or **Animations** in Sounds & motion. The existing workspace focus rotation
+is separate. Without build dependencies, the standard icons still work.

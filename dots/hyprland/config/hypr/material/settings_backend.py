@@ -15,8 +15,8 @@ LABELS={'tray':'System tray','group/workspaces':'Workspaces','custom/session':'D
         'clock#date':'Date','clock#time':'Clock','custom/weather':'Weather','cpu':'CPU','memory':'Memory',
         'custom/vpn':'Mullvad VPN','network':'Network','bluetooth':'Bluetooth','pulseaudio':'Volume','custom/equalizer':'Equalizer (legacy)','group/media':'Media player',
         'backlight':'Brightness','battery':'Battery',
-        'hyprland/language':'Keyboard layout','custom/ssh':'Server','custom/github':'GitHub','custom/notifications':'Notifications','custom/power':'System panel','custom/settings':'Let Settings'}
-DEFAULTS={'modules-left': ['custom/power', 'custom/settings', 'group/workspaces', 'custom/session', 'group/media'], 'modules-center': ['group/date-weather', 'cpu', 'memory'], 'modules-right': ['custom/ssh', 'custom/github', 'tray', 'hyprland/language', 'custom/vpn', 'network', 'bluetooth', 'pulseaudio', 'backlight', 'battery', 'custom/notifications'], 'group/workspaces': ['custom/ws1', 'custom/ws2', 'custom/ws3', 'custom/ws4', 'custom/ws5', 'custom/ws6', 'custom/ws7', 'custom/ws8', 'custom/ws9'], 'group/date-weather': ['clock#date', 'clock#time', 'custom/weather']}
+        'hyprland/language':'Keyboard layout','custom/ssh':'Server','custom/github':'GitHub','custom/activity':'App activity','cffi/let-motion':'Click animations','custom/notifications':'Notifications','custom/power':'System panel','custom/settings':'Let Settings'}
+DEFAULTS={'modules-left': ['custom/power', 'custom/settings', 'group/workspaces', 'custom/session', 'group/media'], 'modules-center': ['group/date-weather', 'cpu', 'memory'], 'modules-right': ['custom/ssh', 'custom/github', 'custom/activity', 'tray', 'hyprland/language', 'custom/vpn', 'network', 'bluetooth', 'pulseaudio', 'backlight', 'battery', 'custom/notifications'], 'group/workspaces': ['custom/ws1', 'custom/ws2', 'custom/ws3', 'custom/ws4', 'custom/ws5', 'custom/ws6', 'custom/ws7', 'custom/ws8', 'custom/ws9'], 'group/date-weather': ['clock#date', 'clock#time', 'custom/weather']}
 
 
 def atomic(path,data):
@@ -97,6 +97,7 @@ def module_list(data,section):
 
 def candidates(data,section):
     pool = DEFAULTS[section] if section.startswith('group/') else [name for key, names in DEFAULTS.items() if key.startswith('modules-') for name in names]
+    if section == 'modules-right':pool = pool + ['cffi/let-motion']
     return list(dict.fromkeys(module_list(data,section)+[name for name in pool if name in data]))
 
 
@@ -124,6 +125,7 @@ def apply_panel_layout():
     path=bar_path();data=read_bar();before=backup(path)
     for key in ('modules-left','modules-center','modules-right'):
         data[key]=list(DEFAULTS[key])
+    if 'cffi/let-motion' in data:data['modules-right'].append('cffi/let-motion')
     data.setdefault('tray',{'icon-size':18,'spacing':10})
     atomic(path,(json.dumps(data,ensure_ascii=False,indent=2)+'\n').encode())
     try:

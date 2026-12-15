@@ -355,3 +355,19 @@ wallpaper picker, panel popups and widget chooser share this path. Same-output
 invocation toggles; invoking on another output recreates the menu there.
 Widget layouts use connector names before coordinate matching so fractional
 scale and output enumeration changes do not switch saved layouts.
+
+## Activity, dashboards and Waybar motion
+
+`waybar/app_activity.py` aggregates local foreground durations from the existing
+`workspaces.py` publisher, never per output or per animation frame. Keep tracking
+opt-in, test with a temporary DB and synthetic clients, and never store titles or
+input. Changing tracking state invalidates buffered data. `activity_popup.py`
+and the demand-driven `apps` widget feed read the same hourly aggregates.
+`github_dashboard.py` uses shared public caches and fetches optional tabs only
+on selection. Stub network calls in tests and ignore late GTK results on close.
+
+Build `tools/waybar_motion.c` through `tools/waybar_motion.py`; never commit
+compiled libraries. Test the CFFI draw path by building `tests/check_waybar_motion.c`
+with `pkg-config --cflags --libs gtk+-3.0 json-glib-1.0` and `-lm`. Run the test
+with an isolated `XDG_STATE_HOME` and GTK display. Preserve the native click
+handler and restore GTK rendering once each short animation completes.

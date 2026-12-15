@@ -1,4 +1,4 @@
-"""Soft tactile keystroke feedback for Let popups, launcher and Settings."""
+"""Soft tactile typing and button feedback for Let popups, launcher and Settings."""
 import json
 import math
 import os
@@ -17,6 +17,7 @@ MIN_INTERVAL = 0.025
 MAX_CONCURRENT = 4
 VERSION = 'v1'
 
+DEFAULT_VOLUME = 55
 KEY_VARIANTS = 4
 _SPECS = {
     'key-0': (540.0, 155.0, 0.018, 0.22, 11),
@@ -25,6 +26,7 @@ _SPECS = {
     'key-3': (585.0, 168.0, 0.017, 0.21, 53),
     'space': (380.0, 112.0, 0.024, 0.24, 71),
     'delete': (430.0, 125.0, 0.020, 0.20, 89),
+    'button': (1980.0, 770.0, 0.006, 0.32, 127),
     'enter': (640.0, 175.0, 0.023, 0.25, 103),
 }
 
@@ -33,7 +35,8 @@ _PLAY_LOCK = threading.Lock()
 _SLOTS = threading.Semaphore(MAX_CONCURRENT)
 _LAST_PLAYED = 0.0
 _KEY_INDEX = 0
-_STATE_CACHE = (None, None, True)
+_STATE_CACHE = (None, None, {})
+_BUTTON_HOOKS = []
 
 
 def cache_dir():
@@ -42,29 +45,40 @@ def cache_dir():
 
 
 def state_path():
-    """Return the system settings JSON path used to check whether typing SFX is enabled."""
+    """Shared Let system settings, also read by already-open popups."""
     return Path(os.getenv('XDG_STATE_HOME', Path.home() / '.local/state')) / 'homelet' / 'system.json'
 
 
-def enabled():
-    """Read typing_sound from system.json with stat-based caching; defaults to True."""
+def _settings():
     global _STATE_CACHE
     path = state_path()
     try:
-        mtime = path.stat().st_mtime_ns
+        stat = path.stat()
     except OSError:
-        _STATE_CACHE = (path, None, True)
-        return True
-    cached_path, cached_mtime, cached_value = _STATE_CACHE
-    if cached_path == path and cached_mtime == mtime:
-        return cached_value
+        return {}
+    stamp = (stat.st_ino, stat.st_mtime_ns)
+    if _STATE_CACHE[:2] != (path, stamp):
+        try:
+            data = json.loads(path.read_text())
+        except (OSError, ValueError):
+            data = {}
+        _STATE_CACHE = (path, stamp, data if isinstance(data, dict) else {})
+    return _STATE_CACHE[2]
+
+
+def volume(kind='key'):
+    data = _settings()
+    group = 'button' if kind == 'button' else 'typing'
+    if not data.get(group + '_sound', True):
+        return 0
     try:
-        data = json.loads(path.read_text())
-        value = bool(data.get('typing_sound', True)) if isinstance(data, dict) else True
-    except (OSError, ValueError):
-        value = True
-    _STATE_CACHE = (path, mtime, value)
-    return value
+        return max(0, min(100, int(data.get(group + '_volume', DEFAULT_VOLUME))))
+    except (TypeError, ValueError, OverflowError):
+        return DEFAULT_VOLUME
+
+
+def enabled():
+    return volume() > 0
 
 
 def synthesize(start_hz, end_hz, duration, amplitude, seed):
@@ -93,10 +107,15 @@ def synthesize(start_hz, end_hz, duration, amplitude, seed):
     return bytes(samples)
 
 
+def _sample_path(name, directory):
+    root = Path(directory) if directory is not None else cache_dir()
+    return root / f'{name}-{VERSION}.wav'
+
+
 def ensure_samples(directory=None):
     """Create cached keystroke WAV files once and return a mapping of sample name to path."""
     root = Path(directory) if directory is not None else cache_dir()
-    paths = {name: root / f'{name}-{VERSION}.wav' for name in _SPECS}
+    paths = {name: _sample_path(name, root) for name in _SPECS}
     if all(path.is_file() and path.stat().st_size > 44 for path in paths.values()):
         return paths
     with _CACHE_LOCK:
@@ -120,12 +139,12 @@ def ensure_samples(directory=None):
     return paths
 
 
-def player_command(path):
+def player_command(path, percent=DEFAULT_VOLUME):
     """Return a low-latency PipeWire or PulseAudio playback command, or None."""
     if shutil.which('pw-play'):
-        return ['pw-play', '--media-role=Notification', '--latency=15ms', '--volume=0.55', str(path)]
+        return ['pw-play', '--media-role=Notification', '--latency=15ms', f'--volume={percent / 100:.2f}', str(path)]
     if shutil.which('paplay'):
-        return ['paplay', '--latency-msec=20', '--volume=36044', '--property=media.role=event', str(path)]
+        return ['paplay', '--latency-msec=20', f'--volume={round(65536 * percent / 100)}', '--property=media.role=event', str(path)]
     return None
 
 
@@ -141,7 +160,8 @@ def _pick_sample(kind):
 def play(kind='key', directory=None):
     """Play a soft keystroke sound asynchronously if enabled and not rate-limited."""
     global _LAST_PLAYED
-    if not enabled():
+    percent = volume(kind)
+    if not percent:
         return False
     now = time.monotonic()
     with _PLAY_LOCK:
@@ -149,16 +169,15 @@ def play(kind='key', directory=None):
             return False
         sample_name = _pick_sample(kind)
         _LAST_PLAYED = now
-    try:
-        path = ensure_samples(directory)[sample_name]
-    except OSError:
-        return False
-    command = player_command(path)
+    path = _sample_path(sample_name, directory)
+    command = player_command(path, percent)
     if not command or not _SLOTS.acquire(blocking=False):
         return False
 
     def worker():
         try:
+            if not path.is_file() or path.stat().st_size <= 44:
+                ensure_samples(directory)
             subprocess.run(
                 command,
                 stdin=subprocess.DEVNULL,
@@ -172,7 +191,8 @@ def play(kind='key', directory=None):
         finally:
             _SLOTS.release()
 
-    threading.Thread(target=worker, daemon=True).start()
+    # A button may close the last window. Let its short sound finish on exit.
+    threading.Thread(target=worker, daemon=False).start()
     return True
 
 
@@ -224,9 +244,26 @@ def bind_editable(widget):
     return True
 
 
+def _on_button(widget, *_):
+    from gi.repository import Gtk
+    # ToggleButton.set_active() also emits clicked during background refreshes.
+    if (widget.get_mapped() and widget.is_sensitive()
+            and getattr(widget.get_toplevel(), '_homelet_feedback', False)
+            and (not isinstance(widget, Gtk.ToggleButton) or Gtk.get_current_event() is not None)):
+        play('button')
+    return True  # Keep the emission hook; do not consume the widget signal.
+
+
 def attach_window(window):
-    """Automatically bind typing sound feedback to focused editable widgets in a Gtk.Window."""
-    if window is None:
+    """Bind editable fields and actions, including controls created after opening."""
+    from gi.repository import GObject, Gtk
+    if window is None or getattr(window, '_homelet_feedback', False):
         return
+    window._homelet_feedback = True
     bind_editable(window.get_focus())
     window.connect('set-focus', lambda _win, focus: bind_editable(focus))
+    if not _BUTTON_HOOKS:
+        for cls, signal in ((Gtk.Button, 'clicked'), (Gtk.ListBox, 'row-activated')):
+            # GTK registers signals lazily, when the widget class is initialized.
+            GObject.TypeClass.get(cls)
+            _BUTTON_HOOKS.append(GObject.add_emission_hook(cls, signal, _on_button))

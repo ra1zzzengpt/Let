@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """Publish workspace state to Waybar on Hyprland socket events."""
 import fcntl
+import html
 import json
 import os
 from pathlib import Path
+import select
+import signal
 import socket
 import subprocess
 import time
@@ -16,9 +19,21 @@ RESYNC_SECONDS = 3
 STATE = Path(os.getenv('XDG_STATE_HOME', Path.home()/'.local/state'))/'homelet/workspaces.json'
 ICONS = {'firefox': '', 'zen': '󰖟', 'chrom': '', 'kitty': '', 'wezterm': '',
          'alacritty': '', 'foot': '', 'terminal': '', 'telegram': '',
-         'discord': '', 'code': '󰨞', 'clion': '', 'rustrover': '',
+         'discord': '', 'code': '󰨞', 'clion': '\ue78e', 'rustrover': '',
          'idea': '', 'steam': '', 'spotify': '', 'nautilus': '',
          'thunar': '', 'dolphin': '', 'mpv': '', 'obs': ''}
+DEFAULT_ICON = ''
+
+# Each workspace icon has TURN_FRAMES pre-rotated glyphs in workspace-turn.ttf.
+# The supplementary-plane private-use block avoids colliding with Nerd Fonts
+# and other icon fonts; tools/workspace_turn_font.py builds the font from these
+# same constants.
+TURN_FRAMES = 48
+TURN_SECONDS = 0.42
+TURN_TICKS = round(60 * TURN_SECONDS)
+TURN_BASE = 0x100000
+TURN_ICONS = tuple(sorted(set(ICONS.values()) | {DEFAULT_ICON}))
+TURN_INDEX = {icon: index for index, icon in enumerate(TURN_ICONS)}
 
 
 def display_mode():
@@ -29,7 +44,12 @@ def display_mode():
         return 'numbers'
 
 
-def payload(number, active, windows, mode):
+def rotated_icon(icon, frame):
+    index = TURN_INDEX.get(icon, TURN_INDEX[DEFAULT_ICON])
+    return chr(TURN_BASE + index * TURN_FRAMES + frame % TURN_FRAMES)
+
+
+def payload(number, active, windows, mode, frame=None):
     windows = [w for w in windows if w.get('mapped', True) and w.get('workspace', {}).get('id') == number]
     state = 'active' if number == active else 'occupied' if windows else 'empty'
     icons = []
@@ -37,10 +57,13 @@ def payload(number, active, windows, mode):
     for window in windows:
         name = str(window.get('class') or window.get('initialClass') or 'Application')
         names.append(name)
-        icons.append(next((icon for key, icon in ICONS.items() if key in name.casefold()), ''))
+        icons.append(next((icon for key, icon in ICONS.items() if key in name.casefold()), DEFAULT_ICON))
     label = str(number)
     if icons and mode != 'numbers':
-        label = ('%s  ' % number if mode == 'mixed' else '') + ' '.join(icons[:6])
+        shown = icons[:6]
+        if frame is not None and number == active and mode == 'icons':
+            shown = [rotated_icon(icon, frame) for icon in shown]
+        label = ('%s  ' % number if mode == 'mixed' else '') + ' '.join(shown)
         if len(icons) > 6:
             label += ' +%d' % (len(icons)-6)
     classes = [state]
@@ -48,7 +71,6 @@ def payload(number, active, windows, mode):
         classes.append('apps')
         if len(windows) > 2:
             classes.append('expanded')
-    import html
     return {'text': label, 'class': classes, 'tooltip': html.escape('Workspace %s' % number + ('\n' + '\n'.join(names) if names else ' · Empty'))}
 
 
@@ -56,28 +78,109 @@ def query(name):
     return json.loads(subprocess.check_output(['hyprctl', '-j', name], timeout=3))
 
 
-def notify(number):
-    subprocess.run(['pkill', '-u', str(os.getuid()), f'-RTMIN+{number + 10}', '-x', 'waybar'],
-                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+class Waybar:
+    """Keep the existing per-module RT signals without forking pkill every frame."""
+    def __init__(self, directory):
+        self.directory = directory
+        self.handles = []
+
+    def resync(self):
+        for handle in self.handles:
+            os.close(handle)
+        self.handles.clear()
+        result = subprocess.run(['pgrep', '-u', str(os.getuid()), '-x', 'waybar'],
+                                capture_output=True, text=True, timeout=2)
+        for pid in result.stdout.split():
+            try:
+                self.handles.append(os.pidfd_open(int(pid)))
+            except ProcessLookupError:
+                pass
+
+    def publish(self, number, data, force=False):
+        path = self.directory / f'workspace-{number}.json'
+        content = json.dumps(data, ensure_ascii=False) + '\n'
+        if not path.exists() or path.read_text() != content:
+            temp = path.with_suffix('.tmp')
+            temp.write_text(content)
+            temp.replace(path)
+        elif not force:
+            return
+        for handle in self.handles:
+            try:
+                signal.pidfd_send_signal(handle, signal.SIGRTMIN + 10 + number)
+            except ProcessLookupError:
+                pass  # Waybar exited; resync will pick up its replacement.
 
 
-def refresh():
-    active = query('activeworkspace').get('id')
-    windows = query('clients')
-    mode = display_mode()
-    for number in range(1, 10):
-        path = directory / f'workspace-{number}.json'
-        content = json.dumps(payload(number, active, windows, mode)) + '\n'
-        if path.exists() and path.read_text() == content:
-            continue
-        temp = path.with_suffix('.tmp')
-        temp.write_text(content)
-        temp.replace(path)
-        notify(number)
+class IconTurn:
+    """One clock for the active pill. Each glyph turns around its own center."""
+    def __init__(self):
+        self.focus = None
+        self.started = None
+
+    def update(self, workspace, windows, mode, now):
+        active = workspace.get('id')
+        apps = [w for w in windows if w.get('mapped', True) and w.get('workspace', {}).get('id') == active]
+        focused = next((w.get('address') for w in apps if w.get('focusHistoryID') == 0),
+                       workspace.get('lastwindow'))
+        previous, self.focus = self.focus, (active, focused)
+        if mode != 'icons' or not apps or active not in range(1, 10):
+            self.started = None
+        elif previous is not None and previous != self.focus:
+            self.started = now
+
+    def sample(self, now):
+        """Return the glyph angle index and next wakeup, skipping overdue ticks."""
+        if self.started is None or now >= self.started + TURN_SECONDS:
+            self.started = None
+            return None, None
+        progress = (now - self.started) / TURN_SECONDS
+        # Smoothstep accelerates out of rest and settles upright without bouncing.
+        angle = progress * progress * (3 - 2 * progress)
+        frame = round(angle * TURN_FRAMES) % TURN_FRAMES
+        tick = int(progress * TURN_TICKS) + 1
+        return frame, self.started + tick * TURN_SECONDS / TURN_TICKS
+
+
+EVENTS = {b'workspace', b'workspacev2', b'focusedmon', b'focusedmonv2', b'activewindowv2',
+          b'openwindow', b'closewindow', b'movewindow', b'movewindowv2',
+          b'createworkspace', b'destroyworkspace'}
+
+
+def watch(sock, bar):
+    pending = b''
+    turn = IconTurn()
+    deadline = wake = 0
+    while True:
+        changed = False
+        if select.select([sock], [], [], max(0, wake - time.monotonic()))[0]:
+            chunk = sock.recv(65536)
+            if not chunk:
+                return
+            lines = (pending + chunk).split(b'\n')
+            pending = lines.pop()
+            changed = any(line.partition(b'>>')[0] in EVENTS for line in lines)
+            if not changed and time.monotonic() < wake:
+                continue
+        due = time.monotonic() >= deadline
+        if due:
+            bar.resync()
+            deadline = time.monotonic() + RESYNC_SECONDS
+        if due or changed:
+            workspace = query('activeworkspace')
+            active = workspace.get('id')
+            windows = query('clients')
+            mode = display_mode()
+            turn.update(workspace, windows, mode, time.monotonic())
+        frame, tick = turn.sample(time.monotonic())
+        # A focus change must also reset the previous pill. Between events only
+        # the active pill needs updates, including its final ordinary glyphs.
+        for number in range(1, 10) if due or changed else (active,):
+            bar.publish(number, payload(number, active, windows, mode, frame), force=due)
+        wake = min(deadline, tick) if tick is not None else deadline
 
 
 def main():
-    global directory
     runtime = Path(os.environ['XDG_RUNTIME_DIR'])
     directory = runtime/'minimal-hyprland'
     directory.mkdir(mode=0o700, exist_ok=True)
@@ -87,31 +190,12 @@ def main():
         except BlockingIOError:
             return
         socket_path = runtime/'hypr'/os.environ['HYPRLAND_INSTANCE_SIGNATURE']/'.socket2.sock'
-        import select
+        bar = Waybar(directory)
         while True:
             try:
                 with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
                     sock.connect(str(socket_path))
-                    deadline = 0
-                    pending = b''
-                    events = {'workspace', 'workspacev2', 'focusedmon', 'focusedmonv2',
-                              'openwindow', 'closewindow', 'movewindow', 'movewindowv2',
-                              'createworkspace', 'destroyworkspace'}
-                    while True:
-                        changed = False
-                        if select.select([sock], [], [], max(0, deadline-time.monotonic()))[0]:
-                            chunk = sock.recv(65536)
-                            if not chunk: break
-                            pending += chunk
-                            lines = pending.split(b'\n')
-                            pending = lines.pop()
-                            changed = any(line.partition(b'>>')[0].decode(errors='replace') in events for line in lines)
-                        due = time.monotonic() >= deadline
-                        if due or changed: refresh()
-                        if due:
-                            # Re-send even unchanged data after a Waybar restart.
-                            for number in range(1, 10): notify(number)
-                            deadline = time.monotonic()+RESYNC_SECONDS
+                    watch(sock, bar)
             except (OSError, ValueError, subprocess.SubprocessError):
                 time.sleep(2)
 

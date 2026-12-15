@@ -13,6 +13,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import threading
 
 CONFIG = Path(os.getenv('XDG_CONFIG_HOME', Path.home() / '.config'))
 STATE = Path(os.getenv('XDG_STATE_HOME', Path.home() / '.local/state')) / 'homelet'
@@ -31,7 +32,12 @@ DEFAULTS = {
     'disable_while_typing': False,
     'animations': True,
     'typing_sound': True,
+    'typing_volume': 55,
+    'button_sound': True,
+    'button_volume': 55,
 }
+SOUND_KEYS = {'typing_sound', 'typing_volume', 'button_sound', 'button_volume'}
+_UPDATE_LOCK = threading.Lock()
 LISTENER_RE = re.compile(r'(?ms)^[ \t]*listener[ \t]*\{.*?^[ \t]*\}[ \t]*\n?')
 TIMEOUT_RE = re.compile(r'(?m)^([ \t]*timeout[ \t]*=[ \t]*)(\d+)')
 ACTION_RE = re.compile(r'(?m)^[ \t]*on-timeout[ \t]*=[ \t]*(.*)$')
@@ -64,7 +70,9 @@ def normalize(values):
     source = values if isinstance(values, dict) else {}
     result = dict(DEFAULTS)
     result['lock_minutes'] = _number(source.get('lock_minutes'), 0, 24 * 60, DEFAULTS['lock_minutes'])
-    for key in ('tap_to_click', 'natural_scroll', 'disable_while_typing', 'animations', 'typing_sound'):
+    for key in ('typing_volume', 'button_volume'):
+        result[key] = _number(source.get(key), 0, 100, DEFAULTS[key])
+    for key in ('tap_to_click', 'natural_scroll', 'disable_while_typing', 'animations', 'typing_sound', 'button_sound'):
         result[key] = bool(source.get(key, DEFAULTS[key]))
     for key, choices in (
         ('kb_layout', ('us,ru', 'us', 'ru', 'us,ua', 'us,de', 'us,fr')),
@@ -191,6 +199,18 @@ def _restore(path, data):
         path.unlink(missing_ok=True)
     else:
         _atomic(path, data, 0o600 if path in (STORE, LUA) else None)
+
+
+def update(patch):
+    """Merge edits without reloading the session for local sound changes."""
+    with _UPDATE_LOCK:
+        values = read()
+        values.update(patch)
+        if patch.keys() <= SOUND_KEYS:
+            values = normalize(values)
+            _atomic(STORE, (json.dumps(values, indent=2) + '\n').encode())
+            return values
+        return apply(values)
 
 
 def apply(values):

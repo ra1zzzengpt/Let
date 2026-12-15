@@ -212,6 +212,8 @@ def apply(plan,config,data,state,settings_name='settings.json'):
                 if source.is_file():shutil.copy2(source,dots/'waybar'/name)
             core.validate_hypr(dots)
             for name in ('hypr','waybar','fuzzel','mako','kitty','fastfetch'):tx.link(config/name,dots/name)
+            fontconf='fontconfig/conf.d/50-let-workspace-turn.conf'
+            tx.link(config/fontconf,dots/fontconf)
             instructions.extend([
                 'Войдите в сессию Hyprland заново для запуска всех компонентов.',
                 'Super+D — поиск приложений; Super+I — Let Settings.',

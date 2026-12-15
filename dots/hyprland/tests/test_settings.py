@@ -295,6 +295,62 @@ class SettingsTest(unittest.TestCase):
         self.assertFalse(values['typing_sound'])
         self.assertFalse(system.read()['typing_sound'])
 
+    def test_system_sound_controls_start_silently_and_edit_independently(self):
+        import settings
+        from gi.repository import Gtk
+        if not Gtk.init_check()[0]:
+            self.skipTest('No GTK display')
+        self.system_paths()
+        app = settings.Settings()
+        app.colors = settings.palettes.PALETTES['mono']
+        app.content = Gtk.Box()
+        window = Gtk.OffscreenWindow()
+        self.addCleanup(window.destroy)
+        settings.typing_sound.attach_window(window)
+        window.add(app.content)
+
+        def widgets(widget):
+            yield widget
+            if isinstance(widget, Gtk.Container):
+                for child in widget.get_children():
+                    yield from widgets(child)
+
+        with patch.object(settings.typing_sound, 'play') as play, patch.object(app, 'change_sound') as save:
+            app.page_system()
+            window.show_all()
+            typing, buttons = [w for w in widgets(window) if isinstance(w, Gtk.Scale)]
+            typing.set_value(28)
+            save.assert_called_once_with('typing_volume', 28)
+            buttons.set_value(71)
+            save.assert_called_with('button_volume', 71)
+            play.assert_not_called()
+            switch = next(w for w in buttons.get_parent().get_children() if isinstance(w, Gtk.Switch))
+            switch.set_active(False)
+            play.assert_called_once_with('button')
+            save.assert_called_with('button_sound', False)
+            self.assertFalse(buttons.get_sensitive())
+            self.assertTrue(typing.get_sensitive())
+
+    def test_widget_sounds_merge_without_changing_session_files(self):
+        store, lua, idle = self.system_paths()
+        store.parent.mkdir(parents=True)
+        store.write_text(json.dumps({'typing_sound': False, 'kb_layout': 'ru'}))
+        with patch.object(system, '_reload') as reload, patch.object(system, '_restart_idle') as restart:
+            system.update({'button_volume': 120, 'typing_volume': -5})
+            self.assertEqual(system.read()['typing_volume'], 0)
+            self.assertEqual(system.read()['button_volume'], 100)
+            system.update({'button_sound': False, 'typing_volume': 31})
+            reload.assert_not_called()
+            restart.assert_not_called()
+        saved = system.read()
+        self.assertFalse(saved['typing_sound'])
+        self.assertFalse(saved['button_sound'])
+        self.assertEqual(saved['typing_volume'], 31)
+        self.assertEqual(saved['button_volume'], 100)
+        self.assertEqual(saved['kb_layout'], 'ru')
+        self.assertFalse(lua.exists())
+        self.assertFalse(idle.exists())
+
     def test_system_never_removes_the_lock_listener(self):
         store, lua, idle = self.system_paths()
         idle.parent.mkdir(parents=True)

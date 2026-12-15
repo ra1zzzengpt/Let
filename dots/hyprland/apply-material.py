@@ -15,8 +15,26 @@ import time
 ROOT = Path(__file__).resolve().parent
 # Exact shipped revisions accepted without overwriting personal edits.
 LEGACY = {
+    'waybar/WORKSPACE-TURN-LICENSE.txt': {'1f6ad4edae6479aaace3112ede5279a23284ae54b2a34db66357aef5f64df160'},
+    'waybar/style.css': {
+        '3b3ea5950f58bc72eaf1ab57db431d452842aaec72c45e45c0c98d875a3f2d5a',
+        '55807c290b83b34651644c9ee87323b0347787a90dcee4c40b8b95beaaf657e0',
+        '01ac853d4a61280ed8004df2f2f80956886ccaca4436a64d8490c7dc304aec0b',
+    },
+    'waybar/workspaces.py': {
+        '117befa6e661230c179ed28aacee5d6e2ad0031dfed390243f91ec3aa6ce2cc5',
+        'f957ba5c46cb27c8e31793dad7d43fac7a4ad7c2a833179b2734854f3eaf20d8',
+        '99f256d5858970a6a973bc96037ac6ae1c6a0323384fd3992d9b075a05fe6d80',
+    },
+    'waybar/workspace-turn.ttf': {
+        '68a442e3f75ebd6d4d9705339ff581510c38ea73ce2bf27e55e13460840d6426',
+        '0365aec091df4ecccd05dd0d2c77f4b87b86a69a930595267a9808f595eec6ad',
+    },
+    'waybar/typing_sound.py': {'253d0614da5e2ccf73288545b890e39d6f13c7db38e87793877a96de23cfca4c'},
     'waybar/server_status.py': {'1acb1ff1653e189e70abb9649b81817a2cbd6fe9765c9a86b1da294001b1ffba'},
     'waybar/popups.py': {
+        '4712d89ede1cfee238ca13002280bdf182b3bc671b3b49d978d11d2ff4bb0743',
+        '49db7df7cc47eb54e59b49a8174db3397efbe3924afa7a305c15c3001eeb66a4',
         'b33692f8f03a59f285b56365f3ba27fa34c7289177f155447c32a75fc796f7ee',
         '4e5e92654e535d5e1b95d9077f65d5a680897503246c5a82bbe4741ee7353169',
     },
@@ -29,10 +47,22 @@ LEGACY = {
         'b22a47279d19eb016b41b220fbba7dcc65f7e458ccebb051322a10a55a4f8f7e',
         '35282cc8820f86a37862892c2b09bb516b33c5a7bb631399de0d15f5704710bc',
     },
-    'hypr/material/widgets.py': {'4cd41be97ffe44b0ff8db304868d3a394d5dc43ea53581980988a3818cfeb1e3'},
-    'hypr/material/settings.py': {'4b46c21972949be0e7165853e0521d8ed3de9c78de2cf6c44fdbd960feb4df65'},
-    'hypr/material/system_settings.py': {'ae9f6f20cce8b165ec2d272304a9264f434dd75641886c5f4dbb70049cb595c6'},
-    'hypr/material/settings_search.py': {'952416df7cbb467ab770bd0899abb013237f399d4ee00fd58e84757f577d812d'},
+    'hypr/material/widgets.py': {
+        '4cd41be97ffe44b0ff8db304868d3a394d5dc43ea53581980988a3818cfeb1e3',
+        '20d5e327215af998bea61ac99df64d60012f7d3df91c7902c7ce25a4e2e710a1',
+    },
+    'hypr/material/settings.py': {
+        '4b46c21972949be0e7165853e0521d8ed3de9c78de2cf6c44fdbd960feb4df65',
+        'b508660129f882d955f68c2d11abf0248ca87214e7730f834948f822f8ffa408',
+    },
+    'hypr/material/system_settings.py': {
+        'ae9f6f20cce8b165ec2d272304a9264f434dd75641886c5f4dbb70049cb595c6',
+        '5c32ad0cb5022ecc85fa3145aa0d0c862eddb06e03802c1f8bd53e3de810f2c3',
+    },
+    'hypr/material/settings_search.py': {
+        '952416df7cbb467ab770bd0899abb013237f399d4ee00fd58e84757f577d812d',
+        'aeeb3912bb62317ade902b600505459173e455cdc7029eb7457ad5cf5d63145a',
+    },
 }
 
 def digest(data):
@@ -52,7 +82,32 @@ def write(path, data):
         Path(temporary).unlink(missing_ok=True)
 
 
-def reload_session(config):
+WORKSPACE_FONTS = {'waybar/workspace-turn.ttf', 'fontconfig/conf.d/50-let-workspace-turn.conf'}
+
+
+def reload_waybar(font_changed):
+    # SIGUSR2 reloads the bar configuration, not GTK's process-wide font map.
+    uid = str(os.getuid())
+    if font_changed:
+        # Only replace the stock instance started by hyprland.lua. Leave custom
+        # command lines alone and do not start a bar if the user stopped it.
+        lookup = ['pgrep', '-u', uid, '-fx', '(/usr/bin/)?waybar']
+        pids = subprocess.run(lookup, capture_output=True, text=True, timeout=5).stdout.split()
+        if len(pids) == 1:
+            os.kill(int(pids[0]), signal.SIGTERM)
+            for _ in range(40):
+                current = subprocess.run(lookup, capture_output=True, text=True, timeout=5).stdout.split()
+                if pids[0] not in current:
+                    if not current:
+                        subprocess.run(['hyprctl', 'eval', 'hl.exec_cmd("waybar")'],
+                                       check=True, capture_output=True, timeout=5)
+                    return
+                time.sleep(.05)
+        print('Restart custom Waybar instances to load the new workspace icons.')
+    subprocess.run(['pkill', '-USR2', '-u', uid, '-x', 'waybar'], capture_output=True, timeout=5)
+
+
+def reload_session(config, font_changed=False):
     # Load updated renderer code as well as updated artwork. Wait for the old
     # singleton to release its lock before Hyprland's reload starts a new one.
     material = re.escape(str(config / 'hypr/material'))
@@ -71,7 +126,6 @@ def reload_session(config):
                 break
             time.sleep(.05)
     for command in (["hyprctl", "reload"], ["python3", str(config / "hypr/material/settings.py"), "--install-launcher"], ["makoctl", "reload"],
-                    ["pkill", "-USR2", "-u", str(os.getuid()), "-x", "waybar"],
                     ["pkill", "-USR1", "-u", str(os.getuid()), "-x", "kitty"]):
         try:
             result = subprocess.run(command, capture_output=True, text=True, timeout=10)
@@ -79,6 +133,11 @@ def reload_session(config):
                 print('Reload manually if running:', ' '.join(command))
         except (OSError, subprocess.SubprocessError):
             print('Reload manually if running:', ' '.join(command))
+
+    try:
+        reload_waybar(font_changed)
+    except (OSError, subprocess.SubprocessError):
+        print('Restart Waybar manually to load the new workspace icons.')
 
 
 def changes(config, state):
@@ -166,6 +225,7 @@ def restore(backup, check=False):
             else:
                 target.unlink()
     print('Backup checked.' if check else f'Restored {backup}')
+    return manifest
 
 
 def guard_editor():
@@ -189,7 +249,7 @@ def main():
     p.add_argument('--restore', type=Path)
     args = p.parse_args()
     if args.restore:
-        restore(args.restore, args.check)
+        manifest = restore(args.restore, args.check)
     else:
         updates = changes(args.config_dir, args.state_dir)
         for relative, *_ in updates:
@@ -225,7 +285,7 @@ def main():
             raise
         print(f'Backup: {backup}')
     if not args.check and not args.no_reload:
-        reload_session(args.config_dir)
+        reload_session(args.config_dir, any(row['relative'] in WORKSPACE_FONTS for row in manifest))
 
 
 if __name__ == '__main__':

@@ -282,6 +282,7 @@ class MaterialCalendar(Gtk.DrawingArea):
             return False
         for key, (x, y, width, height) in self.hits.items():
             if x <= event.x <= x + width and y <= event.y <= y + height:
+                typing_sound.play("button")
                 if key == "month_prev":
                     self.shift(-1)
                 elif key == "month_next":

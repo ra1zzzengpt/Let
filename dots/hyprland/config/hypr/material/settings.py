@@ -235,6 +235,9 @@ class Settings(Gtk.Application):
         super().__init__(application_id='local.homelet.Settings', flags=Gio.ApplicationFlags.FLAGS_NONE)
         self.window = None
         self.busy = False
+        self.sound_changes = {}
+        self.sound_timer = None
+        self.saving_sound = False
         self.page = 'appearance'
         self.displays_expanded = True
         self.waybar_expanded = False
@@ -588,6 +591,19 @@ class Settings(Gtk.Application):
                 ctrl_box.pack_start(ctrl, False, False, 0)
             row.pack_end(ctrl_box, False, False, 0)
         return row
+
+    def switch(self, active):
+        # state-set can fire during construction. Bind only after initialization.
+        control = Gtk.Switch()
+        control.set_active(active)
+
+        def clicked(widget, _state):
+            if widget.get_mapped() and widget.is_sensitive():
+                typing_sound.play('button')
+            return False
+
+        control.connect('state-set', clicked)
+        return control
 
     def button(self, label, callback, style=None):
         btn = Gtk.Button(label=label)
@@ -1434,8 +1450,7 @@ class Settings(Gtk.Application):
                     )
                     down_btn.set_sensitive(pos < len(enabled) - 1)
                     controls.extend([up_btn, down_btn])
-                switch = Gtk.Switch()
-                switch.set_active(name in enabled)
+                switch = self.switch(name in enabled)
 
                 def toggle(control, _, s=section, n=name):
                     value = control.get_active()
@@ -1793,24 +1808,59 @@ class Settings(Gtk.Application):
         filter_rows(search)
         self.content.pack_start(card, False, False, 0)
 
+    def change_sound(self, key, value):
+        # Coalesce slider motion without blocking the controls or losing the last
+        # change if Settings closes before the timeout fires.
+        self.sound_changes[key] = value
+        if self.sound_timer:
+            GLib.source_remove(self.sound_timer)
+        else:
+            self.hold()
+        self.sound_timer = GLib.timeout_add(160, self.save_sounds)
+
+    def save_sounds(self):
+        if self.saving_sound:
+            return True
+        self.sound_timer = None
+        self.saving_sound = True
+        patch, self.sound_changes = self.sound_changes, {}
+
+        def finish(error):
+            self.saving_sound = False
+            if self.window:
+                self.status.set_text('Could not apply: ' + error if error else 'Widget sounds updated.')
+                if not error and not self.sound_changes:
+                    if 'typing_volume' in patch:
+                        typing_sound.play('key')
+                    elif 'button_volume' in patch:
+                        typing_sound.play('button')
+            self.release()
+            return False
+
+        def save():
+            try:
+                system.update(patch)
+            except OSError as exc:
+                GLib.idle_add(finish, str(exc))
+            else:
+                GLib.idle_add(finish, None)
+
+        threading.Thread(target=save, daemon=True).start()
+        return False
+
     def page_system(self):
         self.heading(
             'Keep the session comfortable.',
-            'Idle locking, touchpad behaviour and motion. Changes apply immediately and survive restarts.',
+            'Keyboard, widget sounds, idle locking, touchpad and motion. Changes apply immediately and survive restarts.',
         )
         values = system.read()
+        values.update(self.sound_changes)
 
         def commit(patch, message):
-            def task():
-                current = system.read()
-                current.update(patch)
-                return system.apply(current)
-
-            self.work(task, message)
+            self.work(lambda: system.update(patch), message)
 
         def toggle_row(inner, title, description, key, icon_kind, message):
-            switch = Gtk.Switch()
-            switch.set_active(bool(values[key]))
+            switch = self.switch(bool(values[key]))
             switch.connect(
                 'notify::active',
                 lambda control, _: commit({key: control.get_active()}, message),
@@ -1837,16 +1887,34 @@ class Settings(Gtk.Application):
             combo.set_active_id(values[key])
             combo.connect('changed', lambda control, key=key: commit({key: control.get_active_id()}, 'Keyboard updated.'))
             keyboard_card.pack_start(self.setting_row(title, 'Keyboard input settings', 'keybinds', (combo,)), False, False, 0)
-        keyboard_card.pack_start(self.divider(), False, False, 0)
-        toggle_row(
-            keyboard_card,
-            'Typing sounds',
-            'Play a soft key click when typing in widgets and popups.',
-            'typing_sound',
-            'keybinds',
-            'Typing sounds updated.',
-        )
         self.content.pack_start(keyboard_card, False, False, 0)
+
+        sounds = self.blob()
+        card_title(sounds, 'Widget sounds')
+        for group, title, description in (
+            ('typing', 'Typing sounds', 'Soft keystrokes in text fields.'),
+            ('button', 'Button sounds', 'Short clicks on buttons and switches.'),
+        ):
+            sounds.pack_start(self.divider(), False, False, 0)
+            switch = self.switch(values[group + '_sound'])
+            volume = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 100, 1)
+            volume.set_size_request(190, -1)
+            volume.set_digits(0)
+            volume.set_value_pos(Gtk.PositionType.RIGHT)
+            volume.set_value(values[group + '_volume'])
+            volume.set_sensitive(switch.get_active())
+            volume.get_accessible().set_name(title + ' volume')
+            volume.connect('format-value', lambda _, v: f'{v:.0f}%')
+            volume.connect('value-changed', lambda scale, key=group + '_volume':
+                           self.change_sound(key, round(scale.get_value())))
+
+            def toggle_sound(control, _, key=group + '_sound', scale=volume):
+                scale.set_sensitive(control.get_active())
+                self.change_sound(key, control.get_active())
+
+            switch.connect('notify::active', toggle_sound)
+            sounds.pack_start(self.setting_row(title, description, None, (volume, switch)), False, False, 0)
+        self.content.pack_start(sounds, False, False, 0)
 
         lock_card = self.blob()
         card_title(lock_card, 'Idle & lock')

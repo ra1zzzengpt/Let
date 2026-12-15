@@ -183,5 +183,43 @@ class MaterialTest(unittest.TestCase):
                 for action in ('on-click','on-click-right','on-scroll-up','on-scroll-down','modules'):
                     if action in value:self.assertEqual(current[key][action],value[action])
 
+    def test_font_change_restarts_only_the_running_stock_bar(self):
+        spec = importlib.util.spec_from_file_location('updater_font', SCRIPT)
+        module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
+        with mock.patch.object(module.os, 'kill') as kill, mock.patch.object(module.subprocess, 'run') as run:
+            module.reload_waybar(False)
+            kill.assert_not_called()
+            self.assertIn('-USR2', run.call_args.args[0])
+            run.side_effect = [mock.Mock(stdout='123'), mock.Mock(stdout=''), mock.Mock(returncode=0)]
+            module.reload_waybar(True)
+            kill.assert_called_once_with(123, module.signal.SIGTERM)
+            self.assertEqual(run.call_args.args[0], ['hyprctl', 'eval', 'hl.exec_cmd("waybar")'])
+            run.side_effect = [mock.Mock(stdout=''), mock.Mock(returncode=1)]
+            kill.reset_mock()
+            module.reload_waybar(True)
+            kill.assert_not_called()
+            self.assertNotIn('hyprctl', run.call_args.args[0])
+
+    def test_workspace_turn_font_and_fontconfig_rule(self):
+        style=(ROOT/'config/waybar/style.css').read_text()
+        self.assertIn('"Let Workspace Turn"',style)
+        font=ROOT/'config/waybar/workspace-turn.ttf'
+        self.assertTrue(font.is_file())
+        self.assertTrue((ROOT/'config/waybar/WORKSPACE-TURN-LICENSE.txt').is_file())
+        rule=ROOT/'config/fontconfig/conf.d/50-let-workspace-turn.conf'
+        self.assertIn('<dir prefix="relative">../../waybar</dir>',rule.read_text())
+        try:
+            from fontTools.ttLib import TTFont
+        except ImportError:
+            return
+        sys.path.insert(0,str(ROOT/'config/waybar'))
+        from workspaces import TURN_BASE,TURN_FRAMES,TURN_ICONS
+        cmap=TTFont(font).getBestCmap()
+        expected={TURN_BASE+index*TURN_FRAMES+frame for index in range(len(TURN_ICONS)) for frame in range(TURN_FRAMES)}
+        self.assertEqual(set(cmap), expected | {ord(icon) for icon in TURN_ICONS})
+        for index, icon in enumerate(TURN_ICONS):
+            self.assertEqual(cmap[ord(icon)], cmap[TURN_BASE + index * TURN_FRAMES])
+        self.assertEqual(TTFont(font)['name'].getDebugName(1),'Let Workspace Turn')
+
 if __name__ == '__main__':
     unittest.main()

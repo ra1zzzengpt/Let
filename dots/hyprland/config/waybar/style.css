@@ -140,10 +140,18 @@ button:active { border-radius: 10px; }
 #tray > .needs-attention { -gtk-icon-effect: highlight; }
 
 /* App pills retain their shape when a workspace contains several windows. */
-#workspaces label.apps { min-width: 26px; padding: 0 9px; font-size: 15px; }
+#workspaces label.apps {
+    min-width: 20px;
+    padding: 0 6px;
+    margin: 4px 1px;
+    border-radius: 14px;
+    font-family: "Let Workspace Turn", "Google Sans", "Noto Sans", "Symbols Nerd Font Mono", sans-serif;
+    font-size: 15px;
+    font-weight: normal;
+}
 #workspaces label.apps.active { background-image: none; background-color: @primary; animation: none; }
 #workspaces label.apps.occupied { background-image: none; background-color: @raised; }
-#workspaces label.expanded { border-radius: 18px; padding: 0 12px; }
+#workspaces label.expanded { padding: 0 8px; }
 
 #custom-vpn { padding: 0 10px; margin: 2px; border-radius: 16px; color: @muted; }
 #custom-vpn.connected { background: @raised; color: @sage; }

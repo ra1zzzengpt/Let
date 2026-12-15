@@ -29,13 +29,13 @@ class TypingSoundTests(unittest.TestCase):
         patch_state = patch.object(typing_sound, 'state_path', return_value=self.state)
         patch_state.start()
         self.addCleanup(patch_state.stop)
-        typing_sound._STATE_CACHE = (None, None, True)
+        typing_sound._STATE_CACHE = (None, None, {})
         typing_sound._LAST_PLAYED = 0.0
         typing_sound._KEY_INDEX = 0
 
     def test_synthesizes_valid_wav_samples_with_silent_tail_and_reuses_cache(self):
         paths = typing_sound.ensure_samples(self.cache)
-        expected = {'key-0', 'key-1', 'key-2', 'key-3', 'space', 'delete', 'enter'}
+        expected = {'key-0', 'key-1', 'key-2', 'key-3', 'space', 'delete', 'enter', 'button'}
         self.assertEqual(set(paths), expected)
         for name, path in paths.items():
             with wave.open(str(path), 'rb') as wav:
@@ -107,6 +107,48 @@ class TypingSoundTests(unittest.TestCase):
             self.assertIsNone(typing_sound.player_command('/tmp/test.wav'))
             self.assertFalse(typing_sound.play('enter', directory=self.cache))
 
+    def test_independent_levels_and_mute_apply_in_an_open_window(self):
+        self.assertEqual(typing_sound.volume(), 55)
+        self.state.write_text(json.dumps({'typing_volume': 20, 'button_volume': 75}))
+        self.assertEqual(typing_sound.volume('delete'), 20)
+        self.assertEqual(typing_sound.volume('button'), 75)
+        with patch.object(typing_sound.shutil, 'which', return_value='pw-play'):
+            self.assertIn('--volume=0.20', typing_sound.player_command('key.wav', typing_sound.volume()))
+        with patch.object(typing_sound.shutil, 'which', side_effect=lambda name: name == 'paplay'):
+            self.assertIn('--volume=49152', typing_sound.player_command('click.wav', typing_sound.volume('button')))
+        self.state.write_text(json.dumps({'typing_volume': 0, 'button_sound': False}))
+        with patch.object(typing_sound, 'player_command') as command:
+            self.assertFalse(typing_sound.play('key'))
+            self.assertFalse(typing_sound.play('button'))
+            command.assert_not_called()
+        self.state.write_text(json.dumps({'typing_volume': 'oops', 'button_volume': 210}))
+        self.assertEqual(typing_sound.volume('space'), 55)
+        self.assertEqual(typing_sound.volume('button'), 100)
+
+    def test_dynamic_buttons_click_once_and_background_updates_are_silent(self):
+        gi.require_version('Gtk', '3.0')
+        from gi.repository import Gtk
+        if not Gtk.init_check()[0]:
+            self.skipTest('No GTK display')
+        window = Gtk.OffscreenWindow()
+        self.addCleanup(window.destroy)
+        typing_sound.attach_window(window)
+        typing_sound.attach_window(window)
+        box = Gtk.Box()
+        window.add(box)
+        button, toggle = Gtk.Button(), Gtk.ToggleButton()
+        for widget in (button, toggle):
+            box.add(widget)
+        with patch.object(typing_sound, 'play') as play:
+            window.show_all()
+            toggle.set_active(True)
+            button.set_sensitive(False)
+            button.clicked()
+            play.assert_not_called()
+            button.set_sensitive(True)
+            button.clicked()
+            play.assert_called_once_with('button')
+
     def test_readonly_or_insensitive_entry_never_plays(self):
         event = Mock(keyval=Gdk.KEY_a, state=0)
         readonly = Mock()
@@ -126,6 +168,7 @@ class TypingSoundTests(unittest.TestCase):
             'config/hypr/material/launcher.py',
             'config/hypr/material/wallpaper_picker.py',
             'config/hypr/material/settings.py',
+            'config/hypr/material/widgets.py',
         ):
             self.assertIn('typing_sound.attach_window', (HYPR / rel).read_text(), rel)
         manifest = json.loads((HYPR / 'material-update.json').read_text())

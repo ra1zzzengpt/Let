@@ -10,7 +10,7 @@ ITEMS = [
     ('weather', 'Weather', 'Location and weather units', 'погода город температура location units'),
     ('dev', 'Dev session', 'Applications for your development session', 'разработка приложения сессия запуск свои applications commands'),
     ('keybinds', 'Keyboard shortcuts', 'Add and edit key bindings', 'клавиши сочетания бинды горячие shortcuts keyboard'),
-    ('system', 'System', 'Animations, touchpad, typing sounds and idle locking', 'система анимация тачпад сон блокировка звук звуки печать клавиши animations motion touchpad idle sound typing sfx'),
+    ('system', 'System', 'Animations, touchpad, typing and button sounds, idle locking', 'система анимация тачпад сон блокировка звук звуки печать клавиши громкость кнопки клики animations motion touchpad idle sound volume typing click button sfx'),
     ('about', 'About Let', 'About this desktop', 'о программе версия информация version'),
 ]
 

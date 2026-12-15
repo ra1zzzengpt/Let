@@ -25,6 +25,7 @@ import cairo
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parents[1]/'waybar'))
 import palettes
+import typing_sound
 import weather
 from material_surface import flower, draw_surface
 import widget_layout as layouts
@@ -181,6 +182,7 @@ class Surface:
         overlay=Gtk.Overlay();win.add(overlay)
         area=Gtk.DrawingArea();self.area=area;overlay.add(area);area.connect('draw',self.draw)
         if editing:
+            typing_sound.attach_window(win)
             area.add_events(Gdk.EventMask.BUTTON_PRESS_MASK|Gdk.EventMask.BUTTON_RELEASE_MASK|Gdk.EventMask.POINTER_MOTION_MASK)
             area.connect('button-press-event',self.press);area.connect('motion-notify-event',self.motion);area.connect('button-release-event',self.release)
             win.connect('key-press-event',self.key)
@@ -676,6 +678,7 @@ class Widgets(Gtk.Application):
         if self.editor:self.editor.window.present();return
         if self.chooser:self.chooser.present();return
         win=Gtk.ApplicationWindow(application=self,title='Widget displays');self.chooser=win
+        typing_sound.attach_window(win)
         win.set_decorated(False);win.set_app_paintable(True)
         visual=win.get_screen().get_rgba_visual()
         if visual:win.set_visual(visual)

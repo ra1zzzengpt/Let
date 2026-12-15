@@ -232,6 +232,14 @@ Menus and notifications animate on entry, and panel buttons smoothly change
 hover colours.
 The active workspace flower rotates into place over 420 ms, with its number
 remaining upright. This one-shot panel animation is defined in `waybar/style.css`.
+With **Waybar → Application icons**, switching windows or workspaces turns
+each active workspace icon 360° around its own center in 420 ms. The icons
+ease into motion and settle upright without moving the label. The
+pre-rotated icon glyphs live in `waybar/workspace-turn.ttf` (derived from Nerd
+Fonts Symbols, see `waybar/WORKSPACE-TURN-LICENSE.txt`) and are selected by
+`waybar/workspaces.py`. The updater restarts the stock Waybar process when
+this font changes. If you launch Waybar with custom arguments, fully restart
+it after updating: reloading CSS alone leaves the old font map in memory.
 Set `fastAnimations` to `false` at the top of `config/hypr/config/settings.lua`
 to disable compositor animations.
 
@@ -627,7 +635,7 @@ sidebar navigation:
 | Displays · Lock screen | Live lock preview, per-monitor layout items, reset and lock widget gallery |
 | Waybar | Show/hide and reorder left, center and right modules, workspace buttons, date, time and weather |
 | Keybinds | Create, change and delete shortcuts, including stock ones, and browse every active shortcut |
-| System | Idle lock timeout, keyboard language, typing sounds, touchpad options and reduced motion |
+| System | Idle lock timeout, keyboard language, widget sound levels, touchpad options and reduced motion |
 | About | Entry points and configuration locations |
 
 System changes write `~/.local/state/homelet/system.lua`, which
@@ -792,7 +800,11 @@ bottom screen edge; the search field sits below the results. Type to filter, use
 **↑/↓** to select, **Enter** to launch, or **Esc** to close. Colors follow the
 Fuzzel palette. Fuzzel remains available for connection menus.
 
-Typing in GTK search and input fields across Let popups, the application launcher,
-the wallpaper picker and Settings plays a soft synthesized key click through
-PipeWire (`pw-play` / `paplay`) with no bundled third-party audio assets. Toggle
-**Typing sounds** in **Settings → System**.
+### Widget sounds
+
+**Settings → System → Widget sounds** has separate switches and volume sliders
+for **Typing sounds** and **Button sounds**. Both default to 55%; 0% is silent.
+Adjusting a slider previews the selected sound. Changes apply to open Let GTK
+windows without changing the system output volume or restarting Hyprland.
+The key taps and short button clicks are synthesized locally and played through
+`pw-play` or `paplay`; no third-party sounds are bundled.

@@ -2,6 +2,7 @@
 """Let Settings: a standalone window for the running desktop."""
 import math
 import shlex
+import shutil
 import json
 import os
 from pathlib import Path
@@ -12,6 +13,7 @@ import types
 import settings_backend as backend
 import settings_motion as motion
 import settings_search
+import dots_update
 
 HERE = Path(__file__).resolve().parent
 
@@ -278,6 +280,7 @@ class Settings(Gtk.Application):
         self.sound_timer = None
         self.saving_sound = False
         self.page = 'appearance'
+        self.restart_about = False
         self.search_active = False
         self.panel_section = 'modules-left'
         self.gallery_filter = {'widgets': 'all', 'lockscreen': 'all'}
@@ -2056,7 +2059,7 @@ class Settings(Gtk.Application):
         self.content.pack_start(motion_card, False, False, 0)
 
     def page_about(self):
-        self.heading('About Let', 'Desktop shortcuts and configuration files.')
+        self.heading('About', 'Let desktop information and updates.')
         hero, hero_inner = self.card(pad=18, spacing=12)
         hero_row = Gtk.Box(spacing=16)
         emblem = Gtk.DrawingArea()
@@ -2079,11 +2082,12 @@ class Settings(Gtk.Application):
         info.set_valign(Gtk.Align.CENTER)
         info.pack_start(self.label('Let Desktop', 'card-title'), False, False, 0)
         info.pack_start(
-            self.label('Settings changes apply immediately and persist across login.', 'row-desc'), False, False, 0
+            self.label('Material You dotfiles for Hyprland · Waybar, desktop widgets and lock screen.', 'row-desc'), False, False, 0
         )
         hero_row.pack_start(info, True, True, 0)
         hero_inner.pack_start(hero_row, False, False, 0)
         self.content.pack_start(hero, False, False, 0)
+        self.release_card()
 
         rows = [
             ('Shortcuts', 'Super + I opens Settings · Super + W wallpapers · Super + Shift + W palette', 'appearance'),
@@ -2098,6 +2102,96 @@ class Settings(Gtk.Application):
             blob.pack_start(self.setting_row(title, desc, icon), False, False, 0)
         self.content.pack_start(blob, False, False, 0)
 
+    def release_card(self):
+        card, inner = self.card()
+        self.content.pack_start(card, False, False, 0)
+        inner.pack_start(self.label('Desktop updates', 'card-title'), False, False, 0)
+        try:
+            installed = dots_update.current(backend.CONFIG)
+        except (OSError, ValueError, KeyError, TypeError):
+            inner.pack_start(self.label('Version unavailable. Install the dotfiles with Let first.', 'row-desc'),
+                             False, False, 0)
+            return
+        inner.pack_start(self.label(f'Installed version: {installed}', 'row-title'), False, False, 0)
+        status = self.label('', 'row-desc')
+        inner.pack_start(status, False, False, 0)
+        actions = Gtk.Box(spacing=8)
+        inner.pack_start(actions, False, False, 0)
+
+        def updated(_):
+            # Reopen Settings with the newly installed Python modules and CSS.
+            self.restart_about = True
+            self.quit()
+
+        sddm = Gtk.CheckButton(label='Apply Let login screen (SDDM)')
+        sddm.set_tooltip_text('Requires administrator approval if changed. Takes effect at the next login.')
+        sddm.set_active(Path('/usr/share/sddm/themes/minimal-hyprland/.minimal-hyprland').is_file())
+        sddm.set_no_show_all(True)
+        inner.pack_start(sddm, False, False, 0)
+
+        def install(tag):
+            include_sddm = sddm.get_visible() and sddm.get_active()
+            status.set_text(f'Installing {tag} and restarting desktop services…' +
+                            (' Confirm the SDDM change when prompted. It will appear at the next login.'
+                             if include_sddm else ''))
+            self.work(lambda: dots_update.install(tag, backend.CONFIG, backend.STATE, sddm=include_sddm),
+                      'Desktop updated.', done=updated, failed=status.set_text)
+
+        def checked(release, error):
+            if card.get_parent() is None:
+                return False
+            check.set_sensitive(True)
+            if error:
+                status.set_text('Could not check for updates: ' + error)
+                return False
+            if not release:
+                status.set_text('No stable GitHub release published yet.')
+                return False
+            tag = release.tag
+            if dots_update.version(tag) > dots_update.version(installed):
+                status.set_text(f'Version {tag} is available. Updating backs up your files and restarts '
+                                'desktop services and Settings. Save any open widget edits first.')
+                if shutil.which('sddm'):
+                    sddm.show()
+                update = self.button(f'Update to {tag}', lambda _: install(tag), 'primary-btn')
+                actions.pack_start(update, False, False, 0)
+                update.show_all()
+            else:
+                status.set_text(f'Up to date · Latest release: {tag}')
+            if release.url:
+                notes = Gtk.LinkButton.new_with_label(release.url, 'Release notes')
+                actions.pack_start(notes, False, False, 0)
+                notes.show_all()
+            return False
+
+        def query():
+            try:
+                release = dots_update.latest()
+            except Exception as error:
+                GLib.idle_add(checked, None, str(error))
+            else:
+                GLib.idle_add(checked, release, None)
+
+        def refresh(*_):
+            sddm.hide()
+            for child in actions.get_children():
+                if child != check:
+                    child.destroy()
+            check.set_sensitive(False)
+            status.set_text('Checking GitHub Releases…')
+            threading.Thread(target=query, daemon=True).start()
+
+        check = self.button('Check for updates', refresh)
+        actions.pack_start(check, False, False, 0)
+        refresh()
+
 
 if __name__ == '__main__':
-    raise SystemExit(Settings().run(sys.argv))
+    app = Settings()
+    if '--about' in sys.argv:
+        sys.argv.remove('--about')
+        app.page = 'about'
+    result = app.run(sys.argv)
+    if app.restart_about:
+        os.execv(sys.executable, [sys.executable, str(backend.CONFIG / 'hypr/material/settings.py'), '--about'])
+    raise SystemExit(result)

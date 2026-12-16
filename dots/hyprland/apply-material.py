@@ -91,6 +91,7 @@ LEGACY = {
     },
     'hypr/material/settings.css': {'4407e9459579f073f4fe2a8f0572ddd8373de3ef9454cea33c72321db97411df'},
     'hypr/material/settings.py': {
+        'bb45da6c6ed1ecd20737f2ce795b41b3acbe84d10bbf81e694e211ec560fc006',
         'bab97e7baa2042f1daab8f42180bdd61b48fc5fad09489e776bb210afa97bcdc',
         '03c1cd22ba5e263fecd99760759d51e7a4a69e9884bc165125ea577d9e4bc33f',
         '4b46c21972949be0e7165853e0521d8ed3de9c78de2cf6c44fdbd960feb4df65',
@@ -102,6 +103,7 @@ LEGACY = {
         '5c32ad0cb5022ecc85fa3145aa0d0c862eddb06e03802c1f8bd53e3de810f2c3',
     },
     'hypr/material/settings_search.py': {
+        'f2099ca4c7311266afd6c1d451de45e6e34d8b1975a7b5330801783c346bcedd',
         '9d48518be86bd844674425cfa884dd7bbb9c3d8c0314abf53ebc70c93f8509ea',
         '937641faef9828b144193d1681e7f343b6f82b5e4ee3f91661f9a056fb4b1f32',
         '952416df7cbb467ab770bd0899abb013237f399d4ee00fd58e84757f577d812d',
@@ -151,24 +153,76 @@ def reload_waybar(font_changed):
     subprocess.run(['pkill', '-USR2', '-u', uid, '-x', 'waybar'], capture_output=True, timeout=5)
 
 
-def reload_session(config, font_changed=False):
-    # Load updated renderer code as well as updated artwork. Wait for the old
-    # singleton to release its lock before Hyprland's reload starts a new one.
-    material = re.escape(str(config / 'hypr/material'))
-    waybar = re.escape(str(config / 'waybar'))
-    pattern = r'^(/usr/bin/)?python3 (' + material + r'/(wallpaper|widgets)\.py|' + waybar + r'/workspaces\.py)$'
-    found = subprocess.run(['pgrep', '-u', str(os.getuid()), '-f', pattern],
-                           text=True, capture_output=True)
-    for value in found.stdout.split():
-        pid = int(value)
+def process_ids(pattern):
+    found = subprocess.run(['pgrep', '-u', str(os.getuid()), '-fx', pattern],
+                           text=True, capture_output=True, timeout=5)
+    if found.returncode not in (0, 1):
+        raise RuntimeError('Could not inspect desktop services.')
+    return {int(pid) for pid in found.stdout.split()}
+
+
+def stop_processes(pattern):
+    pids = process_ids(pattern)
+    for pid in pids:
         try:
             os.kill(pid, signal.SIGTERM)
         except ProcessLookupError:
-            continue
-        for _ in range(20):
-            if not Path(f'/proc/{pid}').exists():
-                break
-            time.sleep(.05)
+            pass
+    # Wait for the old singletons to release their locks before config.reloaded.
+    for _ in range(60):
+        if not any(Path(f'/proc/{pid}').exists() for pid in pids):
+            return
+        time.sleep(.05)
+    raise RuntimeError('Timed out stopping a desktop service.')
+
+
+def workers(config, clipboard=False):
+    commands = {name: r'(/usr/bin/)?python3 ' + re.escape(str(config / path)) for name, path in (
+        ('wallpaper', 'hypr/material/wallpaper.py'), ('widgets', 'hypr/material/widgets.py'),
+        ('workspaces', 'waybar/workspaces.py'))}
+    if clipboard:
+        db = Path(os.getenv('XDG_CACHE_HOME', Path.home()/'.cache')) / 'minimal-hyprland/clipboard.db'
+        for kind in ('text', 'image'):
+            commands[f'{kind} clipboard'] = (f'(/usr/bin/)?wl-paste --type {kind} --watch cliphist '
+                                            f'-db-path {re.escape(str(db))} -max-items 200 -min-store-length 1 store')
+    return commands
+
+
+def reload_release(config, stock):
+    """Strict counterpart of the best-effort CLI reload, including login-only services."""
+    def run(*command):
+        return subprocess.run(command, capture_output=True, text=True, timeout=10, check=True).stdout.strip()
+
+    expected = workers(config, clipboard=True)
+    stop_processes('|'.join(expected.values()))
+    run('hyprctl', 'reload')  # hyprland.lua restarts the five singletons above.
+    errors = run('hyprctl', 'configerrors')
+    if errors:
+        raise RuntimeError('Hyprland: ' + errors)
+    run('python3', str(config / 'hypr/material/settings.py'), '--install-launcher')
+    run('makoctl', 'reload')
+    run('systemctl', '--user', 'try-restart', 'hyprpolkitagent.service')
+    for name in stock:
+        pattern = '(/usr/bin/)?' + name
+        stop_processes(pattern)
+        run('hyprctl', 'eval', f'hl.exec_cmd("{name}")')
+        expected[name] = pattern
+    if 'waybar' not in stock:
+        # A custom bar must retain its command line.
+        reload_waybar(False)
+    subprocess.run(['pkill', '-USR1', '-u', str(os.getuid()), '-x', 'kitty'], capture_output=True, timeout=5)
+    deadline = time.monotonic() + 6
+    while True:
+        time.sleep(.2)
+        missing = [name for name, pattern in expected.items() if not process_ids(pattern)]
+        if not missing:
+            return
+        if time.monotonic() >= deadline:
+            raise RuntimeError('Failed to restart: ' + ', '.join(missing))
+
+
+def reload_session(config, font_changed=False):
+    stop_processes('|'.join(workers(config).values()))
     for command in (["hyprctl", "reload"], ["python3", str(config / "hypr/material/settings.py"), "--install-launcher"], ["makoctl", "reload"],
                     ["pkill", "-USR1", "-u", str(os.getuid()), "-x", "kitty"]):
         try:
@@ -184,8 +238,46 @@ def reload_session(config, font_changed=False):
         print('Restart Waybar manually to load the new workspace icons.')
 
 
-def changes(config, state):
+def sddm_update_needed():
+    check = subprocess.run(['/usr/bin/bash', str(ROOT/'install-sddm.sh'), '--check'],
+                           capture_output=True, text=True, timeout=10)
+    if check.returncode not in (0, 2):
+        raise RuntimeError(check.stderr.strip() or 'Could not verify the SDDM theme.')
+    return check.returncode == 2
+
+
+def apply_sddm():
+    # Only the theme installer runs as root. Never restart the display manager.
+    result = subprocess.run(['pkexec', '--disable-internal-agent', '/usr/bin/bash', str(ROOT/'install-sddm.sh')],
+                            capture_output=True, text=True, timeout=180, stdin=subprocess.DEVNULL)
+    if result.returncode in (126, 127):
+        raise RuntimeError('SDDM authorization cancelled or denied.')
+    if result.returncode:
+        raise RuntimeError('SDDM: ' + (result.stderr.strip() or 'Theme installation failed.'))
+
+
+def material_lock_change():
+    # Only upgrade an existing Let build, never replace the system locker.
+    binary = Path.home()/'.local/lib/homelet/hyprlock'
+    if not binary.is_file() or not binary.with_name('lock-widgets-v1').is_file():
+        return None
+    if binary.is_symlink():
+        raise RuntimeError('Refusing to replace a custom Hyprlock symlink.')
+    with tempfile.TemporaryDirectory(prefix='let-lock-') as tmp:
+        build = subprocess.run(['bash', str(ROOT/'tools/build-material-lock.sh')],
+                               env=dict(os.environ, HOMELET_LOCK_DEST=tmp), capture_output=True, timeout=900)
+        if build.returncode:
+            raise RuntimeError('Could not build the updated Material Hyprlock. Check the build dependencies.')
+        return ('native/hyprlock', binary, binary.read_bytes(), (Path(tmp)/'hyprlock').read_bytes())
+
+
+def changes(config, state, tag=None):
     baseline = json.loads((ROOT / 'material-update.json').read_text())
+    release = runpy.run_path(str(ROOT / 'config/hypr/material/dots_update.py'))
+    record = (config / release['RECEIPT']).resolve()
+    previous = record.read_bytes() if record.exists() else None
+    prior = json.loads(previous) if previous else {}
+    pristine = prior.get('files', {})
     installed = {}
     for receipt in state.glob('*/manifest.json'):
         for row in json.loads(receipt.read_text()):
@@ -195,6 +287,7 @@ def changes(config, state):
         source = ROOT / 'config' / relative
         target = (config / relative).resolve()
         old = target.read_bytes() if target.exists() else None
+        old_hash = digest(old) if old is not None else None
         new = source.read_bytes()
         if relative == 'waybar/config.jsonc':
             # Add new stock modules once. Keep existing handlers, personalized
@@ -254,12 +347,20 @@ def changes(config, state):
             if relative.endswith('.lua'):
                 invocation = invocation.replace('"', chr(92) + '"')
             new = old.replace(b'pidof hyprlock || hyprlock', ('pidof hyprlock || ' + invocation).encode())
-        elif (old != new and (digest(old) if old is not None else None) != original
-              and (digest(old) if old is not None else None) not in installed.get(str(target), set())
-              and (digest(old) if old is not None else None) not in LEGACY.get(relative, set())):
+        elif (old != new and old_hash != original
+              and not (old is not None and old_hash == pristine.get(relative))
+              and old_hash not in installed.get(str(target), set())
+              and old_hash not in LEGACY.get(relative, set())):
             raise RuntimeError(f'Local changes in {target}; merge that file before applying. Nothing written.')
         if old != new:
             result.append((relative, target, old, new))
+    receipt = release['source_receipt'](ROOT, tag)
+    if tag and prior.get('lock_patch') != json.loads(receipt)['lock_patch']:
+        native = material_lock_change()
+        if native:
+            result.append(native)
+    if previous != receipt:
+        result.append((release['RECEIPT'], record, previous, receipt))
     return result
 
 
@@ -301,11 +402,20 @@ def main():
     p.add_argument('--config-dir', type=Path, default=Path(os.getenv('XDG_CONFIG_HOME', Path.home()/'.config')))
     p.add_argument('--state-dir', type=Path, default=Path(os.getenv('XDG_STATE_HOME', Path.home()/'.local/state'))/'homelet/material-backups')
     p.add_argument('--restore', type=Path)
+    p.add_argument('--release', help='Apply this GitHub tag and verify the live desktop')
+    p.add_argument('--sddm', action='store_true', help='Include the Let SDDM theme in a release update')
     args = p.parse_args()
+    if args.sddm and not args.release:
+        p.error('--sddm requires --release')
+    if args.release:
+        if args.restore or args.no_reload or args.check or not os.getenv('HYPRLAND_INSTANCE_SIGNATURE'):
+            p.error('Release updates require a running Hyprland session.')
+        update_sddm = args.sddm and sddm_update_needed()
+        stock = [name for name in ('waybar', 'hypridle') if len(process_ids('(/usr/bin/)?' + name)) == 1]
     if args.restore:
         manifest = restore(args.restore, args.check)
     else:
-        updates = changes(args.config_dir, args.state_dir)
+        updates = changes(args.config_dir, args.state_dir, args.release)
         for relative, *_ in updates:
             print('Update', relative)
         if args.check:
@@ -338,7 +448,19 @@ def main():
                     write(target, old)
             raise
         print(f'Backup: {backup}')
-    if not args.check and not args.no_reload:
+    if args.release:
+        try:
+            reload_release(args.config_dir, stock)
+            if update_sddm:
+                apply_sddm()  # Last step: a failed user-session reload never touches SDDM.
+        except Exception as error:
+            try:
+                restore(backup)
+                reload_release(args.config_dir, stock)
+            except Exception as rollback:
+                raise RuntimeError(f'{error}. Recovery incomplete: {rollback}. Backup: {backup}') from error
+            raise RuntimeError(f'{error}. Restored the previous release.') from error
+    elif not args.check and not args.no_reload:
         reload_session(args.config_dir, any(row['relative'] in WORKSPACE_FONTS for row in manifest))
 
 

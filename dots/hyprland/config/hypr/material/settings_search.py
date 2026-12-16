@@ -19,7 +19,7 @@ GROUPS = {
         ('server', 'Server', 'SSH host, port and monitoring agent', 'сервер подключение хост порт ssh agent monitoring'),
         ('dev', 'Dev session', 'Applications for your development session', 'разработка приложения сессия запуск свои applications commands'),
     ],
-    '': [('about', 'About Let', 'Desktop information and configuration files', 'о программе версия информация version')],
+    '': [('about', 'About', 'Let desktop version, updates and configuration files', 'о программе версия информация дотсы обновить обновление обновления релиз release dots sddm вход')],
 }
 
 

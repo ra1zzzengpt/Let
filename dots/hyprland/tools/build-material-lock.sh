@@ -19,8 +19,9 @@ fi
 cmake -S "$cache/source" -B "$cache/build" -DCMAKE_BUILD_TYPE=Release
 cmake --build "$cache/build" -j "${HOMELET_BUILD_JOBS:-4}"
 "$cache/build/hyprlock" --version
-install -d "$HOME/.local/lib/homelet"
-install -m 755 "$cache/build/hyprlock" "$HOME/.local/lib/homelet/hyprlock.new"
-mv "$HOME/.local/lib/homelet/hyprlock.new" "$HOME/.local/lib/homelet/hyprlock"
-touch "$HOME/.local/lib/homelet/lock-widgets-v1"
+destination=${HOMELET_LOCK_DEST:-$HOME/.local/lib/homelet}
+install -d "$destination"
+install -m 755 "$cache/build/hyprlock" "$destination/hyprlock.new"
+mv "$destination/hyprlock.new" "$destination/hyprlock"
+touch "$destination/lock-widgets-v1"
 echo 'Material lock installed; system Hyprlock remains available as fallback.'

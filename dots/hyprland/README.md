@@ -432,6 +432,43 @@ profiles may intentionally differ from the legacy update hashes.
 Fastfetch устанавливается вместе с дотсами: пакет `fastfetch` и сохранённый
 конфиг `~/.config/fastfetch/config.jsonc` с белым логотипом Arch.
 
+## Обновление из Settings
+
+**Super+I → About** показывает установленную версию и при открытии проверяет
+последний стабильный [GitHub Release](https://github.com/ra1zzzengpt/Let/releases).
+**Check for updates** повторяет проверку. **Update to …** появляется только для
+более новой версии: `1.0`, `v1.0` и `1.0.0` равнозначны. До первого релиза
+доступна только проверка. Для перехода со старой установки без этой страницы
+один раз примени `apply-material.py` из раздела выше и заново открой Settings.
+
+Сохрани правки виджетов. По нажатию Settings скачивает архив выбранного тега и
+запускает его `apply-material.py` с правами текущего пользователя. Обновляются
+файлы из `material-update.json`, включая Fastfetch, скрипт снимков экрана и
+модули Waybar, без `git pull` и переустановки системных пакетов. При изменении
+патча Material Hyprlock обновлятор пересобирает уже установленную локальную
+сборку Let во временном каталоге. Системный Hyprlock не заменяется. При
+конфликте с локальными правками запись не начинается. Резервная копия в
+`~/.local/state/homelet/material-backups/` включает и сведения о версии.
+
+Если установлен SDDM, рядом с обновлением доступен **Apply Let login screen
+(SDDM)**. Для установленной темы Let он уже включён. Если файлы отличаются,
+после проверки рабочего стола Polkit запросит права только для установщика
+темы из выбранного релиза. При отмене авторизации откатывается всё обновление.
+Старая тема сохраняется отдельно в `/var/lib/homelet/sddm-backups/`. Новая
+тема появится при следующем входе: перезапуск SDDM завершил бы текущую сессию.
+
+Hyprland перечитывает конфигурацию и запускает заново обои, виджеты, трекер
+рабочих столов и оба наблюдателя буфера обмена. Перезапускаются работающие
+штатные Waybar и Hypridle, активный пользовательский агент Polkit; Mako и Kitty
+перечитывают конфиги. При сбое применения выполняется откат и повторная
+загрузка прежней конфигурации. После успеха Settings заново открывается на
+About. Текущая сессия и активный Hyprlock не завершаются.
+
+Для выпусков используй стабильные теги `1.0`, `1.1`, `v1.2.3` и т. п. Первый
+выпуск — `1.0`. Версия обновления берётся из тега GitHub Release, при установке
+из Git учитывается ближайший тег. Для установки из архива без `.git` перед
+выпуском обнови `dots/hyprland/VERSION`.
+
 ## Отдельная установка и регулярные обновления
 
 ```sh
@@ -639,7 +676,7 @@ Search accepts English and Russian keywords.
 | Sounds & motion | Widget sound levels, custom button clicks and animations |
 | Keyboard & touchpad | Input languages, language shortcut, tap and scrolling behavior |
 | Services | Weather, GitHub, Server and Dev session each have a separate page |
-| About Let | Entry points and configuration locations |
+| About | Installed version, GitHub release updates, shortcuts and configuration locations |
 
 System changes write `~/.local/state/homelet/system.lua`, which
 `hypr/config/settings.lua` loads after the stock options. The lock timeout is

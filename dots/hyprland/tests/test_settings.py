@@ -333,6 +333,50 @@ class SettingsTest(unittest.TestCase):
             self.assertEqual(app.panel_section, 'group/date-weather')
             self.assertEqual(b.read_bar(), self.data)
 
+    def test_about_only_offers_newer_releases_and_reopens_on_success(self):
+        import settings
+        from gi.repository import Gtk
+        if not Gtk.init_check()[0]:
+            self.skipTest('No GTK display')
+        app = settings.Settings()
+        app.content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        self.addCleanup(app.content.destroy)
+        release = settings.dots_update.Release
+        record = b.CONFIG / settings.dots_update.RECEIPT
+        record.parent.mkdir(parents=True)
+        record.write_text('{"tag":"1.0"}')
+
+        def buttons(widget):
+            if isinstance(widget, Gtk.Button):
+                yield widget
+            elif isinstance(widget, Gtk.Container):
+                for child in widget.get_children():
+                    yield from buttons(child)
+
+        def actions():
+            return {button.get_label(): button for button in buttons(app.content)
+                    if not isinstance(button, Gtk.CheckButton) or button.get_visible()}
+
+        responses = [None, TimeoutError('Offline'), release('v1.0.0', ''), release('1.1', 'https://github.com/')]
+        with patch.object(settings.dots_update, 'latest', side_effect=responses), \
+             patch.object(settings.shutil, 'which', return_value='/usr/bin/sddm'), \
+             patch.object(settings.dots_update, 'install') as install, \
+             patch.object(settings.threading, 'Thread', side_effect=lambda target, **kw: Mock(start=target)), \
+             patch.object(settings.GLib, 'idle_add', side_effect=lambda cb,*args: cb(*args)), \
+             patch.object(app, 'work', side_effect=lambda task, msg, done, failed: done(task())), \
+             patch.object(app, 'quit') as quit_app:
+            app.page_about()
+            for _ in range(3):
+                self.assertEqual(list(actions()), ['Check for updates'])
+                actions()['Check for updates'].clicked()
+            self.assertIn('Release notes', actions())
+            install.assert_not_called()
+            actions()['Apply Let login screen (SDDM)'].set_active(True)
+            actions()['Update to 1.1'].clicked()
+            install.assert_called_once_with('1.1', b.CONFIG, b.STATE, sddm=True)
+            self.assertTrue(app.restart_about)
+            quit_app.assert_called_once()
+
     def test_app_activity_toggle_and_path_use_the_publishers_database(self):
         import settings
         from gi.repository import Gtk

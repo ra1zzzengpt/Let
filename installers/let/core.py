@@ -234,6 +234,8 @@ def restore(backup, check=True):
 def prepare_dots(plan, destination):
     ignored=shutil.ignore_patterns('__pycache__','*.pyc','*.example.json','host.example.lua','host.lua','github.json','ssh.json','weather.json','session.json')
     shutil.copytree(ROOT/'dots/hyprland/config',destination,ignore=ignored)
+    release = runpy.run_path(str(destination/'hypr/material/dots_update.py'))
+    (destination/release['RECEIPT']).write_bytes(release['source_receipt'](ROOT/'dots/hyprland'))
     user=plan['user'];bar=destination/'waybar'
     (bar/'github.json').write_text(json.dumps({'username':user['github']},indent=2)+'\n')
     ssh={'host':user['host'],'port':user['port']}

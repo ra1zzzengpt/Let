@@ -946,3 +946,9 @@ without sound on all displays. Install `mpvpaper` (optional, AUR on Arch) and
 `ffmpeg`. Keep the video in place. **Stop** or selecting a still with Super+W
 returns to static mode. The last image remains the lock-screen and missing-video
 fallback. No video is copied into the dotfiles.
+
+### Package updates
+
+**Settings → Update** checks Pacman (`checkupdates` from `pacman-contrib`,
+using a temporary database) and AUR (`paru -Qua` or `yay -Qua`) independently.
+Filter by package or version and refresh either list. Nothing is installed.

@@ -7,6 +7,7 @@ GROUPS = {
         ('waybar', 'Waybar', 'Panel modules, workspace icons and layout', 'панель вейбар иконки рабочие столы workspaces modules icons'),
     ],
     'System': [
+        ('update', 'Update', 'Available Pacman and AUR packages', 'обновления пакеты arch yay paru checkupdates'),
         ('displays', 'Displays', 'Scaling for each monitor', 'экран монитор масштаб разрешение scale resolution'),
         ('system', 'Sounds & motion', 'Typing, button sounds and animations', 'система анимация анимации эффекты волна звук звуки печать печати нажатия громкость кнопки кнопок клики sound volume typing click button sfx serpantinum wav custom щелчок свой'),
         ('activity', 'App activity', 'Track time in focused apps and locate the history database', 'статистика активность приложений учёт отслеживание время хранение история папка путь данные tracking database path screen time usage privacy'),

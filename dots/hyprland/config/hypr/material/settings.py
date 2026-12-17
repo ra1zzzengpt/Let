@@ -70,6 +70,12 @@ def draw_vector_icon(cr, kind, size, hex_color, accent_color=None):
         widget.color(cr, accent_color or '#1f1f1f')
         cr.arc(c, c, r * 0.32, 0, math.tau)
         cr.fill()
+    elif kind == 'update':
+        cr.arc(c, c, r, -1.1, 3.8)
+        cr.stroke()
+        cr.move_to(c, c-r*.55); cr.line_to(c, c+r*.48)
+        cr.move_to(c-r*.4, c+r*.08); cr.line_to(c, c+r*.48); cr.line_to(c+r*.4, c+r*.08)
+        cr.stroke()
     elif kind == 'activity':
         for i, height in enumerate((.34, .64, .48)):
             x = size * (.24 + .26*i)
@@ -2077,6 +2083,74 @@ class Settings(Gtk.Application):
             'Motion updated.',
         )
         self.content.pack_start(motion_card, False, False, 0)
+
+    def page_update(self):
+        import package_updates
+        self.heading('Update', 'Available packages · read-only. No downloads of packages or system changes.')
+        search = Gtk.SearchEntry(placeholder_text='Filter packages or versions')
+        self.content.pack_start(search, False, False, 0)
+
+        def section(source):
+            card, inner = self.card()
+            self.content.pack_start(card, False, False, 0)
+            items = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+            status = self.label('', 'row-desc')
+            packages = []
+            limit = 30
+
+            def render(*_):
+                for child in items.get_children():
+                    child.destroy()
+                query = search.get_text().strip().casefold()
+                matches = [row for row in packages if query in ' '.join(row).casefold()]
+                for name, old, new in matches[:limit]:
+                    row = Gtk.Box(spacing=12)
+                    label = self.label(name, 'row-title')
+                    label.set_selectable(True)
+                    row.pack_start(label, True, True, 0)
+                    row.pack_end(self.label(f'{old} → {new}', 'row-desc'), False, False, 0)
+                    items.pack_start(row, False, False, 0)
+                if packages and not matches:
+                    items.pack_start(self.label('No matches', 'muted'), False, False, 0)
+                if len(matches) > limit:
+                    items.pack_start(self.button(f'Show more · {len(matches)-limit} left', more), False, False, 0)
+                items.show_all()
+
+            def more(_):
+                nonlocal limit
+                limit += 30
+                render()
+
+            def done(rows, error):
+                if card.get_parent() is None:
+                    return False
+                packages[:] = rows
+                refresh.set_sensitive(True)
+                status.set_text(error or (f'{len(rows)} available' if rows else 'Up to date'))
+                render()
+                return False
+
+            def query():
+                GLib.idle_add(done, *package_updates.check(source))
+
+            def check(*_):
+                nonlocal limit
+                refresh.set_sensitive(False)
+                status.set_text('Checking…')
+                limit = 30
+                packages.clear()
+                render()
+                threading.Thread(target=query, daemon=True).start()
+
+            refresh = self.button('Refresh', check, 'pill-btn')
+            inner.pack_start(self.setting_row(source, controls=(refresh,)), False, False, 0)
+            inner.pack_start(status, False, False, 0)
+            inner.pack_start(items, False, False, 0)
+            search.connect('search-changed', render)
+            check()
+
+        for source in ('Pacman', 'AUR'):
+            section(source)
 
     def page_about(self):
         self.heading('About', 'Let desktop information and updates.')

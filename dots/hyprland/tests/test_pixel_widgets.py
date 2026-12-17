@@ -29,6 +29,10 @@ class PixelFaces(unittest.TestCase):
             frames.append(pixels)
         return frames
 
+    def test_uptime(self):
+        self.assertEqual(w.FAMILIES['system_uptime'], 'uptime')
+        self.assertNotEqual(self.render('system_uptime'), self.render('system_uptime', {'uptime':{'seconds':90061}}))
+
     def test_network_graph(self):
         self.assertEqual(w.FAMILIES['network_graph'], 'network')
         sample = {'rx': 2048, 'tx': 600, 'history': {'rx':[0,None,2048], 'tx':[123,200,600]}}

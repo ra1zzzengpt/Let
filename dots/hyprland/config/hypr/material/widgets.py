@@ -413,6 +413,37 @@ class Surface:
                 fitted_text(cr, detail, 38, y+18, 11, muted, w-58)
         text(cr, 'Cached · offline' if commits.get('stale') else 'Public authored commits · refreshed every 10 min', 14, h-12, 10, muted)
 
+    def draw_system_uptime(self, cr, w, h, data):
+        accent, fg, muted = self.app.colors[3:6]
+        seconds = data.get('seconds')
+        if seconds is None:
+            values = ['—']*3
+            detail = 'Waiting for system uptime'
+        else:
+            minutes = int(seconds)//60
+            values = [str(minutes//1440), f'{minutes//60%24:02}', f'{minutes%60:02}']
+            boot = dt.datetime.now() - dt.timedelta(seconds=seconds)
+            detail = boot.strftime('Booted %d %b  ·  %H:%M')
+        cr.save()
+        cr.set_line_cap(cairo.LINE_CAP_ROUND)
+        # A 24-petal dial counts complete hours of this uptime day.
+        for i in range(24):
+            cr.save(); cr.translate(71, 78); cr.rotate(i*math.tau/24)
+            color(cr, accent, 1 if seconds is not None and i < int(seconds//3600)%24 else .28)
+            cr.set_line_width(6); cr.move_to(0,-48); cr.line_to(0, -61 if not i%6 else -56); cr.stroke()
+            cr.restore()
+        fitted_text(cr, values[0], 71, 84, 38, fg, 76, center=True)
+        text(cr, 'DAY' if values[0]=='1' else 'DAYS', 71, 103, 10, muted, center=True)
+        text(cr, 'SYSTEM UPTIME', 153, 36, 12, accent)
+        for index, (label, value) in enumerate(zip(('HOURS','MINUTES'), values[1:])):
+            x = 187 + index*92
+            fitted_text(cr, value, x, 89, 51, fg, 75, center=True)
+            text(cr, label, x, 106, 10, muted, center=True)
+        for y in (65, 81):
+            color(cr, accent); cr.arc(233, y, 3, 0, math.tau); cr.fill()
+        fitted_text(cr, detail, 153, 135, 13, muted, w-162)
+        cr.restore()
+
     def draw_network_graph(self, cr, w, h, data):
         from server_status import format_rate
         accent, fg, muted = self.app.colors[3:6]
@@ -455,6 +486,8 @@ class Surface:
         accent,fg,muted=self.app.colors[3:6]
         feed=getattr(self.app,'feeds',None)
         data=feed.data.get(FAMILIES.get(kind),{}) if feed else {}
+        if kind == 'system_uptime':
+            return self.draw_system_uptime(cr, w, h, data)
         if kind == 'network_graph':
             return self.draw_network_graph(cr, w, h, data)
         title=layouts.SPECS[kind][0]

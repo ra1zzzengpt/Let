@@ -975,3 +975,6 @@ Do not replace release symlinks. Sign in again to reload.
 In **Desktop widgets** or **Lock screen**, choose **Network Graph** for paired
 rounded bars above and below a shared baseline. Download and upload share a
 scale and the last 40 samples with Network traffic. Dots mark missing history.
+
+**System Uptime** shows days, hours, minutes and local boot time. A 24-tick
+sun dial fills over each uptime day. It shares the original Uptime feed.

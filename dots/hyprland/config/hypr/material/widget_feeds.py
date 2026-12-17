@@ -12,7 +12,7 @@ import server_status
 
 FAMILIES = {'github_activity':'github', 'github_streak':'github',
             'server':'server', 'server_network':'server', 'server_containers':'server',
-            'network_graph':'network', 'network':'network', 'uptime':'uptime', 'app_activity':'apps'}
+            'system_uptime':'uptime', 'network_graph':'network', 'network':'network', 'uptime':'uptime', 'app_activity':'apps'}
 INTERVALS = {'github':600, 'commits':600, 'server':10, 'network':5, 'uptime':30, 'apps':15}
 CONFIG = Path(__file__).resolve().parents[2]/'waybar'
 

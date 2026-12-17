@@ -1,9 +1,0 @@
-<?xml version='1.0' encoding='utf-8'?>
-<resources>
-  <string name="slot_1">Left · top</string>
-  <string name="slot_2">Left · middle</string>
-  <string name="slot_3">Left · bottom</string>
-  <string name="slot_4">Right · top</string>
-  <string name="slot_5">Right · middle</string>
-  <string name="slot_6">Right · bottom</string>
-</resources>

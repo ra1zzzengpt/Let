@@ -1,7 +1,7 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.homelet.watchface.bubble" android:versionCode="5" android:versionName="1.4">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.homelet.watchface.arcs" android:versionCode="5" android:versionName="1.4">
     <uses-sdk android:minSdkVersion="33" android:targetSdkVersion="35" />
     <uses-feature android:name="android.hardware.type.watch" android:required="true" />
-    <application android:label="Let Bubble" android:hasCode="false" android:allowBackup="false">
+    <application android:label="Let Bubble Arcs" android:hasCode="false" android:allowBackup="false">
         <property android:name="com.google.wear.watchface.format.version" android:value="1" />
         <meta-data android:name="com.google.android.wearable.standalone" android:value="true" />
     </application>

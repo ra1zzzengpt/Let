@@ -60,7 +60,7 @@ whole collection or pick the pieces you want.
 | **Browsers & websites** | Zen and Firefox styling, plus themes for frequently used sites | [Zen](themes/zen/README.md) · [Firefox](themes/firefox/README.md) |
 | **Messaging** | Telegram Desktop and Android themes | [Telegram](themes/telegram/README.md) |
 | **Android widgets** | GitHub activity, weather, photos, live clocks and a Dev / Life switch | [LetWidgets](apps/devwidgets/README.md) |
-| **Wear OS** | Let Bubble, Pixel and Stretch watchfaces | [Watchfaces](apps/watchface/README.md) |
+| **Wear OS** | Let Bubble Arcs | [Watchface](apps/watchface/README.md) |
 | **Developer tools** | Server metrics agent, License Header and Docker Build IDE plugins | [Agent](apps/server-agent/README.md) · [License Header](apps/license-header/README.md) · [Docker Build](apps/docker-build/README.md) |
 | **Installation** | Quick desktop setup, optional advanced mode, backups and restoration | [Let installer](installers/let/README.md) |
 
@@ -138,8 +138,7 @@ The Dev / Life switch uses Android's Do Not Disturb access.
 [Download LetWidgets](apps/devwidgets/dist/LetWidgets-4.8-standalone.apk) · [App guide](apps/devwidgets/README.md)
 
 **Let Bubble Arcs 1.4** is a Wear OS 4+ watchface with large sculpted digits,
-four curved complications and two side slots. It installs alongside Bubble 1.2.
-[Let Pixel 1.4](apps/watchface/dist/Let-Pixel-1.4.apk) updates Pixel in place.
+four curved complications and two side slots.
 
 [Download Let Bubble Arcs](apps/watchface/dist/Let-Bubble-Arcs-1.4.apk) · [Preview & build guide](apps/watchface/README.md)
 

@@ -465,6 +465,59 @@ class Surface:
                 fitted_text(cr, detail, 38, y+18, 11, muted, w-58)
         text(cr, 'Cached · offline' if commits.get('stale') else 'Public authored commits · refreshed every 10 min', 14, h-12, 10, muted)
 
+    def draw_music_player(self, cr, w, h, data):
+        accent, fg, muted = self.app.colors[3:6]
+        playing = data.get('status') == 'playing'
+        cr.save(); cr.translate(79, 86)
+        # Die-cut sleeve: scalloped edge, cropped artwork or a grooved vinyl disc.
+        for i in range(241):
+            angle = i*math.tau/240
+            radius = 66+4*math.cos(10*angle)
+            cr.line_to(radius*math.cos(angle), radius*math.sin(angle))
+        cr.close_path(); color(cr, accent); cr.set_line_width(5); cr.stroke_preserve(); cr.clip()
+        cover = data.get('cover')
+        if cover:
+            cw, ch = cover.get_width(), cover.get_height()
+            scale = 142/min(cw, ch)
+            cr.scale(scale, scale)
+            Gdk.cairo_set_source_pixbuf(cr, cover, -cw/2, -ch/2); cr.paint()
+        else:
+            for radius in range(30, 67, 7):
+                color(cr, muted, .5); cr.set_line_width(2)
+                cr.arc(0, 0, radius, 0, math.tau); cr.stroke()
+            color(cr, accent); cr.arc(0, 0, 22, 0, math.tau); cr.fill()
+            color(cr, self.app.colors[1]); cr.arc(0, 0, 6, 0, math.tau); cr.fill()
+        cr.restore()
+        cr.save(); cr.translate(168, 0)
+        width = w-184
+        label = {'playing':'NOW PLAYING', 'paused':'PAUSED'}.get(data.get('status'), 'MUSIC PLAYER')
+        text(cr, label, 0, 28, 11, accent)
+        for i, size in enumerate((7,15,10,18,8)):
+            length = size if playing else 4
+            color(cr, accent); rounded(cr, width-40+8*i, 24-length/2, 4, length, 2); cr.fill()
+        for y, value, size, shade in ((65, data.get('title') or data.get('instance') or 'Nothing playing', 24, fg),
+                                      (91, data.get('artist') or data.get('error') or data.get('instance') or 'MPRIS', 15, muted)):
+            cr.select_font_face('Google Sans'); cr.set_font_size(size)
+            if cr.text_extents(value).width > width:
+                while value and cr.text_extents(value+'…').width > width:
+                    value = value[:-1]
+                value += '…'
+            text(cr, value, 0, y, size, shade)
+        length, position = data.get('length'), data.get('position')
+        cr.set_line_cap(cairo.LINE_CAP_ROUND); cr.set_line_width(4)
+        color(cr, muted, .4); cr.move_to(0, 121); cr.line_to(width, 121); cr.stroke()
+        if length and position is not None:
+            end = round(width*min(1, position/length))
+            color(cr, accent)
+            for i in range(end+1):
+                cr.line_to(i, 121 + (4*math.sin(i*.26) if playing else 0))
+            cr.stroke(); cr.move_to(end, 111); cr.line_to(end, 131); cr.stroke()
+        def stamp(value):
+            return '—' if value is None else f'{int(value)//60}:{int(value)%60:02}'
+        text(cr, stamp(position), 0, 151, 12, muted)
+        text(cr, stamp(length), width-44, 151, 12, muted)
+        cr.restore()
+
     def draw_system_uptime(self, cr, w, h, data):
         accent, fg, muted = self.app.colors[3:6]
         seconds = data.get('seconds')
@@ -538,6 +591,8 @@ class Surface:
         accent,fg,muted=self.app.colors[3:6]
         feed=getattr(self.app,'feeds',None)
         data=feed.data.get(FAMILIES.get(kind),{}) if feed else {}
+        if kind == 'music_player':
+            return self.draw_music_player(cr, w, h, data)
         if kind == 'system_uptime':
             return self.draw_system_uptime(cr, w, h, data)
         if kind == 'network_graph':

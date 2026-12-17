@@ -984,3 +984,9 @@ hands. It follows local time on the shared minute timer, including on lock.
 
 **GPU Temperature** shows a segmented 0–100 °C gauge and the measured value
 from DRM hwmon or `nvidia-smi`. Missing readings stay unknown, not zero.
+
+**Music Player** displays the playing (or paused) MPRIS track, artist, local
+cover art and a wavy progress line. Remote artwork is not fetched. When no
+cover is available a vinyl motif replaces it. The desktop stays click-through;
+use the Waybar media panel to control playback. Add to lock only if you want
+track information visible there.

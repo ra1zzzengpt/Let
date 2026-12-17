@@ -43,6 +43,17 @@ class PixelFaces(unittest.TestCase):
         sample = {'value':'65°', 'detail':'card0 · edge', 'fraction':.65}
         self.assertNotEqual(self.render('gpu_temperature'), self.render('gpu_temperature', metrics={'gpu_temperature':sample}))
 
+    def test_music_selection_and_cover(self):
+        import widget_music as music
+        output = 'paused-app|Paused|Paused title|Artist|0|0|;player|Playing|Title|Artist|123000000|246000000|;'
+        row = music.track(output.replace('|', chr(31)).replace(';', chr(30)))
+        self.assertEqual(row['title'], 'Title')
+        self.assertEqual(row['position'], 123)
+        self.assertIsNone(music.cover('https://example.com/image.png'))
+        row['cover'] = music.cover((w.HERE/'petal.png').as_uri())
+        self.assertIsNotNone(row['cover'])
+        self.assertNotEqual(self.render('music_player'), self.render('music_player', {'music':row}))
+
     def test_uptime(self):
         self.assertEqual(w.FAMILIES['system_uptime'], 'uptime')
         self.assertNotEqual(self.render('system_uptime'), self.render('system_uptime', {'uptime':{'seconds':90061}}))

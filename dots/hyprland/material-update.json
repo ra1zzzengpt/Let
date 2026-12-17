@@ -119,5 +119,6 @@
   "waybar/SERPANTINUM-SOURCES.txt": null,
   "waybar/SERPANTINUM-LICENSE.md": null,
   "hypr/material/package_updates.py": null,
-  "hypr/material/changelog.py": null
+  "hypr/material/changelog.py": null,
+  "hypr/material/desktop_backup.py": null
 }

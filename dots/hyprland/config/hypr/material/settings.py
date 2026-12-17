@@ -70,6 +70,12 @@ def draw_vector_icon(cr, kind, size, hex_color, accent_color=None):
         widget.color(cr, accent_color or '#1f1f1f')
         cr.arc(c, c, r * 0.32, 0, math.tau)
         cr.fill()
+    elif kind == 'backups':
+        widget.rounded(cr, c-r, c-r*.55, 2*r, 1.45*r, r*.18)
+        cr.stroke()
+        cr.move_to(c-r, c-r); cr.line_to(c+r, c-r)
+        cr.move_to(c-r*.25, c); cr.line_to(c+r*.25, c)
+        cr.stroke()
     elif kind == 'update':
         cr.arc(c, c, r, -1.1, 3.8)
         cr.stroke()
@@ -2083,6 +2089,36 @@ class Settings(Gtk.Application):
             'Motion updated.',
         )
         self.content.pack_start(motion_card, False, False, 0)
+
+    def page_backups(self):
+        import desktop_backup as backup
+        self.heading('Backups', 'Save your desktop preferences in a local ZIP archive.')
+        card, inner = self.card()
+        self.content.pack_start(card, False, False, 0)
+
+        def create(_):
+            self.work(lambda: backup.create(backend.CONFIG, backend.STATE), 'Backup created and verified.')
+
+        def browse(path):
+            Gio.AppInfo.launch_default_for_uri(path.as_uri(), None)
+
+        inner.pack_start(self.setting_row('Desktop snapshot', 'Panel, widgets, keybindings, system preferences, '
+                         'colors and still wallpaper.', 'backups', (self.button('Create backup', create, 'primary-btn'),)), False, False, 0)
+        inner.pack_start(self.label('Private · includes your weather location, file paths and custom commands. '
+                         'Excludes service credentials, activity history and video files. Do not share the archive.', 'row-desc'), False, False, 0)
+        archives = backup.snapshots(backend.STATE)
+        folder = backup.folder(backend.STATE)
+        controls = (self.button('Open folder', lambda _: browse(folder)),) if archives else ()
+        inner.pack_start(self.setting_row(f'{len(archives)} saved', str(folder), controls=controls), False, False, 0)
+        if archives:
+            listing = self.titled_card('Recent backups')
+            self.content.pack_start(listing, False, False, 0)
+            for path in archives[:10]:
+                listing.pack_start(self.divider(), False, False, 0)
+                listing.pack_start(self.setting_row(path.name, f'{path.stat().st_size / 1048576:.2f} MiB',
+                    controls=(self.button('Open', lambda _, p=path: browse(p)),)), False, False, 0)
+            inner.pack_start(self.label('To restore, unpack to a temporary folder and copy selected files to '
+                'the corresponding config or state folders. Sign in again to reload.', 'row-desc'), False, False, 0)
 
     def page_update(self):
         import package_updates

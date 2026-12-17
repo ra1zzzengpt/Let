@@ -958,3 +958,14 @@ Filter by package or version and refresh either list. Nothing is installed.
 Expand **Settings → About → Changelog** for GitHub release notes or switch to
 **Commits** to see changes between releases. Search loaded entries by date,
 version or text. Load older entries without leaving Settings.
+
+### Desktop backups
+
+**Settings → Backups → Create backup** writes a private, verified ZIP under
+`$XDG_STATE_HOME/homelet/desktop-backups` (default `~/.local/state/homelet/desktop-backups`).
+It captures selected desktop preferences, not the whole OS. The unencrypted ZIP
+can include custom commands and weather coordinates. It excludes SSH, GitHub,
+installer secrets, app history and video files. For selective recovery, extract
+into a temporary folder, inspect changes, then copy chosen `config/` files into
+`$XDG_CONFIG_HOME` and `state/homelet/` files into `$XDG_STATE_HOME/homelet`.
+Do not replace release symlinks. Sign in again to reload.

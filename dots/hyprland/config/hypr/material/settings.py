@@ -2182,6 +2182,8 @@ class Settings(Gtk.Application):
         hero_inner.pack_start(hero_row, False, False, 0)
         self.content.pack_start(hero, False, False, 0)
         self.release_card()
+        import changelog
+        changelog.attach(self)
 
         rows = [
             ('Shortcuts', 'Super + I opens Settings · Super + W wallpapers · Super + Shift + W palette', 'appearance'),

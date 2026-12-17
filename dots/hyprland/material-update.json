@@ -118,5 +118,6 @@
   "waybar/serpantinum-quick.wav": null,
   "waybar/SERPANTINUM-SOURCES.txt": null,
   "waybar/SERPANTINUM-LICENSE.md": null,
-  "hypr/material/package_updates.py": null
+  "hypr/material/package_updates.py": null,
+  "hypr/material/changelog.py": null
 }

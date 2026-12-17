@@ -952,3 +952,9 @@ fallback. No video is copied into the dotfiles.
 **Settings → Update** checks Pacman (`checkupdates` from `pacman-contrib`,
 using a temporary database) and AUR (`paru -Qua` or `yay -Qua`) independently.
 Filter by package or version and refresh either list. Nothing is installed.
+
+### Changelog
+
+Expand **Settings → About → Changelog** for GitHub release notes or switch to
+**Commits** to see changes between releases. Search loaded entries by date,
+version or text. Load older entries without leaving Settings.

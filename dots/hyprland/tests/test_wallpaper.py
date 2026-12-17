@@ -36,6 +36,26 @@ class WallpaperTest(unittest.TestCase):
         source.unlink()
         self.assertTrue((lib.STATE/'current.png').read_bytes().startswith(b'\x89PNG'))
 
+    def test_video_round_trip_missing_file_stop_and_switch_back(self):
+        from unittest.mock import patch, Mock
+        clip = self.root/'clip ; test.webm'
+        clip.touch()
+        with patch.object(lib.shutil, 'which', return_value='/usr/bin/mpvpaper'), \
+             patch.object(lib.subprocess, 'run', return_value=Mock(returncode=0, stdout=b'640,480')):
+            lib.set_video(clip)
+            command = lib.video_command(lib.read_settings()['video'])
+            self.assertEqual(command[-2:], ['ALL', str(clip)])
+            self.assertIn('no-audio', command[2])
+            lib.refresh_effect('mono')
+            self.assertEqual(lib.read_settings()['video'], str(clip))
+            lib.set_video()
+            self.assertNotIn('video', lib.read_settings())
+            lib.set_video(clip)
+            clip.unlink()
+            self.assertIsNone(lib.video_command(str(clip)))
+            lib.apply_image(lib.DEFAULT)
+            self.assertNotIn('video', lib.read_settings())
+
     def test_invalid_image_preserves_previous_selection(self):
         lib.apply_image(lib.DEFAULT)
         before = (lib.STATE/'current.png').read_bytes()

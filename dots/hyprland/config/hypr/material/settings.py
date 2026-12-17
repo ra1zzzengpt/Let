@@ -783,6 +783,26 @@ class Settings(Gtk.Application):
         preview_inner.pack_start(self.divider(), False, False, 0)
         preview_inner.pack_start(self.setting_row('Wallpaper colors', 'Original, grayscale or palette tint.',
                                                  'appearance', (effect,)), False, False, 0)
+        def choose_video(_):
+            dialog = Gtk.FileChooserNative.new('Video wallpaper', self.window, Gtk.FileChooserAction.OPEN, 'Use video', 'Cancel')
+            formats = Gtk.FileFilter()
+            formats.set_name('Local videos')
+            for ext in wallpapers.VIDEO_EXTENSIONS:
+                formats.add_pattern('*' + ext)
+                formats.add_pattern('*' + ext.upper())
+            dialog.add_filter(formats)
+            if dialog.run() == Gtk.ResponseType.ACCEPT:
+                path = dialog.get_filename()
+                self.work(lambda: wallpapers.set_video(path), 'Video wallpaper selected.')
+            dialog.destroy()
+
+        video = wallpapers.read_settings().get('video')
+        controls = [self.button('Choose video', choose_video)]
+        if video:
+            controls.append(self.button('Stop', lambda _: self.work(wallpapers.set_video, 'Static wallpaper restored.')))
+        preview_inner.pack_start(self.divider(), False, False, 0)
+        summary = (Path(video).name + ' · ' if video else '') + 'Muted loop · requires mpvpaper and ffmpeg. Image above stays on the lock screen.'
+        preview_inner.pack_start(self.setting_row('Video wallpaper', summary, 'wallpaper', controls), False, False, 0)
         self.content.pack_start(preview_card, False, False, 0)
 
     def page_displays(self):

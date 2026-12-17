@@ -1,7 +1,7 @@
 """One ordered page index for the Settings sidebar and search results."""
 GROUPS = {
     'Desktop': [
-        ('appearance', 'Appearance', 'Color palette and wallpaper', 'цвет цвета тема темы обои оформление фон palette wallpaper бордовый бардовый burgundy copper lagoon indigo plum lime'),
+        ('appearance', 'Appearance', 'Color palette and wallpaper', 'цвет цвета тема темы обои оформление фон видео video mpvpaper palette wallpaper бордовый бардовый burgundy copper lagoon indigo plum lime'),
         ('widgets', 'Desktop widgets', 'Add, move and resize desktop widgets', 'виджет виджеты рабочий стол календарь часы widget desktop'),
         ('lockscreen', 'Lock screen', 'Idle lock timer and lock screen widgets', 'блокировка блокировки замок сон таймер экран lock timeout widgets'),
         ('waybar', 'Waybar', 'Panel modules, workspace icons and layout', 'панель вейбар иконки рабочие столы workspaces modules icons'),

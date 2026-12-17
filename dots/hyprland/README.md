@@ -938,3 +938,11 @@ left press for 360 ms, then detaches the draw and frame callbacks. It does not
 poll or start another process. Disable **Click animations** in Waybar settings
 or **Animations** in Sounds & motion. The existing workspace focus rotation
 is separate. Without build dependencies, the standard icons still work.
+
+### Video wallpapers
+
+**Settings → Appearance → Choose video** loops a local MP4, WebM, MOV or MKV
+without sound on all displays. Install `mpvpaper` (optional, AUR on Arch) and
+`ffmpeg`. Keep the video in place. **Stop** or selecting a still with Super+W
+returns to static mode. The last image remains the lock-screen and missing-video
+fallback. No video is copied into the dotfiles.

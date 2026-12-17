@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Static layer-shell wallpaper using the desktop's existing GTK dependencies."""
+"""GTK layer-shell wallpaper with optional supervised, muted video playback."""
 import fcntl
 import os
 from pathlib import Path
 import signal
 import time
-from wallpaper_library import STATE, DEFAULT
+from wallpaper_library import STATE, DEFAULT, read_settings, video_command
 
 import gi
 gi.require_version('Gtk', '3.0')
@@ -33,6 +33,36 @@ def main():
     started = [0.0]
     ticking = [False]
     windows = {}
+
+    player = None
+    command = None
+
+    def ended(child, result):
+        nonlocal player, command
+        child.wait_finish(result)
+        if player is child:
+            player = command = None
+            for win in windows.values():
+                win.show_all()
+
+    def sync_video():
+        nonlocal player, command
+        wanted = video_command(read_settings().get('video'))
+        if wanted == command:
+            return
+        if player:
+            player.force_exit()
+            player = command = None
+        if wanted:
+            try:
+                player = Gio.Subprocess.new(wanted, Gio.SubprocessFlags.NONE)
+            except GLib.Error:
+                pass  # Keep the static fallback if the optional player disappears.
+            else:
+                command = wanted
+                player.wait_async(None, ended)
+        for win in windows.values():
+            win.hide() if player else win.show_all()
 
     def paint(widget, cr, image, alpha=1):
         w, h = widget.get_allocated_width(), widget.get_allocated_height()
@@ -75,7 +105,8 @@ def main():
         win.connect('draw', draw)
         win.connect('realize', lambda w: w.get_window().input_shape_combine_region(cairo.Region(), 0, 0))
         windows[monitor] = win
-        win.show_all()
+        if not player:
+            win.show_all()
 
     def remove_monitor(_, monitor):
         win = windows.pop(monitor, None)
@@ -83,9 +114,10 @@ def main():
             win.destroy()
 
     def reload():
+        sync_video()
         previous[0], surface[0] = surface[0], load_image()
         started[0] = time.monotonic()
-        if not ticking[0] and windows:
+        if not player and not ticking[0] and windows:
             ticking[0] = True
             next(iter(windows.values())).add_tick_callback(animate)
         for win in windows.values(): win.queue_draw()
@@ -93,7 +125,7 @@ def main():
 
     pending = [None]
     def changed(monitor, file, other, event):
-        if file.get_basename() != 'current.png': return
+        if not any(f and f.get_basename() in ('current.png', 'settings.json') for f in (file, other)): return
         if pending[0]: GLib.source_remove(pending[0])
         def refresh():
             pending[0] = None; reload(); return False
@@ -101,13 +133,19 @@ def main():
     watcher = Gio.File.new_for_path(str(STATE)).monitor_directory(Gio.FileMonitorFlags.NONE, None)
     watcher.connect('changed', changed)
 
+    sync_video()
     for i in range(display.get_n_monitors()):
         add_monitor(display, display.get_monitor(i))
     display.connect('monitor-added', add_monitor)
     display.connect('monitor-removed', remove_monitor)
     GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGHUP, reload)
     GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, lambda: Gtk.main_quit() or False)
-    Gtk.main()
+    try:
+        Gtk.main()
+    finally:
+        if player:
+            player.force_exit()
+            player.wait(None)
 
 
 if __name__ == '__main__':

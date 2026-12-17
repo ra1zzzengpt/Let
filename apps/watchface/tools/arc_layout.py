@@ -23,6 +23,41 @@ def band(draw, arc, origin, thickness, shade, scale):
         draw.ellipse((x-radius,y-radius,x+radius,y+radius), fill=shade)
 
 
+def center(part, origin, scale):
+    return tuple(round((pos + int(part.get(k)) + int(part.get(dim))/2)*scale)
+                 for pos, k, dim in zip(origin, ('x','y'), ('width','height')))
+
+
+def rotated_box(part, origin, scale):
+    cx, cy = center(part, origin, scale)
+    a = math.radians(float(part.get('angle', '0')))
+    w, h = (int(part.get(k))*scale/2 for k in ('width','height'))
+    return [(cx + dx*math.cos(a) - dy*math.sin(a), cy + dx*math.sin(a) + dy*math.cos(a))
+            for dx, dy in ((-w,-h), (w,-h), (w,h), (-w,h))]
+
+
+def check_arc(slot, layer, origin, mask, scale):
+    # Test the complete text/image boxes, not just the sample label in the preview.
+    track = layer.find('Arc')
+    thickness = int(track.find('Stroke').get('thickness'))
+    assert 0 < thickness <= 10
+    painted = Image.new('L', mask.size)
+    band(ImageDraw.Draw(painted), track, origin, thickness, 255, scale)
+    assert not ImageChops.subtract(painted, mask).getbbox()
+    assert not slot.findall('.//TextCircular')
+    for comp in slot.findall('Complication'):
+        occupied = painted.copy()
+        for part in comp.findall('PartText') + comp.findall('PartImage'):
+            if part.tag == 'PartText':
+                font = part.find('Text/Font')
+                assert font is not None and int(part.get('height')) >= int(font.get('size')) * 1.4
+            box = Image.new('L', mask.size)
+            ImageDraw.Draw(box).polygon(rotated_box(part, origin, scale), fill=255)
+            assert not ImageChops.subtract(box, mask).getbbox(), (slot.get('slotId'), part.tag, 'clip')
+            assert not ImageChops.multiply(box, occupied).getbbox(), (slot.get('slotId'), part.tag, 'overlap')
+            occupied = ImageChops.lighter(occupied, box)
+
+
 def check_slots(face, scale):
     slots = face.findall('.//ComplicationSlot')
     assert sorted(int(s.get('slotId')) for s in slots) == list(range(1, 7))
@@ -43,10 +78,10 @@ def check_slots(face, scale):
             arc = slot.find('BoundingArc')
             layer = face.find(f'.//PartDraw[@name="arc_{sid}"]')
             assert layer.find('Variant[@mode="AMBIENT"]').get('value') == '0'
-            for key in ('centerX','centerY','startAngle','endAngle','width','height'):
+            for key in ('centerX','centerY','endAngle','width','height'):
                 assert arc.get(key) == layer.find('Arc').get(key)
-            assert len(slot.findall('.//TextCircular')) >= 2
             band(draw, arc, (x,y), int(arc.get('thickness')), 255, scale)
+            check_arc(slot, layer, (x,y), mask, scale)
         left, top, right, bottom = mask.getbbox()
         assert left >= x*scale and top >= y*scale and right <= (x+w)*scale and bottom <= (y+h)*scale
         assert ImageChops.subtract(mask, screen).getbbox() is None
@@ -72,25 +107,23 @@ def draw_slots(canvas, face, res, scale, ambient=False):
             arc = face.find(f'.//PartDraw[@name="{layer}_{sid}"]/Arc')
             stroke = arc.find('Stroke')
             band(draw, arc, (x,y), int(stroke.get('thickness')), '#555555' if ambient else stroke.get('color'), scale)
+            if not ambient:
+                dot = face.find(f'.//PartDraw[@name="arc_{sid}"]/Ellipse')
+                cx, cy = center(dot, (x,y), scale)
+                r = int(dot.get('width'))*scale/2
+                draw.ellipse((cx-r,cy-r,cx+r,cy+r),fill=dot.find('Fill').get('color'))
             pic = comp.find('PartImage')
-            cx = (x+int(pic.get('x'))+int(pic.get('width'))/2)*scale
-            cy = (y+int(pic.get('y'))+int(pic.get('height'))/2)*scale
+            cx, cy = center(pic, (x,y), scale)
             r = 7*scale
             draw.ellipse((cx-r,cy-r,cx+r,cy+r), outline=ink, width=2*scale)
-            t = comp.find('PartText/TextCircular')
-            font = ImageFont.truetype(font_path, int(t.find('Font').get('size'))*scale)
-            widths = [font.getlength(ch) for ch in value]
-            offset = -sum(widths)/2
-            sign = 1 if t.get('direction') == 'CLOCKWISE' else -1
-            for ch, length in zip(value, widths):
-                angle = (int(t.get('startAngle'))+int(t.get('endAngle')))/2
-                angle += sign*math.degrees((offset+length/2)/(float(t.get('width'))/2*scale))
-                offset += length
-                tx, ty = point(t, (x,y), angle, scale)
-                tile = Image.new('RGBA', (44*scale,44*scale))
-                ImageDraw.Draw(tile).text((22*scale,22*scale),ch,font=font,fill=ink,anchor='mm')
-                tile = tile.rotate(-angle+(180 if sign < 0 else 0), resample=Image.Resampling.BICUBIC)
-                canvas.alpha_composite(tile, (tx-22*scale,ty-22*scale))
+            part = comp.find('PartText')
+            font = ImageFont.truetype(font_path, int(part.find('Text/Font').get('size'))*scale)
+            tx, ty = center(part, (x,y), scale)
+            tile = Image.new('RGBA', tuple(int(part.get(k))*scale for k in ('width','height')))
+            assert font.getlength(value) <= tile.width
+            ImageDraw.Draw(tile).text((tile.width/2,tile.height/2),value,font=font,fill=ink,anchor='mm')
+            tile = tile.rotate(-float(part.get('angle')), expand=True, resample=Image.Resampling.BICUBIC)
+            canvas.alpha_composite(tile, (tx-tile.width//2,ty-tile.height//2))
             continue
         shape = ('pixel_outline_' if ambient else 'pixel_shape_') + sid
         with Image.open(res/'drawable-nodpi'/(shape+'.png')) as image:

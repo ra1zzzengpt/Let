@@ -499,8 +499,8 @@ bash dots/hyprland/install.sh --update
 
 ### Authentication and power motion
 
-SDDM masks passwords with `✦` immediately; a small flower turns as characters
-are entered. The login form fades/scales in and out, buttons respond to presses,
+SDDM masks passwords immediately. Centered tiles and flowers settle into dots
+just like the Material Hyprlock renderer. The login form fades/scales in and out, buttons respond to presses,
 and session menus fade. Confirmed power actions play a short exit transition.
 Hyprlock uses the same password symbol, with animated input colours, dots and
 lock/unlock fades. The desktop power menu reveals its controls and displays
@@ -525,8 +525,10 @@ After system library upgrades, rebuild the local binary if necessary.
 To revert the custom renderer, remove `~/.local/lib/homelet/hyprlock`; the
 regular secure lock and a single repeated mask symbol remain available.
 
-SDDM draws alternating geometric mask symbols over its native password input,
-with immediate masking and short entry animations. GTK widgets share quiet
+SDDM keeps the native Qt password field. `PasswordFeedback.qml` receives only
+the length and animates each new mark for 420 ms. Long entries show a sliding
+window of marks without limiting the password. Apply with `sudo bash dots/hyprland/install-sddm.sh`;
+the running session is not restarted. GTK widgets share quiet
 background shapes in `waybar/material_surface.py`; volume and brightness include
 a large percentage, a rotating flower and a thick slider.
 

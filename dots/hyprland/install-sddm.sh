@@ -5,7 +5,7 @@ theme=/usr/share/sddm/themes/minimal-hyprland
 conf=/etc/sddm.conf.d/99-minimal-hyprland.conf
 backup_root=/var/lib/homelet/sddm-backups
 source_theme=$repo/config/sddm/minimal-hyprland
-sources=("$source_theme/"{Main.qml,metadata.desktop,theme.conf,wallpaper.png,petal.png,Xsetup}
+sources=("$source_theme/"{Main.qml,PasswordFeedback.qml,metadata.desktop,theme.conf,wallpaper.png,petal.png,Xsetup}
          "$repo/config/hypr/material/"{homelet_bubble.ttf,FONT-LICENSE.txt})
 
 configuration() {

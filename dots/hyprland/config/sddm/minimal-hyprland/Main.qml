@@ -147,44 +147,26 @@ Rectangle {
                         Accessible.name: "User"
                     }
                     TextField {
-                        id: password; Layout.fillWidth: true; Layout.preferredHeight: 52
+                        id: password; Layout.fillWidth: true; Layout.preferredHeight: 60
                         placeholderText: "Password"; echoMode: TextInput.Password; focus: true
-                        passwordCharacter: "✦"; passwordMaskDelay: 0
+                        passwordMaskDelay: 0
                         enabled: !root.busy; selectByMouse: true
-                        leftPadding: 16; rightPadding: 52
+                        horizontalAlignment: TextInput.AlignHCenter
+                        verticalAlignment: TextInput.AlignVCenter
                         onAccepted: root.signIn()
-                        color: "transparent"; cursorVisible: false; placeholderTextColor: "#9f9f9f"
+                        color: "transparent"; cursorDelegate: Item {}
+                        placeholderTextColor: root.muted
                         selectionColor: "transparent"; selectedTextColor: "transparent"
                         font.family: root.uiFont; font.pixelSize: 16
                         Accessible.name: "Password"
-                        Row {
-                            anchors.left: parent.left; anchors.leftMargin: 16
-                            anchors.verticalCenter: parent.verticalCenter
-                            spacing: 5
-                            Repeater {
-                                model: Math.min(password.text.length, 12)
-                                delegate: Text {
-                                    required property int index
-                                    text: ["◆", "●", "✿", "■", "✦", "⬟"][(index + Math.max(0, password.text.length - 12)) % 6]
-                                    color: root.foreground; font.pixelSize: 18; width: 18
-                                    horizontalAlignment: Text.AlignHCenter
-                                    opacity: 0; scale: 0.6
-                                    Component.onCompleted: { opacity = 1; scale = 1 }
-                                    Behavior on opacity { NumberAnimation { duration: 130 } }
-                                    Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
-                                }
-                            }
-                        }
-                        Image {
-                            source: "petal.png"; width: 28; height: 28
-                            anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter
-                            rotation: password.text.length * 22.5
-                            opacity: password.activeFocus ? 1 : 0.55
-                            Behavior on rotation { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-                            Behavior on opacity { NumberAnimation { duration: 180 } }
+                        PasswordFeedback {
+                            anchors.fill: parent
+                            anchors.leftMargin: 18; anchors.rightMargin: 18
+                            count: password.length
+                            ink: root.foreground
                         }
                         background: Rectangle {
-                            radius: 18; color: "#2d2d2d"
+                            radius: height / 2; color: "#2d2d2d"
                             border.color: password.activeFocus ? root.primary : "#5c5c5c"
                             border.width: password.activeFocus ? 2 : 1
                             Behavior on border.color { ColorAnimation { duration: 180 } }

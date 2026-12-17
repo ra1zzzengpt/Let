@@ -177,6 +177,26 @@ class InstallerTest(unittest.TestCase):
         for change in [dict(packages='false'),dict(monitor={'name':'x"; os.exit()','scale':1}),dict(session=[{'name':'Kitty','workspace':1}]*2),dict(ide_versions={'clion':'../elsewhere'})]:
             with self.subTest(change),self.assertRaises(ValueError):core.validate_plan(dict(self.plan,**change))
 
+    def test_reinstall_preserves_weather_visibility_from_settings(self):
+        self.plan['weather'] = None
+        location = {'city': 'Example', 'latitude': 10, 'longitude': 20}
+        with patch.object(core, 'validate_hypr'):
+            self.apply()
+            bar = self.config/'waybar'
+            (bar/'weather.json').write_text(json.dumps(location))
+            for enabled in (True, False):
+                cfg = json.loads((bar/'config.jsonc').read_text())
+                modules = cfg['group/date-weather']['modules']
+                if enabled:
+                    modules.append('custom/weather')
+                else:
+                    modules.remove('custom/weather')
+                (bar/'config.jsonc').write_text(json.dumps(cfg))
+                self.apply()
+                installed = json.loads((bar/'config.jsonc').read_text())
+                self.assertEqual(installed['group/date-weather']['modules'], modules)
+                self.assertEqual(json.loads((bar/'weather.json').read_text()), location)
+
     def test_personal_copy_disabled_modules_and_session(self):
         self.plan.update(browser='firefox',file_manager='thunar',session=[{'name':'Firefox','workspace':7}])
         self.plan['user']={'github':'','host':'','port':22}

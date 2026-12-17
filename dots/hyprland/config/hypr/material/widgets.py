@@ -613,7 +613,7 @@ class Widgets(Gtk.Application):
     def __init__(self):
         super().__init__(application_id='local.homelet.DesktopWidgets',flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
         self.views={};self.editor=None;self.chooser=None;self.layout={};self.monitors={};self.monitor_scales={};self.prepare_timer=None;self.monitor_watches={};self.monitor_refresh=None
-        self.weather_data={};self.weather_offline=False;self.fetching=False;self.weather_updated=0
+        self.weather_data={};self.weather_offline=False;self.fetching=False;self.weather_due=0;self.weather_retry=0
         self.feeds=Feeds(GLib.idle_add,self.redraw)
         self.colors=palettes.PALETTES[palettes.selected()]
         self.audio=Spectrum(self.redraw_audio);self.minute=None
@@ -768,11 +768,11 @@ class Widgets(Gtk.Application):
                 data=self.metrics.sample(wanted)
                 GLib.idle_add(self.got_metrics,data)
             threading.Thread(target=sample,daemon=True).start()
-        if 'weather' in kinds and not self.fetching and time.time()-self.weather_updated>600:
+        if 'weather' in kinds and not self.fetching and time.monotonic()>=self.weather_due:
             self.fetching=True
             def fetch():
                 try:result=weather.weather(details=True);error=False
-                except (OSError,ValueError,KeyError,TypeError):result=None;error=True
+                except weather.ERRORS:result=None;error=True
                 GLib.idle_add(self.got_weather,result,error)
             threading.Thread(target=fetch,daemon=True).start()
 
@@ -806,7 +806,9 @@ class Widgets(Gtk.Application):
         return active
 
     def got_weather(self,result,error):
-        self.fetching=False;self.weather_updated=time.time();self.weather_offline=error
+        self.fetching=False;self.weather_offline=error
+        self.weather_retry=weather.retry_delay(self.weather_retry) if error else 0
+        self.weather_due=time.monotonic()+(self.weather_retry or 600)
         if result:self.weather_data=result
         self.redraw();return False
 

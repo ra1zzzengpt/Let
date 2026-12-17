@@ -132,6 +132,28 @@ class MaterialTest(unittest.TestCase):
         self.run_update()
         self.assertNotIn('custom/vpn',json.loads(self.bar.read_text())['modules-right'])
 
+    def test_weather_poll_migration_respects_personal_settings(self):
+        data = json.loads(self.bar.read_text())
+        data['group/date-weather']['modules'].remove('custom/weather')
+        module = data['custom/weather']
+        module['exec'] = 'python3 "${XDG_CONFIG_HOME:-$HOME/.config}/waybar/weather.py"'
+        module['interval'] = 1800
+        module['on-click'] = 'personal-forecast'
+        del module['restart-interval'], module['exec-on-event']
+        self.bar.write_text(json.dumps(data))
+        self.run_update()
+        updated = json.loads(self.bar.read_text())
+        self.assertNotIn('custom/weather', updated['group/date-weather']['modules'])
+        migrated = updated['custom/weather']
+        self.assertEqual(migrated['exec'], module['exec'] + ' --watch')
+        self.assertNotIn('interval', migrated)
+        self.assertEqual(migrated['on-click'], 'personal-forecast')
+        self.assertFalse(migrated['exec-on-event'])
+        module['interval'] = 900
+        self.bar.write_text(json.dumps(data))
+        self.run_update()
+        self.assertEqual(json.loads(self.bar.read_text())['custom/weather'], module)
+
     def test_stock_equalizer_migrates_but_custom_and_hidden_choices_survive(self):
         data=json.loads(self.bar.read_text())
         for key in ('group/media','custom/media-title','custom/media-control'):data.pop(key)

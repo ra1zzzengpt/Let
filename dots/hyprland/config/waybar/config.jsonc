@@ -90,9 +90,10 @@
     "on-click": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/connections.py\" bluetooth"
   },
   "custom/weather": {
-    "exec": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/weather.py\"",
+    "exec": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/weather.py\" --watch",
     "return-type": "json",
-    "interval": 1800,
+    "restart-interval": 5,
+    "exec-on-event": false,
     "tooltip": true,
     "on-click": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/popups.py\" weather"
   },

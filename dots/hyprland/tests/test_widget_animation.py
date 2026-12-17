@@ -41,6 +41,21 @@ class AnimationTest(unittest.TestCase):
             self.assertEqual(pixels[:4],bytes(4))
             self.assertTrue(any(pixels[len(pixels)//2:]))
 
+    def test_weather_retries_after_startup_failure_and_retains_last_reading(self):
+        app = self.app()
+        reading = {'temperature': 7}
+        with patch.object(w.time, 'monotonic', return_value=100):
+            app.got_weather(None, True)
+            self.assertEqual(app.weather_due, 105)
+            app.got_weather(None, True)
+            self.assertEqual(app.weather_due, 110)
+            app.got_weather(reading, False)
+            self.assertEqual(app.weather_due, 700)
+            app.got_weather(None, True)
+            self.assertEqual(app.weather_due, 105)
+            self.assertTrue(app.weather_offline)
+            self.assertEqual(app.weather_data, reading)
+
     def test_metric_interpolation_and_unknown_reading(self):
         app=self.app();app.metric_data={'cpu':{'fraction':.8}}
         app.metric_previous={'cpu':.2};app.metric_transition=100

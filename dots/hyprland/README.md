@@ -185,12 +185,15 @@ interaction and sleep/resume need a check in a real desktop session.
 ### Weather
 
 Waybar shows the configured location’s temperature using [Open-Meteo](https://open-meteo.com/).
-Hover for apparent temperature, wind and the data timestamp. One small Python
-script runs every 30 minutes with a 10-second request timeout, without an API key
-or additional daemon. Offline/unavailable data is shown as `--°C`. Coordinates
-are sent to Open-Meteo. Edit `config/waybar/weather.json` to change the city.
-Let asks for the location or disables this module. The ignored local file
-uses the format in `weather.example.json`.
+Hover for apparent temperature, wind and the data timestamp. Waybar runs `weather.py --watch` and
+refreshes every 30 minutes. Requests use a 10-second timeout and need no API key.
+If the network isn't ready at login, the panel shows `—°` and retries after
+5, 10, 20 and 40 seconds, then once a minute until it gets a reading. Desktop
+and lock-screen weather use the same retry schedule.
+
+Set the city and coordinates under **Super+I → Weather**, then enable **Weather**
+under **Waybar → Date & weather**. Coordinates are sent to Open-Meteo. Let keeps
+both the local `waybar/weather.json` and the panel visibility choice on reinstall.
 
 ### Panel popups
 

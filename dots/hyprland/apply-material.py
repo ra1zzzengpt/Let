@@ -16,6 +16,7 @@ import time
 ROOT = Path(__file__).resolve().parent
 # Exact shipped revisions accepted without overwriting personal edits.
 LEGACY = {
+    'waybar/weather.py': {'f27e8dbcb86d9cd1267b12dae86b789b9dcad12df6d4f227bcc6fb9d40d36e8d'},
     'waybar/activity_popup.py': {'9fbb0493baa40c62c45c3a5e315b4fd1a783b2fccebe113a6f6a881c3e9e5d4c'},
     'waybar/app_activity.py': {'885882a4c595009deef1915afce469b85147f0c75f0069b455b83984a7275966'},
     'hypr/material/settings_backend.py': {'dfa70d656423ab21ec48e8e6d5eaff079522fe3e224db109fdf05e226f34737e'},
@@ -83,6 +84,7 @@ LEGACY = {
         '35282cc8820f86a37862892c2b09bb516b33c5a7bb631399de0d15f5704710bc',
     },
     'hypr/material/widgets.py': {
+        'c327da59586c2486a3cabfc0fd4b36846a1e6be80b540d1cfb9d589ea48c3eef',
         'fedbf798a9da08ff48660e93cb74c592341128ab6333e60f7aa6f9b6705543c5',
         '262a64a838432273eff982e4141c828a5a19f2c8b3b1ab2fd007e16bcf4576b5',
         '36b157cf56aaec5876f49db8b68c729e90fbf6ea27103594f3d0a17c6fc08d7d',
@@ -301,6 +303,15 @@ def changes(config, state, tag=None):
             for key in ('cpu', 'memory', 'backlight', 'hyprland/language', 'custom/weather', 'custom/media-title', 'battery'):
                 if key in current and 'on-click' not in current[key]:
                     current[key]['on-click'] = theme[key]['on-click']
+            # Migrate only the stock 30-minute poll, not custom commands or intervals.
+            weather = current.get('custom/weather', {})
+            stock = theme['custom/weather']
+            if (weather.get('exec') == stock['exec'].removesuffix(' --watch')
+                    and weather.get('interval') == 1800):
+                del weather['interval']
+                weather['exec'] = stock['exec']
+                for key in ('restart-interval', 'exec-on-event'):
+                    weather.setdefault(key, stock[key])
             if 'group/media' not in current:
                 for key in ('group/media','custom/media-title','custom/media-control'):
                     current.setdefault(key,theme[key])

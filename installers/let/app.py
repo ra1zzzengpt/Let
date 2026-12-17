@@ -205,9 +205,9 @@ def apply(plan,config,data,state,settings_name='settings.json'):
     instructions=[]
     try:
         if 'dots' in plan['components']:
-            dots=staging/'config';core.prepare_dots(plan,dots)
+            dots=staging/'config';core.prepare_dots(plan,dots,previous_bar=config/'waybar')
             # Runtime Settings is authoritative on reinstall.
-            for name in ('github.json','ssh.json','weather.json','session.json','agent.token'):
+            for name in ('github.json','ssh.json','session.json','agent.token'):
                 source=config/'waybar'/name
                 if source.is_file():shutil.copy2(source,dots/'waybar'/name)
             core.validate_hypr(dots)

@@ -1,11 +1,21 @@
 #!/usr/bin/env python3
-"""One bounded request per Waybar interval; output Waybar JSON even offline."""
+"""Open-Meteo readings for widgets and the Waybar JSON stream."""
 import html
+from http.client import HTTPException
 import json
 import math
 from pathlib import Path
+import sys
+import time
 from urllib.parse import urlencode
 from urllib.request import urlopen
+
+ERRORS = (OSError, HTTPException, ValueError, KeyError, TypeError)
+
+
+def retry_delay(previous):
+    # The panel and widgets can start before DNS or Wi-Fi is ready.
+    return min(60, max(5, previous * 2))
 
 
 def weather(details=False):
@@ -80,10 +90,20 @@ def panel(temperature,code,day,tooltip):
             'class':kind,'tooltip':html.escape(tooltip+'\nClick for forecast')}
 
 
+def run_panel(watch=False):
+    retry = 0
+    while True:
+        try:
+            result = weather()
+            retry = 0
+        except ERRORS:
+            result = {"text": "—°", "class": "offline", "tooltip": "Weather unavailable. Check your connection and waybar/weather.json"}
+            retry = retry_delay(retry)
+        print(json.dumps(result, ensure_ascii=False), flush=True)
+        if not watch:
+            return
+        time.sleep(retry or 1800)
+
 
 if __name__ == "__main__":
-    try:
-        result = weather()
-    except (OSError, ValueError, KeyError, TypeError):
-        result = {"text": "—°", "class": "offline", "tooltip": "Weather unavailable. Check your connection and waybar/weather.json"}
-    print(json.dumps(result, ensure_ascii=False))
+    run_panel(watch="--watch" in sys.argv)

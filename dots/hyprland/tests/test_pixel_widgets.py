@@ -1,0 +1,38 @@
+"""Render real gallery/desktop faces at supported scale limits, without a window."""
+from pathlib import Path
+import sys
+import types
+import unittest
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'config/hypr/material'))
+import widgets as w
+
+
+class PixelFaces(unittest.TestCase):
+    def render(self, kind, feeds=None, metrics=None):
+        view = object.__new__(w.Surface)
+        view.app = types.SimpleNamespace(colors=w.palettes.PALETTES['lavender'],
+            feeds=types.SimpleNamespace(data=feeds or {}), metric_data=metrics or {},
+            metric_fraction=lambda key: (metrics or {}).get(key, {}).get('fraction'))
+        _, width, height = w.layouts.SPECS[kind]
+        frames = []
+        for scale in (.7, 2):
+            image = w.cairo.ImageSurface(w.cairo.FORMAT_ARGB32, int(width*scale)+20, int(height*scale)+20)
+            cr = w.cairo.Context(image)
+            cr.translate(10, 10)
+            cr.scale(scale, scale)
+            view.draw_item(cr, width, height, {'kind': kind})
+            image.flush()
+            pixels = bytes(image.get_data())
+            self.assertTrue(any(pixels))
+            self.assertEqual(pixels[:4], bytes(4))
+            self.assertEqual(pixels[-4:], bytes(4))
+            frames.append(pixels)
+        return frames
+
+    def test_network_graph(self):
+        self.assertEqual(w.FAMILIES['network_graph'], 'network')
+        sample = {'rx': 2048, 'tx': 600, 'history': {'rx':[0,None,2048], 'tx':[123,200,600]}}
+        self.assertNotEqual(self.render('network_graph'), self.render('network_graph', {'network':sample}))
+
+
+if __name__ == '__main__': unittest.main()

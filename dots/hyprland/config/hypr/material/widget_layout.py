@@ -12,6 +12,7 @@ SPECS = {
     'github_activity': ('GitHub activity & commits',560,460), 'github_streak': ('GitHub streak',280,200),
     'server': ('Server overview',320,225), 'server_network': ('Server traffic',300,170),
     'server_containers': ('Containers',340,225), 'calendar': ('Calendar',285,280),
+    'network_graph': ('Network Graph',360,200),
     'network': ('Network traffic',320,210), 'uptime': ('Uptime',280,150),
     'weather': ('Weather',300,190), 'clock': ('Bubble clock',260,300),
     'visualizer': ('Equalizer',360,170), 'cpu': ('CPU',280,170),

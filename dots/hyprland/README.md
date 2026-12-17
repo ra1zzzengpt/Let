@@ -969,3 +969,9 @@ installer secrets, app history and video files. For selective recovery, extract
 into a temporary folder, inspect changes, then copy chosen `config/` files into
 `$XDG_CONFIG_HOME` and `state/homelet/` files into `$XDG_STATE_HOME/homelet`.
 Do not replace release symlinks. Sign in again to reload.
+
+### Pixel widget collection
+
+In **Desktop widgets** or **Lock screen**, choose **Network Graph** for paired
+rounded bars above and below a shared baseline. Download and upload share a
+scale and the last 40 samples with Network traffic. Dots mark missing history.

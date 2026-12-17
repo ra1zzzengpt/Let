@@ -413,6 +413,41 @@ class Surface:
                 fitted_text(cr, detail, 38, y+18, 11, muted, w-58)
         text(cr, 'Cached · offline' if commits.get('stale') else 'Public authored commits · refreshed every 10 min', 14, h-12, 10, muted)
 
+    def draw_network_graph(self, cr, w, h, data):
+        from server_status import format_rate
+        accent, fg, muted = self.app.colors[3:6]
+        history = data.get('history', {})
+        peak = max([1] + [n for key in ('rx', 'tx') for n in history.get(key, []) if n is not None])
+        mid = 118
+        cr.save()
+        cr.set_line_cap(cairo.LINE_CAP_ROUND)
+        # A shared zero line: download grows up, upload down. Dots mark missing samples.
+        for i in range(40):
+            x = 16 + i*(w-32)/39
+            color(cr, muted, .48)
+            cr.arc(x, mid, 1.4, 0, math.tau); cr.fill()
+        for col, (key, name, shade, sign) in enumerate((('rx','DOWNLOAD',accent,-1), ('tx','UPLOAD',fg,1))):
+            x = 14 + col*w/2
+            cr.save(); cr.translate(x+10, 19); cr.scale(1, -sign)
+            color(cr, shade); cr.set_line_width(3)
+            cr.move_to(0,-7); cr.line_to(0,7)
+            cr.move_to(-6,1); cr.line_to(0,7); cr.line_to(6,1); cr.stroke(); cr.restore()
+            text(cr, name, x+28, 23, 11, muted)
+            rate = data.get(key)
+            fitted_text(cr, format_rate(rate) if rate is not None else '—', x, 55, 27, shade, w/2-26)
+            samples = history.get(key, [])[-40:]
+            for i, rate in enumerate(samples, 40-len(samples)):
+                if rate is None:
+                    continue
+                px = 16 + i*(w-32)/39
+                length = 1 + 44*rate/peak
+                color(cr, shade, .3+.7*i/39)
+                cr.set_line_width(5.5)
+                cr.move_to(px, mid+sign*6); cr.line_to(px, mid+sign*(6+length)); cr.stroke()
+        text(cr, 'NETWORK  /  ALL INTERFACES', 14, h-10, 10, muted)
+        text(cr, '40 SAMPLES' if history else 'WAITING', w-83, h-10, 10, accent)
+        cr.restore()
+
     def draw_information(self,cr,w,h,kind):
         import calendar
         from widget_feeds import FAMILIES, number
@@ -420,6 +455,8 @@ class Surface:
         accent,fg,muted=self.app.colors[3:6]
         feed=getattr(self.app,'feeds',None)
         data=feed.data.get(FAMILIES.get(kind),{}) if feed else {}
+        if kind == 'network_graph':
+            return self.draw_network_graph(cr, w, h, data)
         title=layouts.SPECS[kind][0]
         fitted_text(cr,title.upper(),14,23,11,muted,w-28)
         if kind=='calendar':

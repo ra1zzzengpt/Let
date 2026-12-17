@@ -39,6 +39,10 @@ class PixelFaces(unittest.TestCase):
             clock.now.return_value = t + datetime.timedelta(minutes=1)
             self.assertNotEqual(before, self.render('analog_clock'))
 
+    def test_gpu_thermometer(self):
+        sample = {'value':'65°', 'detail':'card0 · edge', 'fraction':.65}
+        self.assertNotEqual(self.render('gpu_temperature'), self.render('gpu_temperature', metrics={'gpu_temperature':sample}))
+
     def test_uptime(self):
         self.assertEqual(w.FAMILIES['system_uptime'], 'uptime')
         self.assertNotEqual(self.render('system_uptime'), self.render('system_uptime', {'uptime':{'seconds':90061}}))

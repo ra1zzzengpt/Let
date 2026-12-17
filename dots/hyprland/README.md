@@ -981,3 +981,6 @@ sun dial fills over each uptime day. It shares the original Uptime feed.
 
 **Analog Clock** uses twelve scallops, minute pips and a two-tone pair of
 hands. It follows local time on the shared minute timer, including on lock.
+
+**GPU Temperature** shows a segmented 0–100 °C gauge and the measured value
+from DRM hwmon or `nvidia-smi`. Missing readings stay unknown, not zero.

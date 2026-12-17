@@ -23,6 +23,26 @@ class MetricsTest(unittest.TestCase):
             result=m.sample({'gpu','memory'})
         self.assertEqual(result['gpu']['value'],'—')
         self.assertEqual(result['memory']['value'],'1 GiB')
+    def test_gpu_temperature_reads_only_gpu_sensors(self):
+        import tempfile
+        import widget_metrics as m
+        with tempfile.TemporaryDirectory() as tmp, patch.object(m.shutil, 'which', return_value=None):
+            root = Path(tmp)
+            hw = root/'card0/device/hwmon/hwmon1'
+            hw.mkdir(parents=True)
+            (hw/'temp1_input').write_text('61000')
+            (hw/'temp1_label').write_text('mem')
+            self.assertIsNone(m.gpu_temperature(root)[0])
+            (hw/'temp1_label').write_text('edge')
+            self.assertEqual(m.gpu_temperature(root)[0], 61)
+            (hw/'temp1_input').write_text('nan')
+            self.assertIsNone(m.gpu_temperature(root)[0])
+
+    def test_nvidia_fallback(self):
+        import widget_metrics as m
+        with patch.object(m.shutil,'which',return_value='nvidia-smi'), patch.object(m.subprocess,'check_output',return_value='72'):
+            self.assertEqual(m.gpu_temperature(Path('/missing'))[0], 72)
+
     def test_no_requested_metrics_does_no_work(self):
         self.assertEqual(Metrics().sample(set()),{})
 

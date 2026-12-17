@@ -317,6 +317,7 @@ class Surface:
         kind=item['kind']
         if kind=='clock':self.draw_clock(cr,w,h)
         elif kind=='analog_clock':self.draw_analog_clock(cr,w,h,dt.datetime.now())
+        elif kind=='gpu_temperature':self.draw_gpu_temperature(cr,w,h)
         elif kind=='weather':self.draw_weather(cr,w,h)
         elif kind in FAMILIES or kind=='calendar':self.draw_information(cr,w,h,kind)
         elif kind=='visualizer':self.draw_audio(cr,w,h)
@@ -344,6 +345,28 @@ class Surface:
             cr.text_path(value);color(cr,self.app.colors[1]);cr.set_line_width(6);cr.stroke_preserve();color(cr,shade);cr.fill();cr.restore()
         cr.restore()
         if not getattr(self,'lock',False):text(cr,now.strftime('%a, %d %b'),w/2,h-15,12,self.app.colors[5],center=True)
+
+    def draw_gpu_temperature(self, cr, w, h):
+        accent, fg, muted = self.app.colors[3:6]
+        data = self.app.metric_data.get('gpu_temperature', {})
+        amount = self.app.metric_fraction('gpu_temperature')
+        cr.save(); cr.translate(w/2, 125); cr.set_line_cap(cairo.LINE_CAP_ROUND)
+        for i in range(41):
+            cr.save(); cr.rotate((i/40-.5)*math.pi)
+            active = amount is not None and i/40 <= amount
+            color(cr, accent if active else muted, 1 if active else .28)
+            cr.set_line_width(6 if i%10 == 0 else 4)
+            cr.move_to(0, -94); cr.line_to(0, -114 if not i%10 else -106); cr.stroke()
+            cr.restore()
+        if amount is not None:
+            cr.save(); cr.rotate((amount-.5)*math.pi)
+            color(cr, fg); cr.arc(0,-83, 5,0,math.tau); cr.fill(); cr.restore()
+        text(cr, 'GPU  /  °C', 0, -39, 12, muted, center=True)
+        fitted_text(cr, data.get('value','—'), 0, 14, 55, fg, 142, center=True)
+        text(cr, '0', -102, 20, 11, muted, center=True)
+        text(cr, '100', 102, 20, 11, muted, center=True)
+        fitted_text(cr, data.get('detail', 'Waiting for sensor'), 0, 46, 13, accent, w-30, center=True)
+        cr.restore()
 
     def draw_analog_clock(self, cr, w, h, now):
         surface, _, accent, fg, muted = self.app.colors[1:]

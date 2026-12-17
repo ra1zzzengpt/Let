@@ -7,7 +7,7 @@ import subprocess
 import time
 from system_stats import cpu_snapshot, cpu_usage, memory_info
 
-KINDS={'cpu','gpu','memory','disk','battery'}
+KINDS={'cpu','gpu','gpu_temperature','memory','disk','battery'}
 
 
 def number(path):
@@ -57,6 +57,29 @@ def drm_delta(previous,current,seconds):
     return (min(1,max(engines.values())) if engines else None),next_sample
 
 
+def gpu_temperature(root=Path('/sys/class/drm')):
+    cards = sorted((p for p in root.glob('card[0-9]*') if p.name[4:].isdigit()),
+                   key=lambda p: number(p/'device/boot_vga') != 1)
+    for card in cards:
+        for hw in sorted((card/'device/hwmon').glob('hwmon*')):
+            for sensor in sorted(hw.glob('temp*_input')):
+                try:
+                    label = sensor.with_name(sensor.name.replace('_input', '_label')).read_text().strip()
+                except OSError:
+                    label = ''
+                if label.lower() not in ('gpu', 'edge', 'gpu core', 'core') and not (not label and sensor.name == 'temp1_input'):
+                    continue  # Do not silently substitute memory or junction temperatures.
+                raw = number(sensor)
+                if raw is not None and -40000 <= raw <= 150000:
+                    return raw/1000, card.name + ' · ' + (label or 'GPU')
+    if shutil.which('nvidia-smi'):
+        value = float(subprocess.check_output(['nvidia-smi', '--query-gpu=temperature.gpu',
+                      '--format=csv,noheader,nounits', '--id=0'], text=True, timeout=2))
+        if -40 <= value <= 150:
+            return value, 'NVIDIA · GPU 0'
+    return None, 'No GPU sensor'
+
+
 class Metrics:
     def __init__(self):self.cpu=None;self.clients={};self.gpu_time=None
 
@@ -86,6 +109,12 @@ class Metrics:
             value=number(p/'capacity')
             if value is not None:return record(f'{value:.0f}%',(p/'status').read_text().strip()+' · '+p.name,value/100)
         return record('—','No battery')
+
+    def gpu_temperature_sample(self):
+        degrees, detail = gpu_temperature()
+        if degrees is None:
+            return record(detail=detail)
+        return record(f'{degrees:.0f}°', detail, min(1, max(0, degrees/100)))
 
     def gpu_sample(self):
         # Prefer the boot/display GPU. Multi-GPU cards are not summed together.

@@ -20,9 +20,9 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--offline', action='store_true')
     p.add_argument('--validator', type=Path, help='Official Google wff-validator.jar')
-    p.add_argument('--variant', choices=['stretch', 'pixel', 'bubble'], default='stretch')
+    p.add_argument('--variant', choices=['stretch', 'pixel', 'bubble', 'arcs'], default='stretch')
     args = p.parse_args()
-    app = ROOT/('app' if args.variant == 'stretch' else args.variant)/'src/main'
+    app = ROOT/({'stretch': 'app', 'arcs': 'bubble'}.get(args.variant, args.variant))/'src/main'
     home = sdk.java_home()
     android, bt = sdk.tools(args.offline)
     run = sdk.run
@@ -31,21 +31,31 @@ def main():
     build = ROOT/'build'/args.variant; build.mkdir(parents=True,exist_ok=True)
     dist = ROOT/'dist'; dist.mkdir(exist_ok=True)
     run([bt/'aapt2','compile','--dir',app/'res','-o',build/'resources.zip'])
-    run([bt/'aapt2','link','-o',build/'unsigned.apk','--manifest',app/'AndroidManifest.xml',
+    manifest = app/'AndroidManifest.xml'
+    if args.variant == 'arcs':
+        # A side-by-side build, never a replacement signed with a different key.
+        tree = ET.parse(manifest)
+        tree.getroot().set('package', 'dev.homelet.watchface.arcs')
+        android_ns = 'http://schemas.android.com/apk/res/android'
+        ET.register_namespace('android', android_ns)
+        tree.find('application').set('{'+android_ns+'}label', 'Let Bubble Arcs')
+        manifest = build/'AndroidManifest.xml'
+        tree.write(manifest, encoding='utf-8', xml_declaration=True)
+    run([bt/'aapt2','link','-o',build/'unsigned.apk','--manifest',manifest,
          '-I',android,build/'resources.zip'])
     run([bt/'zipalign','-f','4',build/'unsigned.apk',build/'aligned.apk'])
     # Bubble is a separate package, with its own key. Never replace the
     # original Stretch/Pixel signing identity when their key is unavailable.
-    brand = {'stretch': 'Stretch', 'pixel': 'Pixel', 'bubble': 'Bubble'}[args.variant]
+    brand = {'stretch': 'Stretch', 'pixel': 'Pixel', 'bubble': 'Bubble', 'arcs': 'Bubble-Arcs'}[args.variant]
     signing=ROOT/'signing'
-    if args.variant == 'bubble':
-        signing = signing/'bubble'
+    if args.variant in ('bubble', 'arcs'):
+        signing = signing/args.variant
     signing.mkdir(mode=0o700,parents=True,exist_ok=True)
     key=signing/'release.p12'; password=signing/'password.txt'
     if not key.exists():
-        variants = ('Bubble',) if args.variant == 'bubble' else ('Stretch', 'Pixel')
-        if any(list(dist.glob(f'{brand}-{variant}-*.apk'))
-               for brand in ('Let', 'Homelet') for variant in variants):
+        variants = (brand,) if args.variant in ('bubble', 'arcs') else ('Stretch', 'Pixel')
+        if any(list(dist.glob(f'{prefix}-{variant}-[0-9]*.apk'))
+               for prefix in ('Let', 'Homelet') for variant in variants):
             raise RuntimeError('Restore the original signing/ directory before updating this APK.')
         password.write_text(secrets.token_urlsafe(32)); password.chmod(0o600)
         run([home/'bin/keytool','-genkeypair','-keystore',key,'-storetype','PKCS12','-alias','homelet',

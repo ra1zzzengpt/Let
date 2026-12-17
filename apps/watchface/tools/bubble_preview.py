@@ -3,7 +3,7 @@
 import argparse
 import ast
 import math
-import subprocess
+from arc_layout import draw_slots
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
@@ -77,35 +77,7 @@ def render(hour=8, minute=20, use_24=True, ambient=False, scale=3):
         alpha = int(clock.find('Variant[@mode="AMBIENT"]').get('value'))
         digits.putalpha(digits.getchannel('A').point(lambda a: round(a * alpha / 255)))
     canvas.alpha_composite(digits)
-    if face.findall('.//ComplicationSlot'):  # Both modes retain complication content.
-        font_path = Path('/usr/share/fonts/TTF/DejaVuSans.ttf')
-        if not font_path.exists():
-            font_path = Path('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf')
-        if not font_path.exists():
-            font_path = Path(subprocess.check_output(
-                ['fc-match', '-f', '%{file}', 'sans'], text=True).strip())
-        samples = [('82%', 'BATTERY'), ('6430', 'STEPS'), ('05', 'DEC'),
-                   ('68', 'BPM'), ('07:42', 'SUNRISE'), ('SAT', 'DAY')]
-        for slot, (value, label) in zip(face.findall('.//ComplicationSlot'), samples):
-            x, y = (int(slot.get(k)) * scale for k in ('x', 'y'))
-            size = tuple(int(slot.get(k)) * scale for k in ('width', 'height'))
-            comp = slot.find('Complication[@type="SHORT_TEXT"]')
-            shape_name = face.find(f'.//PartImage[@name="slot_background_{slot.get("slotId")}"]/Image').get('resource')
-            if ambient: shape_name = shape_name.replace('shape', 'outline')
-            shape = Image.open(RES / 'drawable-nodpi' / (shape_name + '.png')).convert('RGBA')
-            if ambient: shape.putalpha(shape.getchannel('A').point(lambda a: round(a * 200 / 255)))
-            canvas.alpha_composite(shape.resize(size, Image.Resampling.LANCZOS), (x, y))
-            draw = ImageDraw.Draw(canvas)
-            draw.ellipse((x + 35*scale, y + 11*scale, x + 49*scale, y + 25*scale),
-                         outline='#B8B8B8', width=2*scale)
-            for part, text in zip(comp.findall('PartText'), [value, label]):
-                node = part.find('Text/Font')
-                font = ImageFont.truetype(str(font_path), int(node.get('size')) * scale)
-                cx = x + (int(part.get('x')) + int(part.get('width')) / 2) * scale
-                cy = y + (int(part.get('y')) + int(part.get('height')) / 2) * scale
-                ascent, descent = font.getmetrics()
-                draw.text((cx, cy + (ascent - descent) / 2), text, font=font,
-                          anchor='ms', fill=tuple(round(int(node.get('color')[i:i+2],16)*155/255) for i in (1,3,5)) if ambient else node.get('color'))
+    draw_slots(canvas, face, RES, scale, ambient)
     return canvas.convert('RGB').resize((450, 450), Image.Resampling.LANCZOS)
 
 

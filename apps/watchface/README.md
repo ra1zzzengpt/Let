@@ -1,23 +1,24 @@
-# Let Bubble Arcs 1.4
+# Let Bubble Arcs 1.5
 
 ![Let Bubble Arcs](bubble/src/main/res/drawable/preview.png)
 
-[Скачать Let Bubble Arcs 1.4](dist/Let-Bubble-Arcs-1.4.apk) · Wear OS 4+.
+[Скачать Let Bubble Arcs 1.5](dist/Let-Bubble-Arcs-1.5.apk) · Wear OS 4+.
 Четыре редактируемых поля идут по окружности, ещё два — слева и справа.
 Крупные наклонные цифры увеличены со 172 до 186 единиц. В AOD остаются
 приглушённое время и шесть полей с тонкими контурами вместо заливки.
 
 **Установка:** [Wear Installer 2](../../README.md#на-часы-wear-installer-2).
 Выбери **Let Bubble Arcs** и настрой поля. Пакет `dev.homelet.watchface.arcs`.
-Обновляется поверх Bubble Arcs 1.3 без смены пакета и подписи.
+Обновляется поверх Bubble Arcs 1.3 и 1.4 без смены пакета и подписи.
 Превью — макет с примерными данными, не снимок с часов.
 
-### Что изменилось в 1.4
+### Что изменилось в 1.5
 
-Линии по краям стали тоньше (8 вместо 40), но область нажатия осталась шириной
-42 единицы. Подписи теперь отдельные, с поворотом по касательной вместо
-`TextCircular`. Для `RANGED_VALUE` линия показывает прогресс. Цифры времени
-и два боковых поля не менялись.
+Исправлена обрезка текста и значков в четырёх дугах. В Wear OS
+[`BoundingArc`](https://developer.android.com/reference/wear-os/wff/complication/bounding)
+задаёт внешний овал, а не осевую линию. При диаметре 442 и толщине маски 42
+видимый диапазон радиусов — 179–221. Линия толщиной 8 осталась на радиусе 200.
+Раскладка цифр и боковые поля не изменились.
 
 ### Сборка Bubble Arcs
 
@@ -59,7 +60,7 @@ Wireless debugging. В беспроводной отладке выбери со
 adb pair WATCH_IP:PAIRING_PORT
 # Введи код с часов. Порт подключения отличается от порта сопряжения:
 adb connect WATCH_IP:DEBUG_PORT
-adb -s WATCH_IP:DEBUG_PORT install -r apps/watchface/dist/Let-Bubble-Arcs-1.4.apk
+adb -s WATCH_IP:DEBUG_PORT install -r apps/watchface/dist/Let-Bubble-Arcs-1.5.apk
 ```
 
 IP и оба порта бери с экрана часов. После установки удерживай текущий циферблат,

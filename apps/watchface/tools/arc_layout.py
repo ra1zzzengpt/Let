@@ -9,15 +9,28 @@ SAMPLES = [('82%', 'BATTERY'), ('6430', 'STEPS'), ('05', 'DEC'),
 
 def point(node, origin, angle, scale):
     a = math.radians(angle)
-    return tuple(round((pos + float(node.get(center)) + float(node.get(dim))*factor/2)*scale)
+    # WFF BoundingArc specifies the OUTER oval; its whole thickness goes
+    # inwards. Pillow strokes are centred on their path. A plain visible Arc
+    # is already a path, not the complication's clipping boundary.
+    inset = float(node.get('thickness')) if node.tag == 'BoundingArc' else 0
+    return tuple(round((pos + float(node.get(center)) + (float(node.get(dim))-inset)*factor/2)*scale)
                  for pos, center, dim, factor in zip(origin, ('centerX','centerY'), ('width','height'),
                                                      (math.sin(a), -math.cos(a))))
 
 
 def band(draw, arc, origin, thickness, shade, scale):
     start, end = (int(arc.get(k)) for k in ('startAngle', 'endAngle'))
-    points = [point(arc, origin, i/4, scale) for i in range(start*4, end*4+1)]
-    draw.line(points, fill=shade, width=thickness*scale, joint='curve')
+    if arc.tag == 'BoundingArc':
+        # Like WFF, Pillow's arc draws inward from the outer ellipse. Avoid
+        # raster gaps between sampled line segments when testing the mask.
+        cx, cy = (int(arc.get(k)) + offset for k, offset in zip(('centerX','centerY'), origin))
+        rx, ry = (int(arc.get(k))/2 for k in ('width','height'))
+        draw.arc(((cx-rx)*scale, (cy-ry)*scale, (cx+rx)*scale, (cy+ry)*scale),
+                 start-90, end-90, fill=shade, width=thickness*scale)
+        points = [point(arc, origin, a, scale) for a in (start, end)]
+    else:
+        points = [point(arc, origin, i/4, scale) for i in range(start*4, end*4+1)]
+        draw.line(points, fill=shade, width=thickness*scale, joint='curve')
     radius = thickness*scale//2
     for x, y in (points[0], points[-1]):
         draw.ellipse((x-radius,y-radius,x+radius,y+radius), fill=shade)
@@ -43,7 +56,7 @@ def check_arc(slot, layer, origin, mask, scale):
     assert 0 < thickness <= 10
     painted = Image.new('L', mask.size)
     band(ImageDraw.Draw(painted), track, origin, thickness, 255, scale)
-    assert not ImageChops.subtract(painted, mask).getbbox()
+    assert not ImageChops.subtract(painted, mask).getbbox(), (slot.get('slotId'), 'track clipped')
     assert not slot.findall('.//TextCircular')
     for comp in slot.findall('Complication'):
         occupied = painted.copy()
@@ -78,7 +91,7 @@ def check_slots(face, scale):
             arc = slot.find('BoundingArc')
             layer = face.find(f'.//PartDraw[@name="arc_{sid}"]')
             assert layer.find('Variant[@mode="AMBIENT"]').get('value') == '0'
-            for key in ('centerX','centerY','endAngle','width','height'):
+            for key in ('centerX','centerY','endAngle'):
                 assert arc.get(key) == layer.find('Arc').get(key)
             band(draw, arc, (x,y), int(arc.get('thickness')), 255, scale)
             check_arc(slot, layer, (x,y), mask, scale)

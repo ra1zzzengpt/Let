@@ -137,10 +137,10 @@ The Dev / Life switch uses Android's Do Not Disturb access.
 
 [Download LetWidgets](apps/devwidgets/dist/LetWidgets-4.8-standalone.apk) · [App guide](apps/devwidgets/README.md)
 
-**Let Bubble Arcs 1.4** is a Wear OS 4+ watchface with large sculpted digits,
+**Let Bubble Arcs 1.5** is a Wear OS 4+ watchface with large sculpted digits,
 four curved complications and two side slots.
 
-[Download Let Bubble Arcs](apps/watchface/dist/Let-Bubble-Arcs-1.4.apk) · [Preview & build guide](apps/watchface/README.md)
+[Download Let Bubble Arcs](apps/watchface/dist/Let-Bubble-Arcs-1.5.apk) · [Preview & build guide](apps/watchface/README.md)
 
 <a id="на-часы-wear-installer-2"></a>
 <details>
@@ -156,7 +156,7 @@ four curved complications and two side slots.
    space, and wait for pairing to complete.
 5. Return to the watch's main wireless debugging screen. Set the connection port
    shown beside its IP address — this is different from the pairing port.
-6. Choose **Custom APK → Let-Bubble-Arcs-1.4.apk → Install**.
+6. Choose **Custom APK → Let-Bubble-Arcs-1.5.apk → Install**.
 7. Add **Let Bubble Arcs** from the watchface picker, then edit its six complication
    slots. You can turn wireless debugging off afterward.
 

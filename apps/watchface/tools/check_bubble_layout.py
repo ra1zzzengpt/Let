@@ -16,6 +16,8 @@ def main():
     assert 0 < int(clock.find('Variant[@mode="AMBIENT"]').get('value')) < 255
     slots = face.findall('.//ComplicationSlot')
     assert len(slots) == len({s.get('slotId') for s in slots}) == 6
+    # Include low-resolution rounding at the two side-slot boundaries.
+    check_slots(face, 1)
     scale = 3
     screen, forbidden = check_slots(face, scale)
     for slot in slots:

@@ -101,7 +101,7 @@
     </PartDraw>
     <ComplicationSlot x="0" y="0" width="220" height="196" slotId="1" displayName="@string/slot_1" supportedTypes="SHORT_TEXT RANGED_VALUE MONOCHROMATIC_IMAGE EMPTY" isCustomizable="TRUE">
       <Variant mode="AMBIENT" target="alpha" value="155" />
-      <BoundingArc centerX="225" centerY="225" width="400" height="400" startAngle="288" endAngle="352" thickness="42" isRoundEdge="TRUE" />
+      <BoundingArc centerX="225" centerY="225" width="442" height="442" startAngle="289" endAngle="352" thickness="42" isRoundEdge="TRUE" />
       <DefaultProviderPolicy defaultSystemProvider="WATCH_BATTERY" defaultSystemProviderType="SHORT_TEXT" />
       <Complication type="SHORT_TEXT">
         <PartImage x="25" y="153" width="20" height="20" angle="-72">
@@ -233,7 +233,7 @@
     </PartDraw>
     <ComplicationSlot x="0" y="254" width="220" height="196" slotId="3" displayName="@string/slot_3" supportedTypes="SHORT_TEXT RANGED_VALUE MONOCHROMATIC_IMAGE EMPTY" isCustomizable="TRUE">
       <Variant mode="AMBIENT" target="alpha" value="155" />
-      <BoundingArc centerX="225" centerY="-29" width="400" height="400" startAngle="188" endAngle="252" thickness="42" isRoundEdge="TRUE" />
+      <BoundingArc centerX="225" centerY="-29" width="442" height="442" startAngle="188" endAngle="252" thickness="42" isRoundEdge="TRUE" />
       <DefaultProviderPolicy defaultSystemProvider="DATE" defaultSystemProviderType="SHORT_TEXT" />
       <Complication type="SHORT_TEXT">
         <PartImage x="187" y="159" width="20" height="20" angle="8">
@@ -298,7 +298,7 @@
     </PartDraw>
     <ComplicationSlot x="230" y="0" width="220" height="196" slotId="4" displayName="@string/slot_4" supportedTypes="SHORT_TEXT RANGED_VALUE MONOCHROMATIC_IMAGE EMPTY" isCustomizable="TRUE">
       <Variant mode="AMBIENT" target="alpha" value="155" />
-      <BoundingArc centerX="-5" centerY="225" width="400" height="400" startAngle="8" endAngle="72" thickness="42" isRoundEdge="TRUE" />
+      <BoundingArc centerX="-5" centerY="225" width="442" height="442" startAngle="8" endAngle="72" thickness="42" isRoundEdge="TRUE" />
       <DefaultProviderPolicy defaultSystemProvider="HEART_RATE" defaultSystemProviderType="SHORT_TEXT" />
       <Complication type="SHORT_TEXT">
         <PartImage x="13" y="17" width="20" height="20" angle="8">
@@ -430,7 +430,7 @@
     </PartDraw>
     <ComplicationSlot x="230" y="254" width="220" height="196" slotId="6" displayName="@string/slot_6" supportedTypes="SHORT_TEXT RANGED_VALUE MONOCHROMATIC_IMAGE EMPTY" isCustomizable="TRUE">
       <Variant mode="AMBIENT" target="alpha" value="155" />
-      <BoundingArc centerX="-5" centerY="-29" width="400" height="400" startAngle="108" endAngle="172" thickness="42" isRoundEdge="TRUE" />
+      <BoundingArc centerX="-5" centerY="-29" width="442" height="442" startAngle="109" endAngle="172" thickness="42" isRoundEdge="TRUE" />
       <DefaultProviderPolicy defaultSystemProvider="DAY_OF_WEEK" defaultSystemProviderType="SHORT_TEXT" />
       <Complication type="SHORT_TEXT">
         <PartImage x="175" y="23" width="20" height="20" angle="-72">

@@ -978,3 +978,6 @@ scale and the last 40 samples with Network traffic. Dots mark missing history.
 
 **System Uptime** shows days, hours, minutes and local boot time. A 24-tick
 sun dial fills over each uptime day. It shares the original Uptime feed.
+
+**Analog Clock** uses twelve scallops, minute pips and a two-tone pair of
+hands. It follows local time on the shared minute timer, including on lock.

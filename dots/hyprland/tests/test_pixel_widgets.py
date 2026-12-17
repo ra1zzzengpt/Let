@@ -29,6 +29,16 @@ class PixelFaces(unittest.TestCase):
             frames.append(pixels)
         return frames
 
+    def test_analog_clock_follows_minute(self):
+        from unittest.mock import patch
+        import datetime
+        t = datetime.datetime(2026, 12, 17, 11, 59)
+        with patch.object(w.dt, 'datetime') as clock:
+            clock.now.return_value = t
+            before = self.render('analog_clock')
+            clock.now.return_value = t + datetime.timedelta(minutes=1)
+            self.assertNotEqual(before, self.render('analog_clock'))
+
     def test_uptime(self):
         self.assertEqual(w.FAMILIES['system_uptime'], 'uptime')
         self.assertNotEqual(self.render('system_uptime'), self.render('system_uptime', {'uptime':{'seconds':90061}}))

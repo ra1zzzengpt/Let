@@ -316,6 +316,7 @@ class Surface:
     def draw_item(self,cr,w,h,item):
         kind=item['kind']
         if kind=='clock':self.draw_clock(cr,w,h)
+        elif kind=='analog_clock':self.draw_analog_clock(cr,w,h,dt.datetime.now())
         elif kind=='weather':self.draw_weather(cr,w,h)
         elif kind in FAMILIES or kind=='calendar':self.draw_information(cr,w,h,kind)
         elif kind=='visualizer':self.draw_audio(cr,w,h)
@@ -343,6 +344,34 @@ class Surface:
             cr.text_path(value);color(cr,self.app.colors[1]);cr.set_line_width(6);cr.stroke_preserve();color(cr,shade);cr.fill();cr.restore()
         cr.restore()
         if not getattr(self,'lock',False):text(cr,now.strftime('%a, %d %b'),w/2,h-15,12,self.app.colors[5],center=True)
+
+    def draw_analog_clock(self, cr, w, h, now):
+        surface, _, accent, fg, muted = self.app.colors[1:]
+        cr.save(); cr.translate(w/2, h/2)
+        cr.set_line_cap(cairo.LINE_CAP_ROUND)
+        # Twelve soft scallops, each centred on an hour mark.
+        for i in range(361):
+            angle = math.radians(i)
+            radius = 115 + 5*math.cos(12*angle)
+            cr.line_to(radius*math.sin(angle), -radius*math.cos(angle))
+        cr.close_path(); color(cr, accent, .9); cr.set_line_width(6); cr.stroke()
+        for i in range(60):
+            angle = math.tau*i/60
+            if i % 15 == 0:
+                text(cr, str(i//5 or 12), 89*math.sin(angle), 8-89*math.cos(angle), 23, fg, center=True)
+            else:
+                color(cr, accent if not i%5 else muted, 1 if not i%5 else .65)
+                cr.arc(97*math.sin(angle), -97*math.cos(angle), 4 if not i%5 else 1.35, 0, math.tau)
+                cr.fill()
+        for turn, length, thickness, shade in (((now.hour+now.minute/60)/12, 56, 17, accent),
+                                               (now.minute/60, 81, 9, fg)):
+            cr.save(); cr.rotate(math.tau*turn)
+            cr.move_to(0, 9); cr.line_to(0, -length)
+            color(cr, surface, .8); cr.set_line_width(thickness+5); cr.stroke_preserve()
+            color(cr, shade); cr.set_line_width(thickness); cr.stroke(); cr.restore()
+        color(cr, surface); cr.arc(0, 0, 11, 0, math.tau); cr.fill()
+        color(cr, accent); cr.arc(0, 0, 6, 0, math.tau); cr.fill()
+        cr.restore()
 
     def draw_weather(self,cr,w,h):
         data=self.app.weather_data;accent,fg,muted=self.app.colors[3:6]

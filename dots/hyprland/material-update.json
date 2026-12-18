@@ -1,6 +1,8 @@
 {
   "fastfetch/config.jsonc": null,
   "hypr/screenshot.sh": null,
+  "hypr/material/screenshot_studio.py": null,
+  "hypr/material/shot_canvas.py": null,
   "waybar/notifications.py": null,
   "waybar/ssh_check.py": null,
   "hypr/config/settings.lua": "3c58c8fc07d36cafc5dbae1e6b02bae3fd0171abe4c9ce11da5b16fee9cf78b2",

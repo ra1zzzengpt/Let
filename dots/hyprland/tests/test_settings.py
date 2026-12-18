@@ -195,6 +195,7 @@ class SettingsTest(unittest.TestCase):
         self.assertEqual(stock['super + shift + f']['action'],'hl.dsp.window.fullscreen({ mode = "maximized" })')
         self.assertEqual(stock['super + 1']['action'],'hl.dsp.focus({ workspace = 1 })')
         self.assertTrue(stock['super + t']['command'])
+        self.assertIn('screenshot_studio.py',stock['super + shift + s']['command'])
         self.assertTrue(stock['xf86audiomute']['command'])
         self.assertTrue(stock['xf86audiomute']['locked'])
         self.assertTrue(stock['super + mouse:272']['mouse'])

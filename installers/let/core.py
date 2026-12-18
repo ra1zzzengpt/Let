@@ -21,7 +21,7 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parents[2]
 COMPONENTS = ('dots', 'zen', 'firefox', 'clion', 'rustrover', 'telegram', 'android', 'sddm')
 # Optional video wallpaper backend: mpvpaper (AUR on vanilla Arch) and ffmpeg.
-DOT_PACKAGES = '''fastfetch ffmpeg pacman-contrib hyprland waybar fuzzel kitty mako hyprlock hypridle grim slurp satty wl-clipboard cliphist brightnessctl wireplumber pipewire pipewire-pulse libpulse xdg-desktop-portal xdg-desktop-portal-hyprland hyprpolkitagent ttf-jetbrains-mono ttf-nerd-fonts-symbols-mono noto-fonts playerctl cava libnotify networkmanager iproute2 bluez bluez-utils upower power-profiles-daemon python python-gobject python-cairo gtk3 gtk-layer-shell gcc pkgconf json-glib'''.split()
+DOT_PACKAGES = '''fastfetch ffmpeg pacman-contrib hyprland waybar fuzzel kitty mako hyprlock hypridle grim slurp satty wl-clipboard cliphist brightnessctl wireplumber pipewire pipewire-pulse libpulse xdg-desktop-portal xdg-desktop-portal-hyprland hyprpolkitagent ttf-jetbrains-mono ttf-nerd-fonts-symbols-mono noto-fonts playerctl cava libnotify networkmanager iproute2 bluez bluez-utils upower power-profiles-daemon python python-gobject python-cairo python-pillow gtk3 gtk-layer-shell gcc pkgconf json-glib'''.split()
 
 
 def run(argv, **kw):

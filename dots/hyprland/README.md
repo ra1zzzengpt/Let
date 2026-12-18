@@ -126,6 +126,7 @@ by the former standalone installer. It uses their saved manifest under
 | Super+L / power key | Lock |
 | Super+R | Reload configuration |
 | Super+W | Local wallpaper gallery |
+| Super+Shift+S | Select a region in Let Screenshot Studio |
 | Print / Super+Print | Region / all displays to clipboard |
 | Shift+Print / Super+Shift+Print | Region / all displays in Satty editor |
 | Audio, microphone, brightness and media keys | Native controls |
@@ -299,6 +300,18 @@ cliphist databases remain untouched. Cliphist skips clipboard content marked
 sensitive by supporting applications; ordinary copied text is retained locally.
 
 ### Screenshots and workspace buttons
+
+**Super+Shift+S** selects a region with Slurp and opens Let Screenshot Studio.
+Use Pen, Marker, Arrow, Box, Oval or Text to annotate. Drag Blur or Pixel over
+an area; use **Cover** for sensitive data, since blur and pixelation are not
+secure redaction. Crop keeps the dragged region. Frame adds a rounded outline,
+shadow and gradient in the current palette. The slider changes stroke size or
+filter strength. Undo with Ctrl+Z, redo with Ctrl+Shift+Z or Ctrl+Y.
+
+Enter or Ctrl+C copies the flattened PNG and closes Studio. Ctrl+S writes a
+new PNG to the XDG Pictures/Screenshots folder and keeps editing. Esc cancels
+an active gesture or closes without exporting. Captures stay in memory until
+export. On older installs, install `python-pillow` before applying this update.
 
 Shift+Print selects a region and opens Satty for cropping, arrows, text and other
 annotations. Super+Shift+Print edits a capture of all outputs. Enter copies the

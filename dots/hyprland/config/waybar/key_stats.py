@@ -1,15 +1,14 @@
-#!/usr/bin/env python3
-"""Let Key Stats: a standalone Material dashboard for hourly press totals."""
-import datetime as dt
-from pathlib import Path
-import sqlite3
-import sys
+"""Keyboard statistics for the centered Waybar dashboard."""
+# Existing Waybar layouts invoke this file directly. Route them through the
+# same single-instance application as App Activity, before importing GTK.
+if __name__ == '__main__':
+    import popups
+    raise SystemExit(popups.main([popups.__file__, 'keys']))
 
-import gi
-gi.require_version('Gtk', '3.0')
-gi.require_version('Gdk', '3.0')
-gi.require_foreign('cairo')
-from gi.repository import Gdk, GLib, Gtk
+import datetime as dt
+import sqlite3
+
+from gi.repository import GLib, Gtk
 
 import key_count as keys
 import palettes
@@ -30,20 +29,24 @@ def metric(parent, title):
 
 
 class KeyStats:
-    def __init__(self, win):
+    def __init__(self, box, status, screen=None):
         self.day = self.today = dt.date.today()
         self.period, self.mode = 'day', 'bars'
         self.previous = None
         self.enabled = False
         self.confirming = False
-        self.window = win
-        box = styled(styled(column(14), 'dashboard'), 'activity')
-        box.set_border_width(18)
-        win.add(box)
+        width = min(1060, screen.width - 32) if screen else 1060
+        height = min(656, screen.height - 88) if screen else 656
+        styled(styled(box, 'dashboard'), 'activity')
+        box.set_size_request(width, height)
+        if width < 840 or height < 540:
+            styled(box, 'compact-activity')
         nav = pack(box, Gtk.Box(spacing=8))
         tabs = pack(nav, styled(Gtk.Box(homogeneous=True, spacing=3), 'clock-tabs'))
         self.tabs = {p: button(tabs, p.title(), lambda k=p: self.select(k, self.day))
                      for p in ('day', 'week', 'month', 'year')}
+        if width < 690:
+            nav = pack(box, Gtk.Box(spacing=6))
         button(nav, '‹', lambda: self.move(-1))
         self.date = label(nav, '', 'dash-heading', True, .5)
         self.next = button(nav, '›', lambda: self.move(1))
@@ -59,20 +62,20 @@ class KeyStats:
         tabs = pack(header, styled(Gtk.Box(homogeneous=True, spacing=3), 'clock-tabs'))
         self.views = {m: button(tabs, m.title(), lambda k=m: self.view(k)) for m in ('grid', 'bars', 'line')}
         self.chart = pack(plot, Chart(palettes.PALETTES[palettes.selected()], self.select, counts=True), True)
-        self.chart.set_size_request(480, 150)
+        self.chart.set_size_request(320, 100)
         self.caption = label(plot, '', 'dash-sub', align=.5)
         records = pack(box, Gtk.Box(homogeneous=True, spacing=10))
         self.records = [label(pack(records, styled(column(), 'dash-row'), True), '', 'dash-name', align=.5)
                         for _ in range(3)]
         controls = pack(box, Gtk.Box(spacing=6))
-        self.status = label(controls, '', 'dash-sub', True)
+        self.status = pack(controls, styled(status, 'dash-sub'), True)
         self.switch = button(controls, 'Pause', self.toggle)
         self.clear = button(controls, 'Clear history', self.erase)
         self.cancel = button(controls, 'Cancel', self.cancel_erase)
         self.cancel.set_no_show_all(True)
         self.refresh()
         self.timer = GLib.timeout_add_seconds(1, self.refresh)
-        win.connect('destroy', lambda *_: GLib.source_remove(self.timer))
+        box.connect('destroy', lambda *_: GLib.source_remove(self.timer))
 
     def select(self, period, day):
         self.period, self.day = period, min(day, dt.date.today())
@@ -148,31 +151,3 @@ class KeyStats:
             self.chart.update(*current)
             self.previous = current
         return True
-
-
-def activate(app):
-    if app.get_active_window():
-        app.get_active_window().present()
-        return
-    css = Gtk.CssProvider()
-    root = Path(__file__).parent
-    css.load_from_data((root/'popups.css').read_bytes() + b'\n' + (root/'colors.css').read_bytes() + b'''
-        window { border: none; border-radius: 0; }
-        headerbar { background: @surface; border: 0; padding: 6px; }
-        headerbar button { padding: 5px 10px; }
-        .activity .dash-row { background: alpha(@primary,.10); }''')
-    Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
-    win = Gtk.ApplicationWindow(application=app, title='Let Key Stats')
-    win.set_default_size(950, 620)
-    header = Gtk.HeaderBar(title='Let Key Stats', show_close_button=True)
-    header.pack_start(styled(Gtk.Image.new_from_icon_name('input-keyboard-symbolic', Gtk.IconSize.LARGE_TOOLBAR), 'popup-emblem'))
-    win.set_titlebar(header)
-    win.panel = KeyStats(win)
-    win.show_all()
-
-
-if __name__ == '__main__':
-    GLib.set_application_name('Let Key Stats')
-    app = Gtk.Application(application_id='local.homelet.KeyStats')
-    app.connect('activate', activate)
-    sys.exit(app.run(sys.argv))

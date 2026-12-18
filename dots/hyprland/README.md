@@ -936,8 +936,9 @@ Close any open menus before applying the update. Personal monitor rules in
 ### Let Key Stats
 
 The keyboard button next to App Activity counts presses today. Hover for the
-exact total and the last 60 seconds. Click to open **Let Key Stats** (also
-available in the app launcher). Choose day, week, month or year, switch between
+exact total and the last 60 seconds. Click to open **Key Stats** centered on the current monitor, like App Activity.
+Click again or press Esc to close. The launcher shortcut opens the same panel.
+Choose day, week, month or year, switch between
 Grid, Bars and Line, and select a day to inspect its hours. Records include
 busiest hour in the selected period, best day and the current daily streak.
 
@@ -953,7 +954,7 @@ the next hour because the panel samples totals rather than individual events.
 
 **Pause** persists across restarts. **Clear history** asks for confirmation.
 Removing Key Stats from every Waybar output stops counting; keeping the
-standalone window open does not start collection. An ellipsis indicates that
+panel open does not start collection. An ellipsis indicates that
 Hyprland is locked, starting or lacks the required Lua event.
 
 ### App activity and GitHub dashboards

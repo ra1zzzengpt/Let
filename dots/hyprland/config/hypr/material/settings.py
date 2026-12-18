@@ -39,9 +39,8 @@ def install_launcher():
     backend.atomic(root / 'local.homelet.KeyStats.desktop', (
         '[Desktop Entry]\nType=Application\nName=Let Key Stats\n'
         'Comment=Keyboard press counts and activity charts\n'
-        'Exec=python3 "' + quoted('waybar/key_stats.py') + '"\n'
-        'Icon=input-keyboard\nTerminal=false\nCategories=Utility;\n'
-        'StartupWMClass=local.homelet.KeyStats\n').encode())
+        'Exec=python3 "' + quoted('waybar/popups.py') + '" keys\n'
+        'Icon=input-keyboard\nTerminal=false\nCategories=Utility;\n').encode())
 
 
 if '--install-launcher' in sys.argv:

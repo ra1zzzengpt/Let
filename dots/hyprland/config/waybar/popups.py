@@ -360,7 +360,7 @@ class Popup(Gtk.Application):
         return self.open_popup(invocation.get_arguments()[-1])
 
     def open_popup(self, mode):
-        if mode not in ("volume", "brightness", "power", "calendar", "activity", "github", "clock", "ssh", "cpu", "memory", "themes", "vpn", "weather", "media", "clipboard", "wifi", "bluetooth", "battery"):
+        if mode not in ("volume", "brightness", "power", "calendar", "activity", "keys", "github", "clock", "ssh", "cpu", "memory", "themes", "vpn", "weather", "media", "clipboard", "wifi", "bluetooth", "battery"):
             return 2
         origin = popup_position.capture()
         monitor = popup_position.resolve_monitor(origin)
@@ -386,7 +386,7 @@ class Popup(Gtk.Application):
         if mode == 'power':
             popup_position.attach_drawer(win,origin)
             win.get_style_context().add_class('system-drawer')
-        elif mode == 'activity':
+        elif mode in ('activity', 'keys'):
             # No edge anchors: center on the clicked output. The minimal-popup
             # namespace keeps the compositor's slide-top motion and motion switch.
             Layer.set_exclusive_zone(win, -1)  # Center on the full output, not the area below Waybar.
@@ -404,7 +404,7 @@ class Popup(Gtk.Application):
         box.set_border_width(16 if mode == 'power' else 20)
         win.add(box)
         header = Gtk.Box(spacing=12)
-        title = {"volume": "Volume", "brightness": "Brightness", "power": "System", "calendar": "Calendar", "activity": "App activity", "github": "GitHub", "clock": "Clock", "ssh": "Server", "cpu": "Processor", "memory": "Memory", "themes": "Colors", "vpn": "Mullvad VPN", "weather": "Weather", "media": "Now playing", "clipboard": "Clipboard", "wifi": "Network", "bluetooth": "Bluetooth", "battery": "Battery"}[mode]
+        title = {"volume": "Volume", "brightness": "Brightness", "power": "System", "calendar": "Calendar", "activity": "App activity", "keys": "Key Stats", "github": "GitHub", "clock": "Clock", "ssh": "Server", "cpu": "Processor", "memory": "Memory", "themes": "Colors", "vpn": "Mullvad VPN", "weather": "Weather", "media": "Now playing", "clipboard": "Clipboard", "wifi": "Network", "bluetooth": "Bluetooth", "battery": "Battery"}[mode]
         emblem = Gtk.Label(label="✦")
         emblem.get_style_context().add_class("popup-emblem")
         header.pack_start(emblem, False, False, 0)
@@ -921,6 +921,11 @@ class Popup(Gtk.Application):
         monitor = Layer.get_monitor(self.window)
         ActivityPanel(box, self.status, monitor.get_geometry() if monitor else None)
 
+    def keys(self, box):
+        from key_stats import KeyStats
+        monitor = Layer.get_monitor(self.window)
+        KeyStats(box, self.status, monitor.get_geometry() if monitor else None)
+
     def github(self, box):
         from github_dashboard import Dashboard
         try:
@@ -933,7 +938,7 @@ class Popup(Gtk.Application):
         Dashboard(box, self.status, username)
 
 
-if __name__ == "__main__":
+def main(argv):
     css = Gtk.CssProvider()
     css.load_from_data(CSS)
     display = Gdk.Screen.get_default()
@@ -941,4 +946,8 @@ if __name__ == "__main__":
         print("No graphical display available", file=sys.stderr)
         sys.exit(1)
     Gtk.StyleContext.add_provider_for_screen(display, css, Gtk.STYLE_PROVIDER_PRIORITY_USER)
-    sys.exit(Popup().run(sys.argv))
+    return Popup().run(argv)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

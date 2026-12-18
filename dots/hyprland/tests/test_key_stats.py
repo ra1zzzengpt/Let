@@ -88,23 +88,41 @@ class KeyStatsTest(unittest.TestCase):
         subprocess.run(['lua','-'], input=code, env=env, text=True, check=True, cwd=CONFIG/'hypr/material')
         self.assertEqual(self.tick()['today'], 3)
 
+    @unittest.skipUnless(shutil.which('lua'), 'Lua not installed')
+    def test_verify_config_skips_live_timer(self):
+        env = dict(os.environ, XDG_RUNTIME_DIR=str(self.root), HYPRLAND_INSTANCE_SIGNATURE='fake')
+        code = "hl={on=function() end,timer=function() error('live timer') end}; dofile('key_count.lua')"
+        subprocess.run(['lua','-','--verify-config'],input=code,env=env,text=True,check=True,
+                       cwd=CONFIG/'hypr/material')
+
     def test_launcher_and_module(self):
         env = dict(os.environ, XDG_DATA_HOME=str(self.root), XDG_CONFIG_HOME=str(CONFIG))
         subprocess.run([sys.executable,str(CONFIG/'hypr/material/settings.py'),'--install-launcher'],env=env,check=True)
         entry = (self.root/'applications/local.homelet.KeyStats.desktop').read_text()
-        self.assertIn(str(CONFIG/'waybar/key_stats.py'),entry)
+        self.assertIn(str(CONFIG/'waybar/popups.py')+'" keys',entry)
         bar = json.loads((CONFIG/'waybar/config.jsonc').read_text())
         self.assertEqual(bar['modules-right'].count('custom/keys'), 1)
         self.assertIn('key_stats.py',bar['custom/keys']['on-click'])
+        import runpy
+        import popups
+        with patch.object(popups, 'main', return_value=0) as main, self.assertRaises(SystemExit):
+            runpy.run_path(str(CONFIG/'waybar/key_stats.py'),run_name='__main__')
+        main.assert_called_once_with([popups.__file__, 'keys'])
 
-    def test_window_and_charts(self):
+    def test_centered_panel_and_charts(self):
+        import gi
+        gi.require_version("Gtk", "3.0")
         import key_stats
         Gtk = key_stats.Gtk
         if not Gtk.init_check()[0]: self.skipTest('No display')
         self.tick(1234)
         win = Gtk.OffscreenWindow()
         self.addCleanup(win.destroy)
-        panel = key_stats.KeyStats(win)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        win.add(box)
+        from types import SimpleNamespace
+        panel = key_stats.KeyStats(box, Gtk.Label(), SimpleNamespace(width=800, height=600))
+        self.assertEqual(tuple(box.get_size_request()), (768, 512))
         win.show_all()
         panel.select('day', self.now.date())
         self.assertEqual(panel.total.get_text(), '1,234')

@@ -2,6 +2,12 @@
 -- crosses the compositor boundary; never inspect a keycode or event time.
 local runtime, session = os.getenv('XDG_RUNTIME_DIR'), os.getenv('HYPRLAND_INSTANCE_SIGNATURE')
 if not runtime or not session or not hl.timer then return end
+-- The installer can inherit a live session signature, but verification has
+-- no compositor event loop. Do not start a timer or touch the live counter.
+local process = io.open('/proc/self/cmdline', 'rb')
+local command = process and process:read('*a') or ''
+if process then process:close() end
+if command:find('--verify-config', 1, true) then return end
 local base = runtime .. '/hypr/' .. session .. '/let-keys'
 local function read(path)
   local file = io.open(path, 'r')

@@ -3,53 +3,77 @@ import datetime as dt
 import sqlite3
 import threading
 
-from gi.repository import Gdk, GLib, Gtk
+from gi.repository import GLib, Gtk
 import app_activity as activity
+import activity_apps
 import palettes
-from dashboard_ui import styled, pack, label, button, short, color, stat
+from activity_chart import Chart, bucket_label
+from dashboard_ui import styled, pack, label, button, short, stat
+
+
+def selected(buttons, key):
+    for name, item in buttons.items():
+        ctx = item.get_style_context()
+        (ctx.add_class if name == key else ctx.remove_class)('selected')
 
 
 class ActivityPanel:
-    def __init__(self, box, status):
+    def __init__(self, box, status, screen=None):
         self.day = dt.date.today()
-        self.period = 'day'
-        self.data = self.timer = None
-        self.closed = self.busy = False
-        self.status = status
-        self.confirming = False
+        self.period = 'week'
+        self.mode = 'grid'
+        self.data = self.timer = self.focus = None
+        self.closed = self.busy = self.confirming = False
+        self.status = styled(status, 'dash-sub')
         self.colors = palettes.PALETTES[palettes.selected()]
-        box.set_size_request(464, -1)
+        width = min(1060, screen.width-32) if screen else 1060
+        height = min(656, screen.height-88) if screen else 656
+        stacked = width < 800 and screen.height >= 820
+        compact = not stacked and (width < 840 or height < 540)
+        if compact:
+            styled(box, 'compact-activity')
+        box.set_size_request(width, height)
         box.connect('destroy', self.close)
-        styled(box, 'dashboard')
-        tabs = pack(box, styled(Gtk.Box(homogeneous=True, spacing=4), 'clock-tabs'))
+        styled(styled(box, 'dashboard'), 'activity')
+        nav = pack(box, Gtk.Box(spacing=8))
+        tabs = pack(nav, styled(Gtk.Box(homogeneous=True, spacing=4), 'clock-tabs'))
         self.tabs = {key: button(tabs, key.title(), lambda k=key: self.select(k, self.day))
-                     for key in ('day','week','month')}
-        nav = pack(box, Gtk.Box(spacing=6))
-        button(nav, '‹', lambda: self.move(-1))
+                     for key in ('day', 'week', 'month', 'year')}
+        if stacked or width < 690:
+            nav = pack(box, Gtk.Box(spacing=6))
+        self.prev = button(nav, '‹', lambda: self.move(-1))
         self.title = label(nav, '', 'dash-heading', True, .5)
         self.next = button(nav, '›', lambda: self.move(1))
         button(nav, 'Today', lambda: self.select('day', dt.date.today()))
-        self.stats = pack(box, Gtk.Box(homogeneous=True, spacing=6))
-        self.chart = pack(box, Gtk.DrawingArea())
-        self.chart.set_size_request(-1, 109)
-        self.chart.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
-        self.chart.connect('draw', self.draw)
-        self.chart.connect('button-press-event', self.choose_day)
-        self.chart.set_has_tooltip(True)
-        self.chart.connect('query-tooltip', self.tooltip)
-        label(box, 'Applications', 'dash-heading')
-        scroll = pack(box, Gtk.ScrolledWindow())
-        scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
-        scroll.set_size_request(-1, 155)
+        self.stats = pack(box, Gtk.Box(homogeneous=True, spacing=10))
+        body = pack(box, Gtk.Box(spacing=12, orientation=Gtk.Orientation.VERTICAL if stacked
+                                 else Gtk.Orientation.HORIZONTAL), True)
+        plot = pack(body, styled(Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8), 'activity-plot'), True)
+        top = pack(plot, Gtk.Box(spacing=8))
+        self.heading = short(label(top, 'All apps', 'dash-heading', True), 24)
+        modes = pack(top, styled(Gtk.Box(homogeneous=True, spacing=2), 'clock-tabs'))
+        self.modes = {key: button(modes, text, lambda k=key: self.view(k))
+                      for key, text in [('grid', 'Grid'), ('bars', 'Bars'), ('line', 'Line')]}
+        self.chart = pack(plot, Chart(self.colors, self.select), True)
+        self.chart.set_size_request(-1, 115 if compact else 128)
+        self.caption = short(label(plot, '', 'dash-sub', align=.5), 72)
+        apps = pack(body, Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6))
+        apps.set_size_request(-1 if stacked else min(354, width//3), -1)
+        app_header = pack(apps, Gtk.Box(spacing=6))
+        label(app_header, 'Applications', 'dash-heading', True)
+        self.reset = button(app_header, 'All apps', lambda: self.filter(None))
+        self.scroll = pack(apps, Gtk.ScrolledWindow(), True)
+        self.scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        self.scroll.set_size_request(-1, 130 if stacked else 160)
         self.rows = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=5)
-        scroll.add(self.rows)
+        self.scroll.add(self.rows)
         self.controls = pack(box, Gtk.Box(spacing=6))
+        pack(self.controls, status, True)
         self.switch = button(self.controls, 'Pause', self.toggle)
         self.clear = button(self.controls, 'Clear history', self.erase)
         self.cancel = button(self.controls, 'Cancel', self.cancel_erase)
         self.cancel.set_no_show_all(True)
-        styled(status, 'dash-sub')
-        self.select('day', self.day)
+        self.select(self.period, self.day)
 
     def close(self, *_):
         self.closed = True
@@ -64,6 +88,7 @@ class ActivityPanel:
         if self.busy:
             return
         self.period, self.day = period, min(day, dt.date.today())
+        self.scroll.get_vadjustment().set_value(0)
         self.cancel_erase()
         self.load()
 
@@ -97,8 +122,8 @@ class ActivityPanel:
             try:
                 if action:
                     activity.configure(action)
-                data = activity.summary(self.day, self.period)
-            except (OSError, sqlite3.Error):
+                data = activity_apps.describe(activity.summary(self.day, self.period))
+            except (OSError, sqlite3.Error, GLib.Error):
                 data = None
             GLib.idle_add(self.render, data)
         threading.Thread(target=read, daemon=True).start()
@@ -116,89 +141,94 @@ class ActivityPanel:
         self.busy = False
         self.controls.set_sensitive(True)
         if data is None:
+            # Never filter an earlier result with a different period's geometry.
+            self.data = None
             self.status.set_text('Local history unavailable. Check your state directory.')
+            self.switch.set_sensitive(False)
+            self.clear.set_sensitive(False)
             return False
+        self.switch.set_sensitive(True)
+        self.clear.set_sensitive(True)
         self.data = data
         start, end = data['start'], data['end']
-        self.today = end > dt.date.today()
-        self.next.set_sensitive(end <= dt.date.today())
-        for name, tab in self.tabs.items():
-            ctx = tab.get_style_context()
-            (ctx.add_class if name == self.period else ctx.remove_class)('selected')
-        self.title.set_text({'day':start.strftime('%a, %d %b %Y'), 'month':start.strftime('%B %Y'),
-                             'week':f'{start:%d %b} – {end-activity.DAY:%d %b %Y}'}[self.period])
+        today = dt.date.today()
+        self.today = end > today
+        self.next.set_sensitive(end <= today)
+        self.prev.set_sensitive(start > today-365*activity.DAY)
+        selected(self.tabs, self.period)
+        self.title.set_text({'day': start.strftime('%a, %d %b %Y'), 'month': start.strftime('%B %Y'),
+                             'year': str(start.year), 'week': f'{start:%d %b} – {end-activity.DAY:%d %b %Y}'}[self.period])
         for area in (self.rows, self.stats):
             for child in area.get_children():
                 child.destroy()
         bars, total = data['bars'], data['total']
-        peak = bars.index(max(bars))
+        peak = bucket_label(start, self.period, bars.index(max(bars))) if total else '—'
         stat(self.stats, activity.duration(total), 'In focus')
-        stat(self.stats, str(len(data['apps'])), 'Apps')
-        stat(self.stats, self.bucket(peak) if total else '—', 'Peak hour' if self.period == 'day' else 'Busiest day')
-        self.chart.queue_draw()
-        for name, seconds in data['apps']:
-            row = pack(self.rows, styled(Gtk.Box(spacing=10), 'dash-row'))
-            short(label(row, name, 'dash-name', True), 19)
-            bar = pack(row, Gtk.ProgressBar())
+        stat(self.stats, str(len(data['apps'])), 'Applications')
+        stat(self.stats, peak, {'day': 'Peak hour', 'year': 'Busiest month'}.get(self.period, 'Busiest day'))
+        active = sum(value > 0 for value in (data['cells'] if self.period == 'year' else bars))
+        stat(self.stats, str(active), 'Active hours' if self.period == 'day' else 'Active days')
+        self.buttons = {}
+        for raw, seconds in data['apps']:
+            name, icon = data.get('metadata', {}).get(raw, (raw, None))
+            item = pack(self.rows, styled(Gtk.Button(), 'dash-row'))
+            item.connect('clicked', lambda _, key=raw: self.filter(key))
+            item.set_tooltip_text('Show focus time for ' + name)
+            self.buttons[raw] = item
+            row = Gtk.Box(spacing=10)
+            item.add(row)
+            image = Gtk.Image.new_from_gicon(icon, Gtk.IconSize.DND) if icon else Gtk.Image()
+            image.set_pixel_size(32)
+            pack(row, image)
+            details = pack(row, Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6), True)
+            line = pack(details, Gtk.Box(spacing=6))
+            short(label(line, name, 'dash-name', True), 20)
+            label(line, activity.duration(seconds), 'dash-badge')
+            label(line, f'{seconds/total:.0%}', 'dash-sub')
+            bar = pack(details, Gtk.ProgressBar())
             bar.set_fraction(seconds/total)
-            bar.set_valign(Gtk.Align.CENTER)
-            label(row, activity.duration(seconds), 'dash-sub')
         if not total:
-            label(self.rows, 'No focus time recorded for this period.' if data['enabled'] else
-                  'Resume tracking to see your most used apps here.', align=.5)
+            label(self.rows, 'No focus time recorded.' if data['enabled'] else
+                  'Resume tracking to see your apps.', align=.5)
+        if self.focus not in self.buttons:
+            self.focus = None
+        self.view(self.mode)
         self.stats.show_all()
         self.rows.show_all()
         self.switch.set_label('Pause' if data['enabled'] else 'Resume')
-        self.status.set_text(('Recording locally · updates every 15 seconds' if data['enabled'] else 'Tracking paused') +
-                             '\nApp names and focus time only · no titles or keystrokes')
-        if data['enabled'] and end > dt.date.today():
+        status = 'Recording locally' if data['enabled'] else 'Tracking paused'
+        if self.today and data['enabled']:
+            status += '  ·  15 s refresh'
+        self.status.set_text(status + '\nApp classes and focus time only')
+        if data['enabled'] and self.today:
             self.timer = GLib.timeout_add_seconds(15, self.refresh)
         return False
 
-    def bucket(self, i):
-        return f'{i:02}:00' if self.period == 'day' else (self.data['start'] + i*activity.DAY).strftime('%d %b')
+    def filter(self, raw):
+        if not self.busy:
+            self.focus = None if self.focus == raw else raw
+            self.view(self.mode)
 
-    def index(self, x):
-        n = len(self.data['bars'])
-        return min(n-1, max(0, int(x*n/self.chart.get_allocated_width())))
-
-    def tooltip(self, _, x, y, keyboard, tip):
-        if not self.data or self.busy:
-            return False
-        i = self.index(x)
-        tip.set_text(self.bucket(i) + ' · ' + activity.duration(self.data['bars'][i]))
-        return True
-
-    def choose_day(self, _, event):
-        if self.data and event.button == 1 and self.period != 'day':
-            day = self.data['start'] + self.index(event.x)*activity.DAY
-            if day <= dt.date.today():
-                self.select('day', day)
-        return False
-
-    def draw(self, area, cr):
-        if not self.data or self.busy:
-            return False
-        bars = self.data['bars']
-        unit = area.get_allocated_width()/len(bars)
-        height = area.get_allocated_height()-24
-        width = min(unit*.64, 24)
-        peak = max(bars) or 1
-        cr.set_line_cap(1)
-        cr.set_font_size(10)
-        for i, amount in enumerate(bars):
-            x = (i+.5)*unit
-            cr.set_line_width(width)
-            for fraction, alpha in ((1, .10), (amount/peak, 1 if amount == peak else .65)):
-                if fraction:
-                    color(cr, self.colors[3], alpha)
-                    cr.move_to(x, height-width/2)
-                    cr.line_to(x, height-width/2-fraction*(height-width))
-                    cr.stroke()
-            if self.period == 'week' or not i % (4 if self.period=='day' else 5):
-                name = (self.data['start'] + i*activity.DAY).strftime('%a') if self.period == 'week' else (
-                    f'{i:02}' if self.period == 'day' else str(i+1))
-                color(cr, self.colors[5])
-                cr.move_to(x-cr.text_extents(name).width/2, height+16)
-                cr.show_text(name)
-        return False
+    def view(self, mode):
+        if self.busy or not self.data:
+            return
+        self.mode = mode
+        selected(self.modes, mode)
+        selected(self.buttons, self.focus)
+        self.reset.set_sensitive(self.focus is not None)
+        data = self.data
+        cells = data['series'][self.focus] if self.focus else data['cells']
+        name = data.get('metadata', {}).get(self.focus, (self.focus, None))[0] or 'All apps'
+        self.heading.set_text(f'{name}  ·  {activity.duration(sum(cells))}')
+        self.heading.set_tooltip_text(self.heading.get_text())
+        self.chart.update(data['start'], self.period, cells, mode)
+        if mode == 'grid':
+            hint = {'day': 'Each full square = 10 minutes in focus',
+                    'week': 'One square per hour  ·  Brighter means more time in focus',
+                    'month': 'Daily focus time  ·  Select a day for its hourly view',
+                    'year': 'One square per day  ·  History retained for 365 days'}[self.period]
+        else:
+            hint = {'day': 'Focus time by hour', 'year': 'Select a month to explore its days'}.get(
+                self.period, 'Select a day for its hourly view')
+        self.caption.set_text(hint)
+        self.caption.set_tooltip_text(hint)

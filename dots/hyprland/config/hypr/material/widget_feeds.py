@@ -93,9 +93,9 @@ class Feeds:
             import widget_music
             return widget_music.sample()
         if family == 'apps':
-            import app_activity, sqlite3
+            import activity_apps, app_activity, sqlite3
             try:
-                return app_activity.summary(dt.date.today())
+                return activity_apps.describe(app_activity.summary(dt.date.today()))
             except sqlite3.Error:
                 return {'error':'Local history unavailable'}
         if family == 'github':

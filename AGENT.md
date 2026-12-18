@@ -363,6 +363,10 @@ scale and output enumeration changes do not switch saved layouts.
 the same persistent switch. Never override an explicit pause at startup. Use
 a temporary DB and synthetic clients in tests, and never store titles or input. Changing tracking state invalidates buffered data. `activity_popup.py`
 and the demand-driven `apps` widget feed read the same hourly aggregates.
+Resolve names and icons via `activity_apps.py` in the reader, never in the
+publisher. Keep GTK icon loading on the main thread. `activity_chart.py`
+shares hourly squares between the 480×380 transparent widget and the centered
+Waybar dashboard; only the dashboard handles clicks and per-app filtering.
 `github_dashboard.py` uses shared public caches and fetches optional tabs only
 on selection. Stub network calls in tests and ignore late GTK results on close.
 

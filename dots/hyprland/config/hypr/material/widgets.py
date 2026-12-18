@@ -623,23 +623,31 @@ class Surface:
             return
         if kind == 'app_activity':
             from app_activity import duration
-            text(cr, duration(data['total']), 14, 64, 34, accent)
-            text(cr, 'Today' if data['enabled'] else 'Paused', w-72, 60, 13, muted)
-            peak = max(data['bars']) or 1
+            from activity_apps import pixbuf
+            from activity_chart import hour_column
+            text(cr, duration(data['total']), 14, 70, 40, accent)
+            text(cr, 'Today' if data['enabled'] else 'Paused', w-72, 64, 15, muted)
+            step = (w-28)/24
             for i, seconds in enumerate(data['bars']):
-                height = 5+seconds/peak*40
-                color(cr, accent, .9 if seconds else .18)
-                rounded(cr, 14+i*13, 125-height, 9, height, 4); cr.fill()
-            for i in (0,6,12,18):
-                text(cr, f'{i:02}:00', 14+i*13, 141, 10, muted)
+                hour_column(cr, 14+i*step, 200, step, seconds, accent)
+                if not i % 3:
+                    text(cr, f'{i:02}:00', 14+i*step, 216, 12, muted)
             if not data['apps']:
-                fitted_text(cr, 'No focus time yet' if data['enabled'] else 'Resume in Settings → App activity', 14, 185, 13, fg, w-28)
-            for i, (name, amount) in enumerate(data['apps'][:4]):
-                y = 172 + i*26
-                fitted_text(cr, name, 14, y, 13, fg, 142)
-                color(cr, accent, .22); rounded(cr, 166, y-9, 87, 8, 4); cr.fill()
-                color(cr, accent); rounded(cr, 166, y-9, max(8,87*amount/data['total']), 8, 4); cr.fill()
-                text(cr, duration(amount), 266, y, 12, muted)
+                fitted_text(cr, 'No focus time yet' if data['enabled'] else 'Resume in Settings → App activity', 14, 258, 16, fg, w-28)
+            for i, (raw, amount) in enumerate(data['apps'][:4]):
+                name, icon = data.get('metadata', {}).get(raw, (raw, None))
+                image = pixbuf(icon, 48) if icon else None
+                y = 252 + i*37
+                if image:
+                    cr.save()
+                    cr.translate(14, y-18)
+                    cr.scale(26/image.get_width(), 26/image.get_height())
+                    Gdk.cairo_set_source_pixbuf(cr, image, 0, 0); cr.paint()
+                    cr.restore()
+                fitted_text(cr, name, 50, y, 16, fg, 164)
+                color(cr, accent, .22); rounded(cr, 224, y-10, 155, 9, 4); cr.fill()
+                color(cr, accent); rounded(cr, 224, y-10, max(5,155*amount/data['total']), 9, 4); cr.fill()
+                text(cr, duration(amount), 394, y, 15, muted)
             return
         if kind == 'github_streak':
             fitted_text(cr,'@'+data['username'],14,49,17,fg,w-28)

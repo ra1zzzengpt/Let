@@ -93,6 +93,8 @@
   "waybar/media_popup.py": null,
   "waybar/app_activity.py": null,
   "waybar/activity_popup.py": null,
+  "waybar/activity_apps.py": null,
+  "waybar/activity_chart.py": null,
   "waybar/dashboard_ui.py": null,
   "waybar/github_activity.py": null,
   "waybar/github_dashboard.py": null,

@@ -386,6 +386,11 @@ class Popup(Gtk.Application):
         if mode == 'power':
             popup_position.attach_drawer(win,origin)
             win.get_style_context().add_class('system-drawer')
+        elif mode == 'activity':
+            # No edge anchors: center on the clicked output. The minimal-popup
+            # namespace keeps the compositor's slide-top motion and motion switch.
+            Layer.set_exclusive_zone(win, -1)  # Center on the full output, not the area below Waybar.
+            popup_position.bind_monitor(win, monitor)
         elif mode == 'clipboard':
             # Keep the clipboard centered below the panel, independent of cursor X.
             fixed = dict(origin, x=origin['width'] / 2) if origin else None
@@ -418,7 +423,8 @@ class Popup(Gtk.Application):
             getattr(self, mode)(box)
         except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as error:
             status.set_text(str(error))
-        box.pack_end(status, False, False, 0)
+        if status.get_parent() is None:
+            box.pack_end(status, False, False, 0)
         win.show_all()
         return 0
 
@@ -911,7 +917,8 @@ class Popup(Gtk.Application):
 
     def activity(self, box):
         from activity_popup import ActivityPanel
-        ActivityPanel(box, self.status)
+        monitor = Layer.get_monitor(self.window)
+        ActivityPanel(box, self.status, monitor.get_geometry() if monitor else None)
 
     def github(self, box):
         from github_dashboard import Dashboard

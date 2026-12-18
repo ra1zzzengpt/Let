@@ -910,11 +910,24 @@ back on. The same page shows the exact database path with **Copy path** and
 **Open folder** actions. The switch and Waybar’s **Pause / Resume** share one
 preference, retained across restarts. Turning tracking off preserves history.
 
-Click the bar chart in Waybar to review activity. The **Day** view shows hours, **Week** starts Monday, and **Month** covers a calendar
-month. Use the arrows for history, click a day column to inspect that day, or
-select **Today**. **Pause** stops collection; **Clear history** requires confirmation.
-For a transparent summary with today's top four apps, choose **Settings → Desktop
-widgets → App activity**. The desktop widget does not handle clicks.
+Click the bar chart in Waybar to open the dashboard in the center of that
+monitor. It slides in from the top when compositor animations are on.
+**Week** opens with a Monday-first 7 × 24 grid. A brighter square means more
+focus time. In **Day** each full square represents ten minutes of accumulated
+focus in that hour, not a particular ten-minute interval. **Month** and **Year**
+show one square per day. Hover for details or select a day to inspect its hours.
+
+Switch between **Grid**, **Bars** and **Line**. The graphs use hours for Day,
+days for Week and Month, and months for Year. Select a month on the annual
+graph to open it. Click an application to filter the chart, or **All apps** to
+reset it. Summary cards always describe the whole period. Use the arrows for
+history or **Today** to return to the current day. **Pause** stops collection;
+**Clear history** requires confirmation.
+
+For a transparent, non-interactive daily grid with today's four most used apps,
+choose **Settings → Desktop widgets → App activity**. Both views match window
+classes to installed desktop entries and local icons. Unrecognized classes use
+a simplified label and a theme icon. Nothing is downloaded or added to history.
 
 This measures foreground window time, not keyboard/mouse use: an unlocked app
 left in focus can still accrue time. Hyprlock, gaps in observations and suspend

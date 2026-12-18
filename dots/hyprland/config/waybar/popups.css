@@ -152,3 +152,20 @@ progressbar.corebar { min-width: 0; }
 .dash-badge { color: @primary; font-size: 12px; font-weight: bold; }
 .dashboard button { padding: 6px 12px; }
 .dashboard .clock-tabs button { padding: 7px 8px; }
+
+/* App activity: two independent reading areas, one shared palette. */
+.activity .clock-tabs { margin: 0; background: alpha(@primary, 0.09); }
+.activity .clock-tabs button:hover { background: alpha(@primary, 0.13); }
+.activity .clock-tabs button.selected:hover { background: @primary; }
+.activity .dash-stat { padding: 14px 6px; }
+.activity .dash-stat:first-child { background: @primary; }
+.activity .dash-stat:first-child label { color: @on_primary; }
+.activity .dash-value { font-size: 26px; }
+.activity-plot { background: @raised; border-radius: 24px; padding: 16px; }
+.activity button.dash-row { padding: 10px 12px; border-radius: 17px; }
+.activity button.dash-row.selected { border-color: @primary; background: alpha(@primary, 0.16); }
+.activity .dash-row progressbar trough, .activity .dash-row progressbar progress { min-height: 5px; }
+.compact-activity .activity-plot { padding: 8px; }
+.compact-activity .dash-stat { padding: 6px; }
+.compact-activity .dash-value { font-size: 20px; }
+.compact-activity button { padding: 6px 9px; }

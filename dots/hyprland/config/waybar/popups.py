@@ -905,7 +905,8 @@ class Popup(Gtk.Application):
 
     def wifi(self, box):
         from wifi_popup import WifiPanel
-        WifiPanel(box)
+        monitor = Layer.get_monitor(self.window)
+        WifiPanel(box, monitor.get_geometry() if monitor else None)
 
     def clipboard(self, box):
         from clipboard_popup import ClipboardPanel

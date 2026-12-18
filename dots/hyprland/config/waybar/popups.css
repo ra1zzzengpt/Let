@@ -78,9 +78,11 @@ progressbar.corebar { min-width: 0; }
 
 /* Wired and wireless network overview. */
 .network-icon { color: @on_primary; background: @primary; border-radius: 17px; padding: 0 12px; }
-.network-device { border-radius: 17px; background: alpha(@raised, 0.78); padding: 10px 14px; }
-.network-device-icon { color: @primary; background: alpha(@primary, 0.12); border-radius: 14px; padding: 0 10px; }
 .network-badge { color: @primary; background: alpha(@primary, 0.13); border-radius: 15px; padding: 6px 11px; font-size: 12px; font-weight: bold; }
+button.network-larp { min-width: 0; min-height: 0; padding: 2px 5px; border-radius: 7px; background: transparent; opacity: 0.32; }
+button.network-larp label { font-size: 9px; font-weight: bold; color: @muted; }
+button.network-larp:checked { opacity: 0.75; background: alpha(@primary, 0.16); }
+button.network-larp:hover, button.network-larp:focus { opacity: 1; }
 .wifi-hero { background: @raised; border-radius: 20px; padding: 14px; }
 .wifi-name { font-size: 23px; font-weight: bold; color: @primary; }
 .wifi-speed { font-size: 19px; font-weight: 500; padding: 8px 12px; border-radius: 14px; background: alpha(@surface, 0.65); }

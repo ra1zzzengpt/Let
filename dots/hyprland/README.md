@@ -835,12 +835,29 @@ The wallpaper picker spans the bottom of the monitor and adapts the number of vi
 Clipboard history opens at a fixed top-center position below Waybar on the current monitor. Pin and delete controls sit side by side, vertically centered alongside each entry.
 
 On a wired connection, click the Waybar network module or the drawer’s **Ethernet**
-tile for link speed, live traffic and **Local devices**. The list reads the selected
-adapter’s existing ARP/NDP cache every five seconds while open, without probing
-other hosts. The gateway appears first. **Reachable** indicates recent confirmation;
-**Cached** is not proof the device is online. This is not a full router client list.
-Search by IP or MAC; hover a row to see additional addresses. **Show Wi-Fi** and
-**Show Ethernet** switch views without disconnecting either adapter.
+tile for a world map of established TCP connections. Bright dots follow the
+direction of observed byte changes, dim dots mark open connections. Hover a
+country marker for its name and TCP count. Download and upload rates include
+all Ethernet traffic. **Show Wi-Fi** and **Show Ethernet** switch views on
+mixed systems without disconnecting either adapter. The map follows the Let
+animation setting and stops sampling when the popup closes or switches to Wi-Fi.
+
+The small **LARP** toggle in the lower-right corner simulates 36 busy routes
+with inland destinations. Speeds remain real. Toggle it again to return to live
+connections. Reopening the map always starts in live mode.
+
+The origin is the configured Weather location or an approximate time zone point.
+The map samples `ss` once a second, matching local addresses on this adapter.
+When Ethernet is the default uplink it also includes active WireGuard/TUN
+addresses (**Includes VPN**); the actual tunnel route may differ. The map shows
+up to 20 estimated countries, **not** packet paths or server locations. Short
+connections and UDP/QUIC may not be visible. If there is adapter traffic but
+no mappable connections, dashed paths labelled **Illustration** use simulated
+destinations. There is no packet capture, DNS lookup, IP upload or history file.
+
+IP geolocation by [DB-IP](https://db-ip.com/) (IP to Country Lite, CC BY 4.0).
+The map uses Natural Earth data. See [sources and rebuild notes](config/waybar/NETWORK-SOURCES.txt)
+for the bundled offline snapshot.
 
 Click the Wi-Fi module to open the network panel: signal strength, frequency, security, live adapter traffic and NetworkManager connectivity status. Expand **Connection details** for IP addresses, gateway, DNS, access-point address, channel and advertised AP rate. Search nearby networks, scan, toggle Wi-Fi, or select a network to connect/disconnect. Enter a password inline for a new personal network, or leave it empty to use a saved profile; enterprise Wi-Fi requires a preconfigured profile. Traffic refreshes every five seconds while the panel is open and is not an internet speed test.
 

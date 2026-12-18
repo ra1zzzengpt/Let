@@ -1,5 +1,4 @@
 """Bounded NetworkManager queries and Wi-Fi actions, without exposing secrets."""
-import ipaddress
 import json
 import os
 from pathlib import Path
@@ -83,67 +82,26 @@ def wired_connected(state):
     return state in ('connected', 'connected (externally)')
 
 
-def neighbors(entries, gateways):
-    """Group the kernel's existing ARP/NDP records by link-layer address."""
-    devices = {}
-    for entry in entries:
-        if not isinstance(entry, dict):
-            continue
-        mac = str(entry.get('lladdr', '')).lower()
-        states = entry.get('state', [])
-        if not isinstance(states, list) or not any(state in states for state in
-                ('REACHABLE', 'STALE', 'PROBE', 'DELAY', 'PERMANENT')):
-            continue
-        if not re.fullmatch(r'(?:[0-9a-f]{2}:){5}[0-9a-f]{2}', mac):
-            continue
-        if mac == '00:00:00:00:00:00' or int(mac[:2], 16) & 1:
-            continue
-        try:
-            addr = ipaddress.ip_address(str(entry.get('dst', '')))
-        except ValueError:
-            continue
-        if addr.is_multicast or addr.is_unspecified or addr.is_loopback:
-            continue
-        row = devices.setdefault(mac, dict(mac=mac, addresses=set(), gateway=False, reachable=False))
-        row['gateway'] |= str(addr) in gateways
-        row['reachable'] |= 'REACHABLE' in states
-        row['addresses'].add(addr)
-    for row in devices.values():
-        row['addresses'] = [str(ip) for ip in sorted(row['addresses'], key=lambda ip: (ip.version, int(ip)))]
-    return sorted(devices.values(), key=lambda row: (not row['gateway'], not row['reachable'], row['addresses']))
-
-
-def local_devices(device, info):
-    # Read only this link's neighbor cache. No probes or reverse DNS lookups.
+def default_device():
+    """Prefer the actual default link when both Wi-Fi and Ethernet are connected."""
     try:
-        result = subprocess.run(['ip', '-j', 'neigh', 'show', 'dev', device], capture_output=True,
-                                text=True, timeout=3, check=True, env=ENV)
-        entries = json.loads(result.stdout)
+        result = subprocess.run(['ip', '-j', 'route', 'show', 'default'], capture_output=True,
+                                text=True, timeout=2, check=True, env=ENV)
+        routes = json.loads(result.stdout)
+        return min(routes, key=lambda route: route.get('metric', 0), default={}).get('dev')
     except (OSError, ValueError, subprocess.SubprocessError):
         return None
-    if not isinstance(entries, list):
-        return None
-    return neighbors(entries, {info.get('IP4.GATEWAY'), info.get('IP6.GATEWAY')})
 
 
-def link_speed(device):
-    if not re.fullmatch(r'[A-Za-z0-9_.-]+', device):
-        return None
-    try:
-        value = int((Path('/sys/class/net') / device / 'speed').read_text())
-    except (OSError, ValueError):
-        return None
-    if value <= 0:
-        return None
-    return f'{value / 1000:g} Gb/s' if value >= 1000 else f'{value} Mb/s'
-
-
-def snapshot(prefer_wifi=False):
+def snapshot(prefer_wifi=None):
     devices = [fields(line) for line in run(['-t', '-f', 'DEVICE,TYPE,STATE', 'device', 'status']).splitlines()]
     adapters = [row for row in devices if len(row) == 3 and row[1] == 'wifi']
-    ethernet = next((row[0] for row in devices if len(row) == 3 and row[1] == 'ethernet'
-                     and wired_connected(row[2])), '')
-    wired = bool(ethernet and not (prefer_wifi and adapters))
+    links = [row[0] for row in devices if len(row) == 3 and row[1] == 'ethernet' and wired_connected(row[2])]
+    wireless = [row[0] for row in adapters if wired_connected(row[2])]
+    primary = default_device() if links and (wireless or len(links) > 1) else None
+    ethernet = primary if primary in links else next(iter(links), '')
+    use_wifi = prefer_wifi if prefer_wifi is not None else primary in wireless
+    wired = bool(ethernet and not (adapters and use_wifi))
     enabled = bool(adapters and not wired and run(['radio', 'wifi']) == 'enabled')
     rows = networks(run(['-t', '-f', 'IN-USE,SSID,SIGNAL,SECURITY,BSSID,DEVICE,FREQ,CHAN,RATE', 'device', 'wifi', 'list', '--rescan', 'no'])) if enabled and adapters else []
     active = next((row for row in rows if row['active']), None)
@@ -151,11 +109,10 @@ def snapshot(prefer_wifi=False):
     if active:
         device = active['device']
     info = details(run(['-t', '-f', 'GENERAL.STATE,GENERAL.CONNECTION,IP4.ADDRESS,IP4.GATEWAY,IP4.DNS,IP6.ADDRESS,IP6.GATEWAY', 'device', 'show', device])) if device else {}
-    connectivity = run(['-t', '-f', 'STATE,CONNECTIVITY', 'general', 'status'])
-    return dict(wired=wired, ethernet=ethernet, devices=local_devices(device, info) if wired else None,
-                link_speed=link_speed(device) if wired else None,
+    connectivity = '' if wired else run(['-t', '-f', 'STATE,CONNECTIVITY', 'general', 'status'])
+    return dict(wired=wired, ethernet=ethernet,
                 enabled=enabled, adapters=adapters, rows=rows, active=active, device=device,
-                info=info, connectivity=fields(connectivity), counters=counters(device) if device else None)
+                info=info, connectivity=fields(connectivity), counters=counters(device) if device and not wired else None)
 
 
 def connect(row, password=''):

@@ -41,6 +41,17 @@ class AnimationTest(unittest.TestCase):
             self.assertEqual(pixels[:4],bytes(4))
             self.assertTrue(any(pixels[len(pixels)//2:]))
 
+    def test_weather_faces_transparent_and_render_partial_readings(self):
+        colors = w.palettes.PALETTES['forest']
+        for panel in (True, False):
+            for data in ({}, {'temperature': -20, 'city': 'A' * 100, 'hourly': [
+                    {'time': '2026-12-18T21:00', 'temperature': 0, 'rain': 25, 'code': 71}]}):
+                image = w.cairo.ImageSurface(w.cairo.FORMAT_ARGB32, 300, 240 if panel else 190)
+                w.weather_face(w.cairo.Context(image), data, colors, offline=True, panel=panel)
+                pixels = bytes(image.get_data())
+                self.assertEqual(pixels[:4], bytes(4))
+                self.assertTrue(any(pixels[image.get_stride()*100:]))
+
     def test_weather_retries_after_startup_failure_and_retains_last_reading(self):
         app = self.app()
         reading = {'temperature': 7}

@@ -60,10 +60,11 @@ class WeatherTest(unittest.TestCase):
         data={'current':{'temperature_2m':2,'apparent_temperature':0,'wind_speed_10m':1,
               'weather_code':3,'is_day':0,'time':'2026-12-07T23:30'},'timezone':'UTC',
               'hourly':{'time':['2026-12-07T23:00','2026-12-08T00:00','2026-12-08T01:00'],
-              'temperature_2m':[2,3,None],'weather_code':[3,0,1],'is_day':[0,0,0]}}
+              'precipitation_probability':[0,47,None],'temperature_2m':[2,3,None],'weather_code':[3,0,1],'is_day':[0,0,0]}}
         with patch.object(Path,'read_text',return_value=json.dumps({'city':'Test','latitude':0,'longitude':0})), patch.object(weather,'urlopen',return_value=io.StringIO(json.dumps(data))):
             result=weather.weather(details=True)
         self.assertEqual(len(result['hourly']),1)
+        self.assertEqual(result['hourly'][0]['rain'],47)
         self.assertEqual(result['hourly'][0]['time'],'2026-12-08T00:00')
         self.assertIsNone(result['humidity'])
 

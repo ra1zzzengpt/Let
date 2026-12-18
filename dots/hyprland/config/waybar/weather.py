@@ -55,7 +55,11 @@ def weather(details=False):
             try:
                 temp = float(hourly['temperature_2m'][i])
                 if not math.isfinite(temp): continue
-                forecast.append({'time': stamp, 'temperature': temp,
+                probabilities = hourly.get('precipitation_probability') or []
+                rain = probabilities[i] if i < len(probabilities) else None
+                if not isinstance(rain, (int, float)) or not 0 <= rain <= 100:
+                    rain = None
+                forecast.append({'time': stamp, 'temperature': temp, 'rain': rain,
                                  'code': hourly['weather_code'][i], 'day': hourly['is_day'][i] == 1})
             except (KeyError, IndexError, TypeError, ValueError):
                 continue

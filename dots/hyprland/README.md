@@ -573,9 +573,9 @@ Hyprland connector names; moving a display to a different connector may require
 setting up that connector's layout. No widgets are added until you save them.
 
 Weather shares `waybar/weather.json` with the panel, updates every ten minutes
-and keeps its last reading in memory when offline. Its transparent Serpantinum-inspired diagonal
-layout uses oversized temperature, palette-colored day/night weather symbols,
-city and daily high/low from [Open-Meteo](https://open-meteo.com/en/docs).
+and keeps its last reading in memory when offline. Its transparent two-column layout shows
+the current and apparent temperatures, palette-colored day/night symbols,
+the next four hours, city and daily high/low from [Open-Meteo](https://open-meteo.com/en/docs).
 The clock uses the bundled
 Let Bubble numeric font (SIL OFL, `hypr/material/FONT-LICENSE.txt`) and follows
 local system time in 24-hour format. Colors follow the selected shell palette.
@@ -761,9 +761,10 @@ To show weather next to the time, enable **Weather** under **Settings → Waybar
 Date & weather**. Set the location separately under **Settings → Weather**.
 Waybar weather uses a larger tinted condition icon and bold gradient temperature,
 inspired by [Serpantinum's bar weather face](https://github.com/ilyamiro/serpantinum/blob/master/src/quickshell/bar/faces/weather/WeatherFace.qml).
-Click it for a Material forecast popup with feels-like, wind, humidity and the
-next five hours. The desktop and lock-screen weather retain their original
-diagonal illustration. No Serpantinum QML code is bundled. The optional button sounds are credited below.
+The [full face](https://github.com/ilyamiro/serpantinum/blob/master/src/quickshell/widgets/faces/weather/WeatherFaceFull.qml)
+inspired the shared Cairo design on the desktop, lock screen and Waybar.
+Click for a five-hour forecast, wind, humidity and the next hour’s precipitation
+probability. No Serpantinum QML code is bundled. The optional button sounds are credited below.
 
 Mullvad VPN is visible in Waybar by default. An open lock means disconnected;
 a closed lock and country means connected. Transitional, blocked and unavailable

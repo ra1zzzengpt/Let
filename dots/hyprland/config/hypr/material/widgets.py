@@ -160,6 +160,75 @@ def weather_icon(cr,x,y,kind,day,accent,fg):
     cr.restore()
 
 
+def weather_face(cr, data, colors, offline=False, *, panel=False):
+    """Two-column full face. Desktop stays transparent, the popup adds a detail strip."""
+    _, surface, raised, accent, fg, muted = colors
+    day = data.get('day', True)
+    kind, description = weather_condition(data.get('code'), day)
+    if not data:
+        description = 'Unavailable' if offline else 'Loading…'
+
+    def degrees(value):
+        return '—' if value is None else f'{round(value)}°'
+
+    def title(value, x, y, size, width, right=False):
+        cr.select_font_face('Google Sans', cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
+        cr.set_font_size(size)
+        fitted = size * width / max(1, cr.text_extents(value).x_advance)
+        cr.set_font_size(min(size, max(14, fitted)))
+        if fitted < 14:
+            value = value[:32]
+            while value and cr.text_extents(value + '…').x_advance > width:
+                value = value[:-1]
+            value += '…'
+        cr.move_to(x - cr.text_extents(value).x_advance if right else x, y)
+        cr.text_path(value)
+        color(cr, surface, .6); cr.set_line_width(2); cr.stroke_preserve()
+        color(cr, fg); cr.fill()
+
+    cr.save()
+    color(cr, accent, .15); flower(cr, 47, 45, 44, 8, .2)
+    cr.save(); cr.translate(47, 45); cr.scale(.69, .69)
+    weather_icon(cr, 0, 0, kind, day, accent, fg)
+    cr.restore()
+    title(degrees(data.get('temperature')), 3, 141, 59, 106)
+    text(cr, 'Feels like ' + degrees(data.get('apparent')), 7, 163, 12, muted)
+    title(data.get('city', 'Weather'), 293, 28, 22, 185, True)
+    detail = f"{description}   ↑{degrees(data.get('high'))}  ↓{degrees(data.get('low'))}" if data else description
+    cr.select_font_face('Google Sans'); cr.set_font_size(12)
+    text(cr, detail, 293 - cr.text_extents(detail).x_advance, 49, 12, muted)
+
+    count = 5 if panel else 4
+    step = 180 / count
+    for i, hour in enumerate(data.get('hourly', [])[:count]):
+        x = 117 + (i + .5) * step
+        if panel:
+            color(cr, accent, .17 if not i else .065)
+            rounded(cr, x-step/2+2, 73, step-4, 97, 16); cr.fill()
+        text(cr, degrees(hour['temperature']), x, 94, 13, fg, center=True)
+        symbol, _ = weather_condition(hour.get('code'), hour.get('day', True))
+        cr.save(); cr.translate(x, 120); cr.scale(.25, .25)
+        weather_icon(cr, 0, 0, symbol, hour.get('day', True), accent, fg)
+        cr.restore()
+        text(cr, hour['time'][11:16], x, 154, 10, accent if not i else muted, center=True)
+    if data and not data.get('hourly'):
+        text(cr, 'Hourly forecast unavailable', 206, 120, 11, muted, center=True)
+    if panel and data:
+        color(cr, raised); rounded(cr, 4, 181, 292, 40, 16); cr.fill()
+        humidity = data.get('humidity')
+        rain = next(iter(data.get('hourly', ())), {}).get('rain')
+        info = [('Wind', f"{data['wind']:.1f} m/s" if data.get('wind') is not None else '—'),
+                ('Humidity', f'{humidity:.0f}%' if humidity is not None else '—'),
+                ('Precip · next hour', f'{rain:.0f}%' if rain is not None else '—')]
+        for i, (name, value) in enumerate(info):
+            x = 54 + i*96
+            text(cr, name, x, 195, 9, muted, center=True)
+            text(cr, value, x, 212, 13, accent, center=True)
+    credit = 'Offline · last reading' if offline and data else 'Open-Meteo'
+    text(cr, credit, 150, 236 if panel else 185, 8, muted, center=True)
+    cr.restore()
+
+
 class Surface:
     def __init__(self,app,name,monitor,editing=False,lock=False):
         self.lock=lock
@@ -397,22 +466,7 @@ class Surface:
         cr.restore()
 
     def draw_weather(self,cr,w,h):
-        data=self.app.weather_data;accent,fg,muted=self.app.colors[3:6]
-        kind,label=weather_condition(data.get('code'),data.get('day',True))
-        # Serpantinum's diagonal weather composition, kept transparent.
-        cr.save();cr.translate(150,69);cr.rotate(.32)
-        color(cr,accent,.35);cr.set_line_width(2)
-        rounded(cr,-124,-43,248,86,43);cr.stroke();cr.restore()
-        cr.save();cr.translate(83,46);cr.scale(.85,.85)
-        weather_icon(cr,0,0,kind,data.get('day',True),accent,fg);cr.restore()
-        value=data.get('temperature');value=f'{value:.0f}°' if value is not None else '—°'
-        fitted_text(cr,value,210,104,59,fg,126,center=True)
-        city=data.get('city','Weather')
-        fitted_text(cr,city,150,149,15,fg,270,center=True)
-        status=label if data else ('Unavailable' if self.app.weather_offline else 'Loading…')
-        degrees=lambda value:'—' if value is None else f'{value:.0f}°'
-        fitted_text(cr,f"{status} · ↑{degrees(data.get('high'))} ↓{degrees(data.get('low'))}",150,168,12,muted,275,center=True)
-        text(cr,'Offline · last reading' if self.app.weather_offline and data else 'Open-Meteo',150,184,9,muted,center=True)
+        weather_face(cr, self.app.weather_data, self.app.colors, self.app.weather_offline)
 
     def draw_github_activity(self, cr, w, h, activity, commits):
         accent, fg, muted = self.app.colors[3:6]

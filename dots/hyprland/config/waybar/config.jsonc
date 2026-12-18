@@ -19,6 +19,7 @@
     "custom/ssh",
     "custom/github",
     "custom/activity",
+    "custom/keys",
     "tray",
     "hyprland/language",
     "custom/vpn",
@@ -130,6 +131,13 @@
     "format": "",
     "tooltip-format": "App activity · focus time",
     "on-click": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/popups.py\" activity"
+  },
+  "custom/keys": {
+    "exec": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/key_count.py\"",
+    "return-type": "json",
+    "restart-interval": 3,
+    "exec-on-event": false,
+    "on-click": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/key_stats.py\""
   },
   "custom/github": {
     "format": "",

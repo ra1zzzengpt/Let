@@ -46,7 +46,7 @@ window#waybar { background: transparent; color: @text; }
 #workspaces label.active:hover { color: @on_primary; }
 #clock, #language, #cpu, #memory, #network, #bluetooth,
 #custom-weather, #pulseaudio, #backlight, #battery, #custom-power,
-#custom-activity, #custom-github, #custom-ssh, #custom-notifications, #custom-session {
+#custom-keys, #custom-activity, #custom-github, #custom-ssh, #custom-notifications, #custom-session {
     padding: 0 8px;
     margin: 0 1px;
     border-radius: 16px;
@@ -55,11 +55,13 @@ window#waybar { background: transparent; color: @text; }
 }
 #clock.date { color: @muted; }
 #clock.time { background: #333333; color: #e2e2e2; font-weight: 700; padding: 0 12px; }
+#custom-keys { color: @primary; background: @raised; font-weight: 700; }
+#custom-keys.paused { color: @muted; }
 #custom-weather { color: @sage; }
 #cpu, #memory { color: @muted; padding: 0 5px; font-size: 11px; }
 #language { color: @muted; font-size: 11px; font-weight: 700; }
 #custom-session { background: @raised; color: @primary; border-radius: 16px 8px 16px 8px; }
-#network:hover, #bluetooth:hover, #pulseaudio:hover, #custom-activity:hover, #custom-github:hover,
+#network:hover, #bluetooth:hover, #pulseaudio:hover, #custom-keys:hover, #custom-activity:hover, #custom-github:hover,
 #custom-ssh:hover, #custom-notifications:hover, #clock:hover, #custom-session:hover,
 #backlight:hover, #language:hover {
     background: #3c3c3c;
@@ -160,6 +162,8 @@ button:active { border-radius: 10px; }
 #custom-vpn:hover { background: @raised; }
 
 /* Weather face: larger condition glyph, bold temperature and a soft capsule. */
+#custom-keys { color: @primary; background: @raised; font-weight: 700; }
+#custom-keys.paused { color: @muted; }
 #custom-weather { background: @raised; border-radius: 16px; padding: 0 12px; margin: 2px 4px; font-size: 14px; }
 #custom-weather:hover { background: alpha(@primary, 0.22); }
 #custom-weather.offline { color: @muted; }

@@ -933,6 +933,29 @@ python3 dots/hyprland/apply-material.py
 Close any open menus before applying the update. Personal monitor rules in
 `~/.config/hypr/host.lua` and saved widget layouts are preserved.
 
+### Let Key Stats
+
+The keyboard button next to App Activity counts presses today. Hover for the
+exact total and the last 60 seconds. Click to open **Let Key Stats** (also
+available in the app launcher). Choose day, week, month or year, switch between
+Grid, Bars and Line, and select a day to inspect its hours. Records include
+busiest hour in the selected period, best day and the current daily streak.
+
+The module uses Hyprland's Lua `input.keyboard.key` event (tested on 0.57.2).
+It counts press transitions, including modifier keys, not mouse clicks, typed
+characters or client-side key repeats. No root, input group or device access.
+Lua ignores key codes and event timestamps. The module checks the compositor
+lock state once per second and discards batches on lock or unknown state. A
+single writer across outputs stores only date, hour and press count in
+`$XDG_STATE_HOME/homelet/key-stats.sqlite3` (default `~/.local/state/homelet/`).
+The rolling minute is not saved. Counts near an hour boundary can fall into
+the next hour because the panel samples totals rather than individual events.
+
+**Pause** persists across restarts. **Clear history** asks for confirmation.
+Removing Key Stats from every Waybar output stops counting; keeping the
+standalone window open does not start collection. An ellipsis indicates that
+Hyprland is locked, starting or lacks the required Lua event.
+
 ### App activity and GitHub dashboards
 
 App activity starts automatically at login, even with no widgets or panels open.

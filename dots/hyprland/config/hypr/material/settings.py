@@ -20,8 +20,8 @@ HERE = Path(__file__).resolve().parent
 
 def install_launcher():
     root = Path(os.getenv('XDG_DATA_HOME', Path.home() / '.local/share')) / 'applications'
-    script = str(backend.CONFIG / 'hypr/material/settings.py')
-    quoted = script.replace('\\', '\\\\').replace('"', '\\"').replace('`', '\\`').replace('$', '\\$')
+    def quoted(relative):
+        return str(backend.CONFIG / relative).replace('\\', '\\\\').replace('"', '\\"').replace('`', '\\`').replace('$', '\\$')
     backend.atomic(
         root / 'homelet-settings.desktop',
         (
@@ -29,13 +29,19 @@ def install_launcher():
             'Type=Application\n'
             'Name=Let Settings\n'
             'Comment=Personalize your desktop, displays and widgets\n'
-            'Exec=python3 "' + quoted + '"\n'
+            'Exec=python3 "' + quoted('hypr/material/settings.py') + '"\n'
             'Icon=preferences-desktop\n'
             'Terminal=false\n'
             'Categories=Settings;DesktopSettings;\n'
             'StartupWMClass=local.homelet.Settings\n'
         ).encode(),
     )
+    backend.atomic(root / 'local.homelet.KeyStats.desktop', (
+        '[Desktop Entry]\nType=Application\nName=Let Key Stats\n'
+        'Comment=Keyboard press counts and activity charts\n'
+        'Exec=python3 "' + quoted('waybar/key_stats.py') + '"\n'
+        'Icon=input-keyboard\nTerminal=false\nCategories=Utility;\n'
+        'StartupWMClass=local.homelet.KeyStats\n').encode())
 
 
 if '--install-launcher' in sys.argv:

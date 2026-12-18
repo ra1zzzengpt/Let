@@ -331,6 +331,11 @@ def changes(config, state, tag=None):
                 right = current.setdefault('modules-right', [])
                 if 'custom/activity' not in right:
                     right.insert(right.index('custom/github')+1 if 'custom/github' in right else 0, 'custom/activity')
+            if 'custom/keys' not in current:
+                current['custom/keys'] = theme['custom/keys']
+                right = current.setdefault('modules-right', [])
+                if 'custom/keys' not in right:
+                    right.insert(right.index('custom/activity')+1 if 'custom/activity' in right else 0, 'custom/keys')
             motion = runpy.run_path(str(ROOT/'tools/waybar_motion.py'))
             built = motion['build'](config/'waybar', current)
             if built:

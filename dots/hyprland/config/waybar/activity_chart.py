@@ -39,11 +39,13 @@ def bucket_label(start, period, i):
 
 
 class Chart(Gtk.DrawingArea):
-    def __init__(self, colors, select):
+    def __init__(self, colors, select, *, counts=False):
         super().__init__()
         self.accent, self.fg, self.muted = colors[3:]
         self.bg = colors[1]
         self.select = select
+        self.counts = counts
+        self.format_value = (lambda n: f"{int(n):,}") if counts else duration
         self.cells = self.hover = None
         self.targets = []
         self.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.POINTER_MOTION_MASK |
@@ -130,10 +132,10 @@ class Chart(Gtk.DrawingArea):
             for i in range(7):
                 if step >= 13 or i in (0, 3, 6):
                     self.text(cr, x0-17, y0+(i+.5)*step, (self.start+(i-offset)*DAY).strftime('%a'))
+        peak = max(self.cells) or 1
         if period == 'day':
             for value in (0, 30, 60):
-                self.text(cr, x0-18, y0+(6-value/10)*step, f'{value}m')
-        peak = max(self.cells) or 1
+                self.text(cr, x0-18, y0+(6-value/10)*step, self.format_value(peak*value/60) if self.counts else f'{value}m')
         for i, amount in enumerate(self.cells):
             if period in ('day', 'week'):
                 row, col = divmod(i, 24)
@@ -152,9 +154,9 @@ class Chart(Gtk.DrawingArea):
                                                and col > self.now.hour)
             bottom = y + (6 if period == 'day' else 1)*step
             if not future:
-                self.targets.append((x, y, x+step, bottom, stamp+'  ·  '+duration(amount), day))
+                self.targets.append((x, y, x+step, bottom, stamp+'  ·  '+self.format_value(amount), day))
             if period == 'day':
-                hour_column(cr, x, bottom, step, amount, self.accent)
+                hour_column(cr, x, bottom, step, amount*3600/peak if self.counts else amount, self.accent)
                 continue
             level = math.ceil(4*amount/peak)
             color(cr, self.accent, .035 if future else LEVELS[level])
@@ -173,10 +175,10 @@ class Chart(Gtk.DrawingArea):
         step = (w-left)/len(self.bars)
         if step <= 0 or base <= top:
             return
-        peak = max(max(self.bars), 60)
+        peak = max(max(self.bars), 2 if self.counts else 60)
         for part in (0, .5, 1):
             y = base - part*(base-top)
-            self.text(cr, 29, y, duration(peak*part))
+            self.text(cr, 29, y, self.format_value(peak*part))
             color(cr, self.muted, .18)
             cr.set_line_width(1)
             cr.move_to(left, y); cr.line_to(w, y); cr.stroke()
@@ -192,7 +194,7 @@ class Chart(Gtk.DrawingArea):
             if day > self.now.date() or (self.period == 'day' and day == self.now.date() and i > self.now.hour):
                 continue
             stamp = bucket_label(self.start, self.period, i)
-            self.targets.append((x-step/2, top, x+step/2, base+6, stamp+'  ·  '+duration(amount), day))
+            self.targets.append((x-step/2, top, x+step/2, base+6, stamp+'  ·  '+self.format_value(amount), day))
             points.append((x, y))
             if self.mode == 'bars' and amount:
                 height = max(3, base-y)

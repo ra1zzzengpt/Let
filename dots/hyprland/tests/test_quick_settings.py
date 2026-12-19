@@ -15,6 +15,39 @@ import system_panel
 
 
 class QuickSettingsTest(unittest.TestCase):
+    @unittest.skipUnless(Gtk.init_check()[0], 'No GTK display')
+    @patch.object(system_panel.SystemPanel, 'tick', return_value=True)
+    def test_notification_center_groups_search_and_focus(self, tick):
+        window = Gtk.OffscreenWindow()
+        self.addCleanup(window.destroy)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        window.add(box)
+        panel = system_panel.SystemPanel(box, window, None, center=True)
+        rows = system_panel.history.normalize(
+            [{'id': 3, 'app_name': 'Chat', 'summary': 'Привет'}],
+            [{'id': 2, 'app_name': 'Music'}, {'id': 1, 'app_name': 'Chat', 'body': 'News'}])
+        panel.received({'paused': False, 'focus': True, 'active_count': 1, 'rows': rows}, '')
+        window.show_all()
+        self.assertEqual(len(panel.items.get_children()), 2)
+        first = panel.items.get_children()[0]
+        self.assertEqual(len(first.get_child().get_children()), 2)
+        self.assertIn('Focus active', panel.dnd.detail.get_text())
+        first.set_expanded(False)
+        panel.active_only.set_active(True)
+        self.assertFalse(panel.items.get_children()[0].get_expanded())
+        self.assertEqual(panel.count.get_text(), '1')
+        for query, count in [('привет', '1'), ('News', '0')]:
+            panel.search.set_text(query)
+            panel.render()
+            self.assertEqual(panel.count.get_text(), count)
+            self.assertFalse(panel.clear.get_visible())
+        panel.active_only.set_active(False)
+        self.assertEqual(panel.count.get_text(), '1')
+        panel.search.set_text('')
+        panel.render()
+        self.assertTrue(panel.clear.get_visible())
+        self.assertEqual(panel.count.get_text(), '3')
+
     def test_radio_actions_only_run_on_explicit_selection(self):
         with patch.object(quick.wifi, 'run', side_effect=[r'wifi:connected:Lab\:east', 'enabled']), \
              patch.object(quick.wifi, 'radio') as radio:

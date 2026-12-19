@@ -2,6 +2,11 @@ hl.bind("SUPER + W", hl.dsp.exec_cmd([[python3 "${XDG_CONFIG_HOME:-$HOME/.config
 hl.bind("SUPER + SHIFT + W", hl.dsp.exec_cmd([[python3 "${XDG_CONFIG_HOME:-$HOME/.config}/waybar/popups.py" themes]]))
 hl.bind("SUPER + I", hl.dsp.exec_cmd([[python3 "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/material/settings.py"]]))
 
+-- Press either capture shortcut again to stop and edit.
+hl.bind("CTRL + Print", hl.dsp.exec_cmd([[python3 "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/record.py" region]]))
+hl.bind("SUPER + CTRL + Print", hl.dsp.exec_cmd([[python3 "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/record.py" full]]))
+hl.bind("CTRL + SHIFT + Print", hl.dsp.exec_cmd([[python3 "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/clips.py"]]))
+
 -- Shortcuts created in Let Settings -> Keybinds. Let writes this file
 -- in the user's state directory, outside the managed config tree.
 local state = os.getenv("XDG_STATE_HOME")

@@ -2,9 +2,12 @@
 from datetime import datetime
 import math
 import subprocess
+import threading
+import time
 
 import cairo
 from gi.repository import Gtk, GLib, Pango
+import focus
 import palettes
 from timekeeper import Timekeeper, duration_text
 
@@ -113,7 +116,8 @@ class ClockPanel:
 
         timer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
         watch = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
-        for name, page in (('clock', clock), ('timer', timer), ('stopwatch', watch)):
+        pomodoro = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        for name, page in (('clock', clock), ('timer', timer), ('stopwatch', watch), ('focus', pomodoro)):
             self.stack.add_named(page, name)
             button = Gtk.Button(label=name.title())
             button.connect('clicked', lambda _, key=name: self.stack.set_visible_child_name(key))
@@ -149,8 +153,87 @@ class ClockPanel:
         self.toggle, self.reset = self.controls(watch, 'Start', 'Reset')
         self.toggle.connect('clicked', lambda _: self.action(self.keeper.toggle_stopwatch))
         self.reset.connect('clicked', lambda _: self.action(self.keeper.reset_stopwatch))
+        self.focus_minutes = 25
+        self.focus_busy = False
+        self.focus_digits, self.focus_caption = self.hero(pomodoro, 'FOCUS')
+        self.focus_progress = Gtk.ProgressBar()
+        self.focus_digits.get_parent().pack_start(self.focus_progress, False, False, 0)
+        self.focus_presets = Gtk.Box(spacing=8, homogeneous=True)
+        for minutes, rest in focus.PRESETS.items():
+            button = Gtk.Button(label=f'{minutes} / {rest} min')
+            button.get_style_context().add_class('clock-preset')
+            button.connect('clicked', lambda _, value=minutes: self.select_focus(value))
+            self.focus_presets.pack_start(button, True, True, 0)
+        pomodoro.pack_start(self.focus_presets, False, False, 0)
+        self.focus_note = Gtk.Label()
+        self.focus_note.get_style_context().add_class('clock-note')
+        pomodoro.pack_start(self.focus_note, False, False, 0)
+        self.focus_stats = Gtk.Label()
+        self.focus_stats.get_style_context().add_class('clock-caption')
+        pomodoro.pack_start(self.focus_stats, False, False, 0)
+        self.focus_start, self.focus_stop = self.controls(pomodoro, 'Start focus', 'End session')
+        self.focus_start.connect('clicked', lambda _: self.focus_action(True))
+        self.focus_stop.connect('clicked', lambda _: self.focus_action(False))
         self.tick()
+        if self.focus_session:
+            self.stack.show_all()
+            self.stack.set_visible_child_name('focus')
         box.connect('destroy', self.stop)
+
+    def select_focus(self, minutes):
+        self.focus_minutes = minutes
+        self.update_focus()
+
+    def focus_action(self, start):
+        if self.focus_busy or (not start and not self.focus_session):
+            return
+        self.focus_busy = True
+        session, minutes = self.focus_session, self.focus_minutes
+        self.update_focus()
+
+        def done(message):
+            if self.source:
+                self.status.set_text(message)
+                self.focus_busy = False
+                self.update_focus()
+            return GLib.SOURCE_REMOVE
+
+        def worker():
+            try:
+                if start:
+                    focus.start(minutes)
+                else:
+                    focus.finish(session['unit'], cancel=True)
+                message = ''
+            except focus.ERRORS:
+                message = 'Could not change Focus. Check Mako and user systemd.'
+            GLib.idle_add(done, message)
+
+        threading.Thread(target=worker).start()
+
+    def update_focus(self):
+        data = focus.state()
+        self.focus_session = session = data['session']
+        if session:
+            self.focus_minutes = session['minutes']
+        resting = session and session['phase'] == 'break'
+        minutes = self.focus_minutes
+        rest = focus.PRESETS[minutes]
+        total = (rest if resting else minutes) * 60
+        remaining = max(0, math.ceil(session['deadline'] - time.time())) if session else total
+        self.focus_digits.set_text(duration_text(remaining)[3:])
+        self.focus_caption.set_text('BREAK' if resting else 'FOCUSING' if session else 'FOCUS')
+        self.focus_progress.set_fraction(max(0, 1 - remaining / total))
+        self.focus_note.set_text('Focus silence is off. Take a moment away from the screen.' if resting else
+                                 f'{minutes} min with notifications silenced, then a {rest} min break.')
+        self.focus_stats.set_text(f"Today  ·  {data['count']} completed  ·  {data['minutes']} min focused")
+        for value, button in zip(focus.PRESETS, self.focus_presets.get_children()):
+            style = button.get_style_context()
+            (style.add_class if value == minutes else style.remove_class)('primary')
+        self.focus_presets.set_sensitive(not session and not self.focus_busy)
+        self.focus_start.set_sensitive(not session and not self.focus_busy)
+        self.focus_stop.set_label('Skip break' if resting else 'End session')
+        self.focus_stop.set_sensitive(bool(session) and not self.focus_busy)
 
     def sync_tabs(self, stack, *_):
         current = stack.get_visible_child()
@@ -211,6 +294,7 @@ class ClockPanel:
         self.digital.set_text(self.now.strftime('%H:%M'))
         self.date.set_text(self.now.strftime('%A, %-d %B'))
         self.dial.queue_draw()
+        self.update_focus()
         self.update()
         # Align the next frame to wall time, including after suspend/resume.
         self.source = GLib.timeout_add(1000 - self.now.microsecond // 1000, self.tick)

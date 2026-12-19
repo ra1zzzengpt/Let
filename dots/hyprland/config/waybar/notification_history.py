@@ -29,11 +29,25 @@ def normalize(current,history):
     return sorted(rows.values(),key=lambda row:row['id'],reverse=True)[:30]
 
 
+def grouped(rows, query='', active_only=False):
+    """Keep the newest matching app first and preserve order within each group."""
+    needle = query.strip().casefold()
+    groups = {}
+    for row in rows:
+        if active_only and not row['active']:
+            continue
+        if needle and not any(needle in row[key].casefold() for key in ('app', 'summary', 'body')):
+            continue
+        groups.setdefault(row['app'], []).append(row)
+    return groups
+
+
 def snapshot():
     current=json.loads(notifications.mako('list','-j'))
     history=json.loads(notifications.mako('history','-j'))
-    return {'rows':normalize(current,history),'paused':notifications.MODE in notifications.mako('mode').splitlines(),
-            'active_count':len(current)}
+    modes = notifications.mako('mode').splitlines()
+    return {'rows': normalize(current, history), 'paused': notifications.MODE in modes,
+            'focus': notifications.FOCUS in modes, 'active_count': len(current)}
 
 
 def action(name,ident=None):

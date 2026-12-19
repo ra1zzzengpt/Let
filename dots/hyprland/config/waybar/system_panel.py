@@ -6,46 +6,66 @@ import gi
 gi.require_version('Gtk','3.0')
 from gi.repository import Gtk, GLib, Pango
 import notification_history as history
-from quick_settings import QuickSettings
+from quick_settings import QuickSettings, Tile
+from dashboard_ui import pack, styled, label, short
 
 
 class SystemPanel:
-    def __init__(self,box,window,backlight):
-        self.alive=True;self.busy=False;self.pending=None;self.last=None
-        clock=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=2)
-        self.time=Gtk.Label(xalign=0);self.time.get_style_context().add_class('drawer-clock')
-        self.date=Gtk.Label(xalign=0);self.date.get_style_context().add_class('muted')
-        clock.pack_start(self.time,False,False,0);clock.pack_start(self.date,False,False,0)
-        box.pack_start(clock,False,False,8)
-        scroll=Gtk.ScrolledWindow()
-        scroll.set_policy(Gtk.PolicyType.NEVER,Gtk.PolicyType.AUTOMATIC)
+    def __init__(self, box, window, backlight, center=False):
+        self.alive = True
+        self.busy = False
+        self.pending = self.last = self.quick = None
+        self.center = center
+        self.collapsed = set()
+        if center:
+            self.dnd = pack(box, Tile('Do not disturb', 'notifications-disabled-symbolic'))
+            self.search = pack(box, Gtk.SearchEntry(placeholder_text='Search apps and messages'))
+            self.search.connect('search-changed', self.render)
+            self.search.grab_focus()
+        else:
+            clock = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+            self.time = label(clock, '', 'drawer-clock')
+            self.date = label(clock, '')
+            box.pack_start(clock, False, False, 8)
+
+        scroll = Gtk.ScrolledWindow()
+        scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         scroll.set_min_content_height(90)
-        box.pack_start(scroll,True,True,0)
-        body=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=8)
+        body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         scroll.add(body)
-        self.quick=QuickSettings(body,window.get_application(),backlight)
-        self.dnd=self.quick.dnd
-        self.dnd.connect('clicked',lambda *_:self.request('dnd'))
-        header=Gtk.Box(spacing=8)
-        title=Gtk.Label(label='Notifications',xalign=0);title.get_style_context().add_class('section')
-        header.pack_start(title,False,False,0)
-        self.count=Gtk.Label(label='');self.count.get_style_context().add_class('muted')
-        header.pack_start(self.count,False,False,0)
-        self.clear=Gtk.Button(label='Dismiss active');self.clear.set_sensitive(False)
-        self.clear.get_style_context().add_class('notification-action')
-        self.clear.connect('clicked',lambda *_:self.request('dismiss_all'))
-        header.pack_end(self.clear,False,False,0);body.pack_start(header,False,False,0)
-        self.items=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=8)
-        body.pack_start(self.items,False,False,0)
-        self.error=Gtk.Label(xalign=0,wrap=True);self.error.set_max_width_chars(40)
-        self.error.get_style_context().add_class('muted');box.pack_start(self.error,False,False,0)
-        self.timer=GLib.timeout_add_seconds(5,self.tick);window.connect('destroy',self.close)
+        if not center:
+            pack(box, scroll, True)
+            self.quick = QuickSettings(body, window.get_application(), backlight)
+            self.dnd = self.quick.dnd
+        self.dnd.connect('clicked', lambda *_: self.request('dnd'))
+        header = pack(box if center else body, Gtk.Box(spacing=8))
+        if center:
+            self.active_only = pack(header, Gtk.ToggleButton(label='Active only'))
+            self.active_only.connect('toggled', self.render)
+            pack(box, scroll, True)
+        else:
+            label(header, 'Notifications', 'section')
+        self.count = label(header, '')
+        self.clear = styled(Gtk.Button(label='Dismiss active'), 'notification-action')
+        self.clear.set_sensitive(False)
+        self.clear.connect('clicked', lambda *_: self.request('dismiss_all'))
+        header.pack_end(self.clear, False, False, 0)
+        self.items = pack(body, Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8))
+        self.error = label(box, '')
+        self.error.set_line_wrap(True)
+        self.error.set_max_width_chars(40)
+        self.timer = GLib.timeout_add_seconds(2 if center else 5, self.tick)
+        window.connect('destroy', self.close)
         self.tick()
 
     def tick(self):
-        now=dt.datetime.now();self.time.set_text(now.strftime('%H:%M'));self.date.set_text(now.strftime('%A, %d %B'))
-        self.quick.poll()
-        self.request();return self.alive
+        if self.quick:
+            now = dt.datetime.now()
+            self.time.set_text(now.strftime('%H:%M'))
+            self.date.set_text(now.strftime('%A, %d %B'))
+            self.quick.poll()
+        self.request()
+        return self.alive
 
     def request(self,action=None,ident=None):
         if not self.alive:return
@@ -64,57 +84,98 @@ class SystemPanel:
             GLib.idle_add(self.received,data,error)
         threading.Thread(target=worker,daemon=True).start()
 
-    def received(self,data,error):
-        if not self.alive:return False
-        self.busy=False;self.error.set_text(error)
-        paused=bool(data and data['paused'])
-        self.dnd.update(paused, ('On' if paused else 'Off') if data else 'Unavailable', data is not None)
-        self.clear.set_sensitive(data is not None and data['active_count']>0)
-        if data is not None:
-            self.count.set_text(str(len(data['rows'])))
-            if data['rows']!=self.last:self.render(data['rows']);self.last=data['rows']
+    def received(self, data, error):
+        if not self.alive:
+            return False
+        self.busy = False
+        self.error.set_text(error)
+        paused = bool(data and data['paused'])
+        detail = 'On' if paused else 'Off'
+        if data and data.get('focus'):
+            detail += ' · Focus active'
+        self.dnd.update(paused, detail if data else 'Unavailable', data is not None)
+        self.clear.set_sensitive(data is not None and data['active_count'] > 0)
+        if data is not None and data['rows'] != self.last:
+            self.last = data['rows']
+            self.render()
         if self.pending:
-            action,ident=self.pending;self.pending=None;self.request(action,ident)
+            action, ident = self.pending
+            self.pending = None
+            self.request(action, ident)
         return False
 
-    def render(self,rows):
-        for child in self.items.get_children():child.destroy()
-        if not rows:
-            empty=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=8)
-            empty.set_margin_top(32);empty.set_margin_bottom(32)
-            icon=Gtk.Label(label='✓');icon.get_style_context().add_class('empty-notifications')
-            empty.pack_start(icon,False,False,0)
-            empty.pack_start(Gtk.Label(label='All caught up'),False,False,0)
-            caption=Gtk.Label(label='Your recent notifications will appear here.');caption.set_line_wrap(True)
-            caption.get_style_context().add_class('muted');empty.pack_start(caption,False,False,0)
-            self.items.pack_start(empty,False,False,0)
-        for row in rows:
-            card=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=6)
-            card.get_style_context().add_class('notification-card')
-            header=Gtk.Box(spacing=8)
-            app=Gtk.Label(label=row['app'],xalign=0);app.set_ellipsize(Pango.EllipsizeMode.END)
-            app.get_style_context().add_class('eyebrow');header.pack_start(app,True,True,0)
-            badge=Gtk.Label(label='Active' if row['active'] else 'Recent');badge.get_style_context().add_class('muted')
-            header.pack_end(badge,False,False,0);card.pack_start(header,False,False,0)
-            title=Gtk.Label(label=row['summary'],xalign=0,wrap=True)
-            title.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR);title.set_max_width_chars(34)
-            title.get_style_context().add_class('notification-title');card.pack_start(title,False,False,0)
-            if row['body']:
-                body=Gtk.Label(label=row['body'],xalign=0,wrap=True)
-                body.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR);body.set_max_width_chars(34)
-                body.set_lines(4);body.set_ellipsize(Pango.EllipsizeMode.END)
-                body.get_style_context().add_class('muted');card.pack_start(body,False,False,0)
-            if row['active']:
-                actions=Gtk.Box(spacing=6)
-                for label,action in ([('Open','open')] if row['open'] else [])+[('Dismiss','dismiss')]:
-                    button=Gtk.Button(label=label);button.get_style_context().add_class('notification-action')
-                    button.connect('clicked',lambda _,a=action,i=row['id']:self.request(a,i))
-                    actions.pack_end(button,False,False,0)
-                card.pack_start(actions,False,False,0)
-            self.items.pack_start(card,False,False,0)
+    def render(self, *_):
+        if not self.alive or self.last is None:
+            return
+        for child in self.items.get_children():
+            child.destroy()
+        count = len(self.last)
+        if self.center:
+            query = self.search.get_text()
+            # Dismiss-all is global in Mako; don't offer it for a search subset.
+            self.clear.set_no_show_all(bool(query.strip()))
+            self.clear.set_visible(not query.strip())
+            groups = history.grouped(self.last, query, self.active_only.get_active())
+            count = sum(map(len, groups.values()))
+            for app, rows in groups.items():
+                group = pack(self.items, Gtk.Expander())
+                heading = Gtk.Box(spacing=8)
+                short(label(heading, app, 'notification-title', True), 26)
+                label(heading, str(len(rows)), 'notification-count')
+                group.set_label_widget(heading)
+                group.set_expanded(app not in self.collapsed)
+                group.connect('notify::expanded', self.expand, app)
+                cards = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin_top=6)
+                group.add(cards)
+                for row in rows:
+                    pack(cards, self.card(row))
+        else:
+            for row in self.last:
+                pack(self.items, self.card(row))
+        self.count.set_text(str(count))
+        if not count:
+            empty = pack(self.items, Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_top=32))
+            label(empty, '⌕' if self.last else '✓', 'empty-notifications', align=.5)
+            label(empty, 'No matches' if self.last else 'All caught up', 'notification-title', align=.5)
+            label(empty, 'Try another filter.' if self.last else 'Your recent notifications will appear here.', align=.5)
         self.items.show_all()
 
-    def close(self,*_):
-        self.quick.close()
-        self.alive=False;self.pending=None
-        if self.timer:GLib.source_remove(self.timer);self.timer=None
+    def expand(self, group, _, app):
+        if group.get_expanded():
+            self.collapsed.discard(app)
+        else:
+            self.collapsed.add(app)
+
+    def card(self, row):
+        card = styled(Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6), 'notification-card')
+        header = pack(card, Gtk.Box(spacing=8))
+        if not self.center:
+            short(label(header, row['app'], 'eyebrow', True))
+        label(header, 'Active' if row['active'] else 'Recent', 'eyebrow')
+        for field, style in [('summary', 'notification-title'), ('body', 'muted')]:
+            if row[field]:
+                text = label(card, row[field], style)
+                text.set_line_wrap(True)
+                text.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR)
+                text.set_max_width_chars(34)
+                if field == 'body' and not self.center:
+                    text.set_lines(4)
+                    text.set_ellipsize(Pango.EllipsizeMode.END)
+        if row['active']:
+            actions = pack(card, Gtk.Box(spacing=6))
+            for name in ('dismiss', 'open'):
+                if name == 'open' and not row['open']:
+                    continue
+                button = styled(Gtk.Button(label=name.title()), 'notification-action')
+                button.connect('clicked', lambda _, action=name: self.request(action, row['id']))
+                actions.pack_end(button, False, False, 0)
+        return card
+
+    def close(self, *_):
+        if self.quick:
+            self.quick.close()
+        self.alive = False
+        self.pending = None
+        if self.timer:
+            GLib.source_remove(self.timer)
+            self.timer = None

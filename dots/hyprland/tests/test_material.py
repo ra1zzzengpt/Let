@@ -119,6 +119,20 @@ class MaterialTest(unittest.TestCase):
         self.assertEqual(self.bar.read_bytes(),self.original)
         self.assertFalse((self.release/'waybar/popups.css').exists())
 
+    def test_recording_button_migrates_once_and_respects_hidden_choice(self):
+        data = json.loads(self.bar.read_text())
+        data.pop('custom/recording')
+        data['modules-right'].remove('custom/recording')
+        self.bar.write_text(json.dumps(data))
+        self.run_update()
+        updated = json.loads(self.bar.read_text())
+        self.assertEqual(updated['modules-right'].count('custom/recording'), 1)
+        self.assertTrue(updated['custom/recording']['on-click'].endswith('record.py" stop'))
+        updated['modules-right'].remove('custom/recording')
+        self.bar.write_text(json.dumps(updated))
+        self.run_update()
+        self.assertNotIn('custom/recording', json.loads(self.bar.read_text())['modules-right'])
+
     def test_vpn_is_added_once_and_hidden_choice_is_preserved(self):
         data=json.loads(self.bar.read_text())
         data.pop('custom/vpn')
@@ -151,7 +165,8 @@ class MaterialTest(unittest.TestCase):
         self.run_update()
         data=json.loads(self.bar.read_text())
         self.assertEqual(data['modules-left'][1],'custom/settings')
-        self.assertEqual(mako.read_text(),'max-history=7\nfont=Personal\n')
+        self.assertTrue(mako.read_text().startswith('max-history=7\nfont=Personal\n'))
+        self.assertIn('[mode=let-focus]\ninvisible=1', mako.read_text())
         data['modules-left'].remove('custom/settings');self.bar.write_text(json.dumps(data))
         mako.write_text('font=Personal\n[urgency=critical]\ndefault-timeout=0\n')
         self.run_update()
@@ -178,10 +193,34 @@ class MaterialTest(unittest.TestCase):
         self.assertEqual(current['modules-left'][:4], ['custom/power','custom/settings','group/workspaces','custom/session'])
         self.assertIn('tray',current['modules-right'])
         self.assertIn('cpu',current['modules-center'])
+        bell = current['custom/notifications']
+        self.assertTrue(bell['on-click'].endswith('popups.py" notifications'))
+        self.assertTrue(bell['on-click-right'].endswith('notifications.py" toggle'))
         for key,value in baseline.items():
+            if key == 'custom/notifications':
+                continue
             if isinstance(value,dict):
                 for action in ('on-click','on-click-right','on-scroll-up','on-scroll-down','modules'):
                     if action in value:self.assertEqual(current[key][action],value[action])
+
+    def test_upgrade_moves_only_the_stock_bell_and_preserves_focus_rules(self):
+        data = json.loads(self.bar.read_text())
+        bell = data['custom/notifications']
+        center = bell['on-click']
+        bell['on-click'] = bell.pop('on-click-right')
+        self.bar.write_text(json.dumps(data))
+        self.run_update()
+        updated = json.loads(self.bar.read_text())['custom/notifications']
+        self.assertEqual(updated['on-click'], center)
+        self.assertEqual(updated['on-click-right'], bell['on-click'])
+        bell.update({'on-click': 'personal', 'on-click-right': 'custom'})
+        self.bar.write_text(json.dumps(data))
+        mako = self.release / 'mako/config'
+        personal = 'max-history=10\n[mode=let-focus]\ninvisible=0\n'
+        mako.write_text(personal)
+        self.run_update()
+        self.assertEqual(json.loads(self.bar.read_text())['custom/notifications'], bell)
+        self.assertEqual(mako.read_text(), personal)
 
     def test_font_change_restarts_only_the_running_stock_bar(self):
         spec = importlib.util.spec_from_file_location('updater_font', SCRIPT)

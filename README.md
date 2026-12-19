@@ -31,7 +31,9 @@ Sand give the same environment a different mood.
 | **Shapes with personality** | Add quiet geometric accents or moving stars, flowers, ribbons, orbits and more. All follow your palette. |
 | **Your lock screen** | Move the clock, labels and password field; add the same widgets in a separate layout. Native Hyprlock handles authentication. |
 | **Wallpaper collection** | Browse local folders with a compact carousel, search and favorites. Keep original colors, go grayscale or match your current scheme. |
-| **A coherent shell** | Waybar controls, notifications, window animations, SDDM styling and a staged lock transition complete the environment. |
+| **Let Clips** | Record a region or display, trim and crop the video, then export MP4 or GIF. Open with `Ctrl + Shift + Print`. |
+| **Focus & notifications** | Start a Pomodoro from the Waybar clock. Click the bell to search notifications grouped by app, or right-click for Do Not Disturb. |
+| **A coherent shell** | Waybar controls, window animations, SDDM styling and a staged lock transition complete the environment. |
 
 <details>
 <summary><b>Preview Let Settings · Sage</b></summary>

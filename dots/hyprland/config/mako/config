@@ -27,3 +27,8 @@ default-timeout=10000
 [mode=do-not-disturb]
 invisible=1
 on-notify=none
+
+# Timed separately from the manual Do Not Disturb switch.
+[mode=let-focus]
+invisible=1
+on-notify=none

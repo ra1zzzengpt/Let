@@ -152,3 +152,10 @@ progressbar.corebar { min-width: 0; }
 .dash-badge { color: @primary; font-size: 12px; font-weight: bold; }
 .dashboard button { padding: 6px 12px; }
 .dashboard .clock-tabs button { padding: 7px 8px; }
+
+/* Notification Center and the fourth clock tab. */
+.notification-count { background: alpha(@primary, 0.15); color: @primary; border-radius: 12px; padding: 3px 9px; }
+.system-drawer expander title { padding: 6px; }
+.clock-panel .clock-tabs button { padding: 10px 6px; }
+.clock-hero progressbar { margin: 4px 12px 0; }
+.clock-hero progressbar progress { background: @primary; }

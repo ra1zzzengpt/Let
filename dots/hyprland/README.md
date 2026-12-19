@@ -128,6 +128,8 @@ by the former standalone installer. It uses their saved manifest under
 | Super+W | Local wallpaper gallery |
 | Print / Super+Print | Region / all displays to clipboard |
 | Shift+Print / Super+Shift+Print | Region / all displays in Satty editor |
+| Ctrl+Print / Super+Ctrl+Print | Record a region / the focused display; press again to stop and edit |
+| Ctrl+Shift+Print | Let Clips: open a video or record with optional system sound |
 | Audio, microphone, brightness and media keys | Native controls |
 
 Three-finger horizontal swipes switch workspaces. The former Super+Space media
@@ -261,7 +263,7 @@ the renderer only requests animation frames during that transition.
 The wallpaper applies to all desktop monitors. Lockscreen and SDDM retain their
 bundled background, and the monochrome panel palette is preserved.
 
-### Analog clock, timer, stopwatch and notifications
+### Analog clock, timer, stopwatch and Focus
 
 Click the date for the calendar, or the time for a palette-matched analog clock
 with local time and date. Switch to **Timer** or **Stopwatch** above the dial. Set
@@ -269,6 +271,16 @@ minutes/seconds and Start a timer; Cancel / reset cancels it. The stopwatch
 supports Start, Pause and Reset. Both retain their state when the popup closes.
 The display updates once per second only while open. No Python process stays
 running for the clock when its popup is closed.
+
+Select **Focus** in the clock to start a Pomodoro. Choose work / break minutes
+(**15 / 3**, **25 / 5**, **50 / 10**). During work, Mako silences popups via
+`let-focus`. A completed session adds to today's count and focused minutes
+for this login, releases only that mode and starts a break automatically.
+**End session** cancels without credit; **Skip break** ends a break early.
+Start the next session manually. Reopening the clock during either phase returns
+to Focus. Closing the popup does not stop the countdown. Both phases count sleep
+and use user systemd timers. Manual Do Not Disturb remains independent and can
+also silence the completion alerts.
 
 Timer delivery uses a transient user systemd timer and notify-send. At expiry,
 a rounded Mako notification appears at the top right for 10 seconds.
@@ -294,6 +306,34 @@ History starts when this watcher starts. It is kept in
 `${XDG_CACHE_HOME:-~/.cache}/minimal-hyprland/clipboard.db`, outside Git; old
 cliphist databases remain untouched. Cliphist skips clipboard content marked
 sensitive by supporting applications; ordinary copied text is retained locally.
+
+### Let Clips · screen recording and video editor
+
+**Ctrl+Print** selects a region within a single display. **Super+Ctrl+Print**
+records the focused display. Press either shortcut again or click **● REC** in
+Waybar to stop and open the editor. Esc during selection cancels capture.
+These shortcuts record without sound. **Ctrl+Shift+Print** opens Let Clips:
+choose an existing local video or enable **Include system sound** before
+recording. This records the default audio output, not the microphone.
+
+- **Space** plays/pauses. Scrub the timeline and press **I** / **O** to set start
+  and end. Drag on the preview to crop the frame. **Reset edits** restores the
+  whole clip. **Mute** removes audio from the MP4 export.
+- **Save MP4** exports H.264 with optional AAC; **Save GIF** creates a silent
+  looping animation at 12 fps, up to 720 px wide. **Enter** or **Save & copy**
+  exports MP4 and copies its file URI for pasting into file managers.
+- The original MKV is kept in `Videos/Recordings` even if you close the editor
+  with **Esc**. Exports go to `Videos/Clips` without replacing the source.
+  Both folders follow the XDG Videos directory. Delete unwanted originals manually.
+
+New installs include the dependencies. For an existing Arch installation, install
+missing packages before applying the desktop update from the repository root:
+
+```sh
+sudo pacman -S --needed wf-recorder ffmpeg gst-plugin-gtk gst-libav gst-plugins-base gst-plugins-good gst-python
+python3 dots/hyprland/apply-material.py --check
+python3 dots/hyprland/apply-material.py
+```
 
 ### Screenshots and workspace buttons
 
@@ -346,35 +386,30 @@ stays hidden rather than printing `SSH ?`. The agent never logs in over SSH and
 does not change the server. `agent_url` accepts HTTP or HTTPS; set `verify_tls`
 to `false` only for a self-signed certificate on a trusted network.
 
-### Notification toggle
+### Notification Center
 
-The bell next to Power toggles Mako's `do-not-disturb` mode. A crossed-out bell
-with a dark highlighted background means notifications are paused; click again to resume.
-All notification priorities, including timer and battery notifications, are
-hidden while paused. Mako's on-notify hooks are disabled for that mode. This
-controls Mako popups; sound played directly by an application is independent.
-Notifications are not deleted: normal expiry/history rules still apply, and
-unexpired notifications may appear after resuming. The mode resets when Mako
-restarts. Other Mako modes are preserved.
+Click the **Waybar bell** for the right-hand Notification Center on that monitor.
+Search app names, titles and message text, collapse an app group or switch to
+**Active only**. Active items offer **Dismiss** and **Open** when an app exposes
+a default action. **Dismiss active** affects all active items, so it is hidden
+while searching. Dismissed messages can still appear in the recent list. The
+center reads up to 30 entries directly from Mako; Let saves no message archive.
 
-The button checks the real Mako state every 10 seconds. Clicks signal all of the
-current user's bars immediately after the change. If Mako/session D-Bus is
-unavailable, the button shows `?` rather than claiming notifications are enabled.
+**Right-click** the bell or use the **Do not disturb** tile to toggle Mako's
+`do-not-disturb` mode. A crossed-out bell indicates manual DND or Focus. The
+hover text distinguishes them. Both hide all priorities including timers and
+battery warnings, without changing application audio or removing history.
+Unexpired notifications may appear again when silence ends. Waybar checks
+Mako every 10 seconds and displays `?` if unavailable.
 
-For an existing installation using a separate copy of these dots, apply this
-update from a normal desktop terminal:
+For an existing Let installation, update the panel, clock and Mako together
+from the repository root. The full desktop updater backs up changed files,
+keeps custom bell handlers and preserves the configured history limit.
 
 ```sh
-python3 dots/hyprland/apply-notification-toggle.py --check
-python3 dots/hyprland/apply-notification-toggle.py
+python3 dots/hyprland/apply-material.py --check
+python3 dots/hyprland/apply-material.py
 ```
-
-The helper updates only Waybar's config/style, the Mako config and the new
-notification/session scripts. It verifies the original files before writing, follows the
-existing configuration symlinks, saves backups under the config directory and
-reloads Mako/Waybar without starting duplicate processes. If those files have
-other changes, it stops before modifying them; merge the update manually instead.
-The original hashes in `notification-update.json` describe the pre-update copy.
 
 ### One-click development session
 

@@ -360,7 +360,7 @@ class Popup(Gtk.Application):
         return self.open_popup(invocation.get_arguments()[-1])
 
     def open_popup(self, mode):
-        if mode not in ("volume", "brightness", "power", "calendar", "activity", "github", "clock", "ssh", "cpu", "memory", "themes", "vpn", "weather", "media", "clipboard", "wifi", "bluetooth", "battery"):
+        if mode not in ("volume", "brightness", "power", "notifications", "calendar", "activity", "github", "clock", "ssh", "cpu", "memory", "themes", "vpn", "weather", "media", "clipboard", "wifi", "bluetooth", "battery"):
             return 2
         origin = popup_position.capture()
         monitor = popup_position.resolve_monitor(origin)
@@ -380,10 +380,11 @@ class Popup(Gtk.Application):
         win.connect("draw", self.draw_surface)
         win.set_resizable(False)
         Layer.init_for_window(win)
-        Layer.set_namespace(win, "homelet-system-panel" if mode == "power" else "minimal-popup")
+        drawer = mode in ("power", "notifications")
+        Layer.set_namespace(win, "homelet-system-panel" if drawer else "minimal-popup")
         Layer.set_layer(win, Layer.Layer.OVERLAY)
         Layer.set_keyboard_mode(win, Layer.KeyboardMode.EXCLUSIVE)
-        if mode == 'power':
+        if drawer:
             popup_position.attach_drawer(win,origin)
             win.get_style_context().add_class('system-drawer')
         elif mode == 'clipboard':
@@ -396,10 +397,10 @@ class Popup(Gtk.Application):
         win.connect("destroy", self.closed)
         typing_sound.attach_window(win)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-        box.set_border_width(16 if mode == 'power' else 20)
+        box.set_border_width(16 if drawer else 20)
         win.add(box)
         header = Gtk.Box(spacing=12)
-        title = {"volume": "Volume", "brightness": "Brightness", "power": "System", "calendar": "Calendar", "activity": "App activity", "github": "GitHub", "clock": "Clock", "ssh": "Server", "cpu": "Processor", "memory": "Memory", "themes": "Colors", "vpn": "Mullvad VPN", "weather": "Weather", "media": "Now playing", "clipboard": "Clipboard", "wifi": "Network", "bluetooth": "Bluetooth", "battery": "Battery"}[mode]
+        title = {"volume": "Volume", "brightness": "Brightness", "power": "System", "notifications": "Notification Center", "calendar": "Calendar", "activity": "App activity", "github": "GitHub", "clock": "Clock", "ssh": "Server", "cpu": "Processor", "memory": "Memory", "themes": "Colors", "vpn": "Mullvad VPN", "weather": "Weather", "media": "Now playing", "clipboard": "Clipboard", "wifi": "Network", "bluetooth": "Bluetooth", "battery": "Battery"}[mode]
         emblem = Gtk.Label(label="✦")
         emblem.get_style_context().add_class("popup-emblem")
         header.pack_start(emblem, False, False, 0)
@@ -565,6 +566,10 @@ class Popup(Gtk.Application):
         caption = Gtk.Label(label=device.replace("_", " "), xalign=0)
         caption.get_style_context().add_class("muted")
         box.pack_start(caption, False, False, 0)
+
+    def notifications(self, box):
+        from system_panel import SystemPanel
+        SystemPanel(box, self.window, backlight, center=True)
 
     def power(self, box):
         from system_panel import SystemPanel

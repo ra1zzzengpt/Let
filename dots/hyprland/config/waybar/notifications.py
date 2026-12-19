@@ -6,6 +6,7 @@ import subprocess
 import sys
 
 MODE = "do-not-disturb"
+FOCUS = "let-focus"
 
 
 def mako(*args):
@@ -32,14 +33,20 @@ def main():
         if toggle:
             # Atomic toggle preserves any other active Mako modes.
             mako("mode", "-t", MODE)
-        paused = MODE in {line.strip() for line in mako("mode").splitlines()}
+        modes = mako("mode").splitlines()
+        if os.environ.get('XDG_RUNTIME_DIR'):
+            import focus
+            modes = focus.reconcile(modes)
+        paused = MODE in modes or FOCUS in modes
+        detail = "Do Not Disturb on" if MODE in modes else "Do Not Disturb off"
+        if FOCUS in modes:
+            detail = "Focus active · " + detail
         status = {
             "text": "\uf1f6" if paused else "\uf0f3",
             "class": "dnd" if paused else "enabled",
-            "tooltip": ("Notifications paused · Do Not Disturb\nClick to enable notifications"
-                        if paused else "Notifications enabled\nClick to pause notifications"),
+            "tooltip": detail + "\nClick for Notification Center · Right-click to toggle Do Not Disturb",
         }
-    except (OSError, subprocess.SubprocessError):
+    except (OSError, subprocess.SubprocessError, ValueError, RuntimeError):
         failed = True
         status = {"text": "\uf0f3 ?", "class": "unavailable",
                   "tooltip": "Mako unavailable — check that the notification service is running"}

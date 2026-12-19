@@ -78,6 +78,7 @@ window#waybar { background: transparent; color: @text; }
 #battery.critical, #custom-ssh.critical { color: @error; background: #3b3b3b; }
 #custom-power { color: @on_primary; background: @primary; min-width: 16px; border-radius: 12px; }
 #custom-power:hover { background: #dbdbdb; }
+#custom-recording { color: #ffb4ab; background: #522b2a; font-weight: bold; border-radius: 16px; padding: 0 10px; }
 #custom-notifications.dnd { color: #c6c6c6; background: #373737; }
 #custom-notifications.unavailable, #custom-ssh.offline { color: #8f8f8f; }
 #custom-ssh.warn { color: #d4d4d4; }

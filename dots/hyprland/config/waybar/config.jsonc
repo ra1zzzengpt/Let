@@ -27,6 +27,7 @@
     "pulseaudio",
     "backlight",
     "battery",
+    "custom/recording",
     "custom/notifications"
   ],
   "cpu": {
@@ -255,6 +256,12 @@
     "tooltip": true,
     "on-click": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/popups.py\" ssh"
   },
+  "custom/recording": {
+    "exec": "dir=$XDG_RUNTIME_DIR/minimal-hyprland; if [ -S \"$dir/record.sock\" ] && ! flock -n \"$dir/record.lock\" true; then echo '● REC'; fi",
+    "interval": 1,
+    "tooltip-format": "Stop recording and open Let Clips",
+    "on-click": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/hypr/record.py\" stop"
+  },
   "custom/notifications": {
     "exec": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/notifications.py\"",
     "return-type": "json",
@@ -263,7 +270,8 @@
     "signal": 7,
     "exec-on-event": false,
     "tooltip": true,
-    "on-click": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/notifications.py\" toggle"
+    "on-click": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/popups.py\" notifications",
+    "on-click-right": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/notifications.py\" toggle"
   },
   "custom/session": {
     "format": "&lt;/&gt;",

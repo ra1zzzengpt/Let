@@ -16,23 +16,34 @@ import time
 ROOT = Path(__file__).resolve().parent
 # Exact shipped revisions accepted without overwriting personal edits.
 LEGACY = {
+    'hypr/material/bindings.lua': {'a0b8e80ad366a5a37b612d4f184ffde5922dab9f0b873cf3518995b2aa3f1518'},
+    'waybar/notification_history.py': {'93b65a4e4ff0f0314a7919e88a7174b3159effbfbdc517dbd82d2f5cc6b9ced3'},
+    'waybar/notifications.py': {'96ee49647a8946ae1a5979ce5ca96702c1da14eae91c8ca8a9b034431487a888'},
     'waybar/activity_popup.py': {'9fbb0493baa40c62c45c3a5e315b4fd1a783b2fccebe113a6f6a881c3e9e5d4c'},
     'waybar/app_activity.py': {'885882a4c595009deef1915afce469b85147f0c75f0069b455b83984a7275966'},
-    'hypr/material/settings_backend.py': {'dfa70d656423ab21ec48e8e6d5eaff079522fe3e224db109fdf05e226f34737e'},
+    'hypr/material/settings_backend.py': {
+        'aa64b19e2d66fdc74ce76eb7e7fc6f1a0efd052ecf8213a654a2470c9e7b285b',
+        'dfa70d656423ab21ec48e8e6d5eaff079522fe3e224db109fdf05e226f34737e',
+    },
     'hypr/material/widget_feeds.py': {'076eb50244a8a738c21c692fdf706db96743f6d62a4eed23d9411ffc49ae620a'},
     'hypr/material/widget_layout.py': {'2052221b40348f8f62d62f851a045b626952b400742fc9c2bbc40bf846f9f240'},
     'waybar/github_commits.py': {'2a792ae7decf222530fd90a5a3f532f8f578ffcc337d4fa760548fbd99a32a78'},
     'waybar/github_activity.py': {'cab17fc60711b97139a042364b4aef7bb258daa48771dac3f111623d7e040db3'},
-    'waybar/system_panel.py': {'92d76ff2fd2cbd8923eb42b199782e3e2c0a984e6207db2063006bf7338ad766'},
+    'waybar/system_panel.py': {
+        '6c913c007a7468de9012d2fce34e218f5837be539c345d8bf823556364b8fec8',
+        '92d76ff2fd2cbd8923eb42b199782e3e2c0a984e6207db2063006bf7338ad766',
+    },
     'waybar/palettes.py': {'a0d8bd4714c4e526230157a060b7be465280f67ead02255c6157896eb8ccaa1c'},
     'waybar/wifi_status.py': {'4b04324abfa7249dced9adba6b9aa12f5c6d4190d64ddd6fe4dff539ae612e33'},
     'waybar/wifi_popup.py': {'6f784f6bee82739aab5431aaa1545d7110fb9a860c36ba24d816bf2b3f385e37'},
     'waybar/quick_settings.py': {'0d1f8f307f5c075838964c82108b0c7a6422fc10ca1b55a5de130e8aecfcf252'},
     'waybar/clock_popup.py': {
+        '2875f11e449bdd8ff6f007408931a8fd801dc3803d781cfaf0b411b972009648',
         '6bbab6e30d7e6ae1843ef877106b7632c4c6f881ae03e4b8fad69554bd42026d',
         'ca743c1a0634a875d6171bc2796aaafc7ec85ccd2703f5ba7587de2879c9bf9a',
     },
     'waybar/popups.css': {
+        '5d0c0e6eec6f0e85d8b54396bf3f1567773a1d62b764243af81112a225640614',
         'cace51ae34985e5f84e89da99ea960c4cd94eb30450c2356f73cecaa3011b3ea',
         'a9c81024ee5041b87f8015eaefb9cbab0e775ff6cc6737f43c368f0e409a5fd2',
         '0371bc2231e68bdedec7e854b407b105a74edba3b14936ceecec2aee715796d9',
@@ -40,6 +51,7 @@ LEGACY = {
     },
     'waybar/WORKSPACE-TURN-LICENSE.txt': {'1f6ad4edae6479aaace3112ede5279a23284ae54b2a34db66357aef5f64df160'},
     'waybar/style.css': {
+        'a64208f96ff49feff358c4c8792fcb711504f03b4d5424fb4a51a42008ea2f78',
         '086bb23cff0046e77200cc0ca93f5f6a857dee2a219a43da5c80757cfc1f025d',
         '3b3ea5950f58bc72eaf1ab57db431d452842aaec72c45e45c0c98d875a3f2d5a',
         '55807c290b83b34651644c9ee87323b0347787a90dcee4c40b8b95beaaf657e0',
@@ -62,6 +74,7 @@ LEGACY = {
     },
     'waybar/server_status.py': {'1acb1ff1653e189e70abb9649b81817a2cbd6fe9765c9a86b1da294001b1ffba'},
     'waybar/popups.py': {
+        '55bd41330051222910d526dfd658c6623187abf6de6e4481a1882c266e457f85',
         'bd6e7c543b43b3bb3a882e047efcc4f002b0be83fc7309a7b0cfb7177992d877',
         '7213d788871f14f729e9089972016174cf88cc7706528b12b0b475fbf36fa8e6',
         '7a728a36652956568eac5ff69372261dd0ab288368a095f016cd874a2293c4d9',
@@ -296,6 +309,11 @@ def changes(config, state, tag=None):
                 raise RuntimeError(f'Missing {target}; install the dots with Let first.')
             current = json.loads(old)
             theme = json.loads(new)
+            bell = current.get('custom/notifications', {})
+            stock = theme['custom/notifications']
+            if bell.get('on-click') == stock['on-click-right']:
+                bell['on-click'] = stock['on-click']
+                bell.setdefault('on-click-right', stock['on-click-right'])
             for key in ('height', 'spacing', 'margin-top', 'margin-left', 'margin-right'):
                 current[key] = theme[key]
             for key in ('cpu', 'memory', 'backlight', 'hyprland/language', 'custom/weather', 'custom/media-title', 'battery'):
@@ -315,6 +333,11 @@ def changes(config, state, tag=None):
                 left = current.get('modules-left')
                 if isinstance(left,list) and 'custom/settings' not in left:
                     left.insert(left.index('custom/power')+1 if 'custom/power' in left else 0,'custom/settings')
+            if 'custom/recording' not in current:
+                current['custom/recording'] = theme['custom/recording']
+                right = current.setdefault('modules-right', [])
+                if 'custom/recording' not in right:
+                    right.insert(right.index('custom/notifications') if 'custom/notifications' in right else len(right), 'custom/recording')
             if 'custom/activity' not in current:
                 current['custom/activity'] = theme['custom/activity']
                 right = current.setdefault('modules-right', [])
@@ -339,6 +362,8 @@ def changes(config, state, tag=None):
             text = old.decode()
             global_config = text.split('[',1)[0]
             new = old if re.search(r'(?m)^\s*max-history\s*=',global_config) else b'max-history=30\n'+old
+            if not re.search(r'(?m)^\s*\[mode=let-focus\]', text):
+                new += b'\n' + source.read_bytes().split(b'\n\n')[-1]
         elif relative in ('waybar/colors.css', 'hypr/material/colors.lua') and old is not None:
             new = old  # User-selected palette survives visual updates.
         elif relative in ('hypr/config/keybinds.lua', 'hypr/hypridle.conf') and old is not None:

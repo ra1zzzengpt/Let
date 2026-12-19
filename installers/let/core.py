@@ -20,7 +20,7 @@ from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[2]
 COMPONENTS = ('dots', 'zen', 'firefox', 'clion', 'rustrover', 'telegram', 'android', 'sddm')
-DOT_PACKAGES = '''fastfetch hyprland waybar fuzzel kitty mako hyprlock hypridle grim slurp satty wl-clipboard cliphist brightnessctl wireplumber pipewire pipewire-pulse libpulse xdg-desktop-portal xdg-desktop-portal-hyprland hyprpolkitagent ttf-jetbrains-mono ttf-nerd-fonts-symbols-mono noto-fonts playerctl cava libnotify networkmanager iproute2 bluez bluez-utils upower power-profiles-daemon python python-gobject python-cairo gtk3 gtk-layer-shell gcc pkgconf json-glib'''.split()
+DOT_PACKAGES = '''fastfetch hyprland waybar fuzzel kitty mako hyprlock hypridle grim slurp satty wf-recorder ffmpeg gst-plugin-gtk gst-libav gst-plugins-base gst-plugins-good gst-python wl-clipboard cliphist brightnessctl wireplumber pipewire pipewire-pulse libpulse xdg-desktop-portal xdg-desktop-portal-hyprland hyprpolkitagent ttf-jetbrains-mono ttf-nerd-fonts-symbols-mono noto-fonts playerctl cava libnotify networkmanager iproute2 bluez bluez-utils upower power-profiles-daemon python python-gobject python-cairo gtk3 gtk-layer-shell gcc pkgconf json-glib'''.split()
 
 
 def run(argv, **kw):

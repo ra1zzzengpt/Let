@@ -21,6 +21,8 @@ def main():
                         default=Path(os.environ.get('XDG_CONFIG_HOME', str(Path.home()/'.config'))))
     args = parser.parse_args()
     repo = Path(__file__).resolve().parent
+    if not (args.config_dir/'waybar/focus.py').is_file():
+        raise RuntimeError('The bell now requires the full Notification Center. Use apply-material.py instead.')
     original = json.loads((repo/'notification-update.json').read_text())
     original['waybar/notifications.py'] = None
     original['waybar/petal.svg'] = None

@@ -1,9 +1,13 @@
 <idea-plugin>
-  <id>dev.let.code-replay</id><name>Let Code Replay</name><version>1.0.0</version>
+  <id>dev.let.code-replay</id><name>Let Code Replay</name><version>2.0.0</version>
   <vendor>Let</vendor><idea-version since-build="262"/>
-  <description>Play back Git changes to the project or snapshots of one file without switching branches.</description>
+  <description>Export beautifully typed MP4 videos of selected code or Git changes. Preview locally and encode via FFmpeg.</description>
   <depends>com.intellij.modules.platform</depends>
   <actions>
+    <action id="Let.CodeReplay.Video" class="dev.let.replay.TypingVideoAction" text="Let Code Replay: Typing Video…">
+      <add-to-group group-id="ToolsMenu" anchor="last"/>
+      <add-to-group group-id="EditorPopupMenu" anchor="last"/>
+    </action>
     <action id="Let.CodeReplay" class="dev.let.replay.ReplayAction" text="Let Code Replay…">
       <add-to-group group-id="ToolsMenu" anchor="last"/>
       <add-to-group group-id="EditorPopupMenu" anchor="last"/>

@@ -1,4 +1,5 @@
 import dev.let.shared.Git;
+import dev.let.replay.Changes;
 import java.nio.file.*;
 import java.util.Comparator;
 public class Tests {
@@ -18,7 +19,15 @@ public class Tests {
             assert history.size() == 2;
             assert history.get(0).subject().equals("two");
             assert Git.read(dir, "cat-file", "blob", history.get(1).hash() + ":./" + file).equals("one");
+            var fileScenes = Changes.scenes(dir, file, history.reversed());
+            assert fileScenes.size() == 2;
+            assert fileScenes.get(0).code().strip().equals("one") : fileScenes;
+            assert fileScenes.get(1).code().strip().equals("two") : fileScenes;
+            var projectScenes = Changes.scenes(root, null, history.reversed());
+            assert projectScenes.get(1).code().contains(file);
+            assert !projectScenes.get(1).code().contains("one");
             assert Files.readString(dir.resolve(file)).equals("two");
+            MovieTest.run(root);
         } finally {
             try (var paths = Files.walk(root)) { for (Path p : paths.sorted(Comparator.reverseOrder()).toList()) Files.delete(p); }
         }

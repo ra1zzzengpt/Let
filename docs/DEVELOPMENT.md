@@ -36,6 +36,10 @@ python3 themes/zen/build.py
 ```sh
 # SDK установленной IDE 2026.2+, папка с lib и jbr
 IDE_HOME=/path/to/CLion python3 apps/jetbrains/build.py
+# Проверить кодирование и отмену экспорта, нужны ffmpeg с libx264 и ffprobe
+LET_TEST_VIDEO=1 IDE_HOME=/path/to/CLion python3 apps/jetbrains/build.py code-replay
+# Пересобрать демо MP4 и PNG тем же рендерером, без IDE (JDK 21+)
+bash apps/jetbrains/code-replay/demo/render.sh
 # Два неподписанных тестовых архива Firefox
 python3 apps/firefox/build.py
 python3 apps/firefox/tests/smoke.py

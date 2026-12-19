@@ -59,7 +59,7 @@ whole collection or pick the pieces you want.
 | :--- | :--- | :--- |
 | **Linux desktop** | Hyprland · Waybar · Kitty · Fuzzel · Mako · SDDM · Settings | [Desktop](dots/hyprland/README.md) |
 | **JetBrains themes** | CLion and RustRover themes, with familiar syntax highlighting | [CLion](themes/clion/README.md) · [RustRover](themes/rustrover/README.md) |
-| **JetBrains plugins** | Monochrome file icons, code screenshots, project trees, Git replay and commit cards | [Install individual plugins](apps/jetbrains/README.md) |
+| **JetBrains plugins** | Monochrome file icons, code screenshots, project trees, [typing videos](apps/jetbrains/code-replay/demo/code-replay.mp4), Git replay and commit cards | [Install individual plugins](apps/jetbrains/README.md) |
 | **Browsers & websites** | Zen and Firefox styling, plus themes for frequently used sites | [Zen](themes/zen/README.md) · [Firefox](themes/firefox/README.md) |
 | **Firefox extensions** | Distraction controls for YouTube and a local new-tab dashboard (preview) | [YouTube](apps/firefox/youtube/README.md) · [Startpage](apps/firefox/startpage/README.md) |
 | **Messaging** | Telegram Desktop and Android · Discord via Vencord/Vesktop | [Telegram](themes/telegram/README.md) · [Discord](themes/discord/README.md) |

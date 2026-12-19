@@ -15,5 +15,6 @@
 *.zip binary
 *.jar binary
 *.png binary
+*.mp4 binary
 *.tdesktop-theme binary
 **/dist/** linguist-generated=true

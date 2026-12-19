@@ -24,6 +24,9 @@ public final class ReplayAction extends DumbAwareAction {
 
     private static final class Replay extends DialogWrapper {
         private final Path projectDir, file;
+        private final Project project;
+        private final JButton video = new JButton("Typing video…");
+        private final JComboBox<Integer> count = new JComboBox<>(new Integer[]{1, 3, 5, 10});
         private final JComboBox<String> source = new JComboBox<>();
         private final JComboBox<String> speed = new JComboBox<>(new String[]{"0.5×", "1×", "2×", "4×"});
         private final JTextArea code = new JTextArea(30, 94);
@@ -36,6 +39,7 @@ public final class ReplayAction extends DumbAwareAction {
 
         Replay(Project project, Path dir, Path file) {
             super(project);
+            this.project = project;
             projectDir = dir;
             this.file = file;
             setTitle("Let Code Replay");
@@ -50,7 +54,15 @@ public final class ReplayAction extends DumbAwareAction {
             if (file != null) source.addItem("File · " + file.getFileName());
             source.setSelectedIndex(file == null ? 0 : 1);
             source.addActionListener(e -> reload());
-            frame.add(source, BorderLayout.NORTH);
+            var header = new JPanel(new BorderLayout(8, 8));
+            var export = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+            export.add(new JLabel("Last commits through this frame"));
+            export.add(count);
+            export.add(video);
+            video.addActionListener(e -> createMovie());
+            header.add(source);
+            header.add(export, BorderLayout.EAST);
+            frame.add(header, BorderLayout.NORTH);
             speed.setSelectedIndex(1);
             speed.addActionListener(e -> {
                 timer.setInitialDelay(2400 >> speed.getSelectedIndex());
@@ -79,10 +91,39 @@ public final class ReplayAction extends DumbAwareAction {
             if (slider.getValue() == slider.getMaximum()) pause();
             else slider.setValue(slider.getValue() + 1);
         }
+        private void createMovie() {
+            pause();
+            setErrorText(null);
+            int end = slider.getValue() + 1;
+            var commits = List.copyOf(history.subList(Math.max(0, end - (int) count.getSelectedItem()), end));
+            boolean single = source.getSelectedIndex() == 1;
+            video.setEnabled(false);
+            slider.setEnabled(false);
+            source.setEnabled(false);
+            play.setEnabled(false);
+            count.setEnabled(false);
+            task = new SwingWorker<List<TypingMovie.Scene>, Void>() {
+                protected List<TypingMovie.Scene> doInBackground() throws Exception {
+                    return Changes.scenes(single ? file.getParent() : projectDir, single ? file.getFileName().toString() : null, commits);
+                }
+                protected void done() {
+                    if (isCancelled() || this != task) return;
+                    video.setEnabled(true);
+                    slider.setEnabled(true);
+                    source.setEnabled(true);
+                    play.setEnabled(history.size() > 1);
+                    count.setEnabled(true);
+                    try { VideoDialog.open(project, get()); }
+                    catch (Exception ex) { setErrorText(ex.getMessage()); }
+                }
+            };
+            task.execute();
+        }
         private void reload() {
             pause();
             if (task != null) task.cancel(true);
             history = List.of();
+            video.setEnabled(false);
             code.setText("Loading local history…");
             slider.setEnabled(false);
             play.setEnabled(false);
@@ -110,8 +151,10 @@ public final class ReplayAction extends DumbAwareAction {
         private void frame() {
             if (history.isEmpty()) return;
             timer.stop();
+            setErrorText(null);
             if (task != null && !task.isDone()) task.cancel(true);
             int index = slider.getValue();
+            video.setEnabled(false);
             var commit = history.get(index);
             boolean single = source.getSelectedIndex() == 1;
             setTitle("Let Code Replay · " + (index + 1) + "/" + history.size() + " · " + commit.shortId());
@@ -129,6 +172,7 @@ public final class ReplayAction extends DumbAwareAction {
                     code.setText(commit + "\n" + commit.author() + "\n\n" + content);
                     code.setCaretPosition(0);
                     play.setEnabled(history.size() > 1);
+                    video.setEnabled(true);
                     if (index == history.size() - 1) pause();
                     else if (playing) timer.restart();
                 }

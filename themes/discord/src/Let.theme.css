@@ -1,0 +1,153 @@
+/**
+ * @name Let Monochrome
+ * @author Let
+ * @version 1.0.0
+ * @description Quiet charcoal surfaces, pill-shaped navigation and silver accents. Dark mode.
+ */
+
+/* No remote assets. Override the three radii at the end for a denser layout. */
+:root {
+  --let-ink: #e8e8e8;
+  --let-muted: #a7a7a7;
+  --let-floor: #101010;
+  --let-side: #161616;
+  --let-chat: #1a1a1a;
+  --let-float: #222222;
+  --let-chip: #2b2b2b;
+  --let-border: #343434;
+  --let-accent: #dedede;
+  --let-panel-radius: 22px;
+  --let-field-radius: 18px;
+  --let-row-radius: 14px;
+}
+
+/* Legacy and current desktop tokens. Keep identity colours and safety notices intact. */
+:is(.theme-dark, .theme-darker, .theme-midnight) {
+  --background-primary: var(--let-chat);
+  --background-secondary: var(--let-side);
+  --background-secondary-alt: var(--let-floor);
+  --background-tertiary: var(--let-floor);
+  --background-floating: var(--let-float);
+  --background-base-lowest: var(--let-floor);
+  --background-base-lower: var(--let-side);
+  --background-base-low: var(--let-chat);
+  --background-surface-high: var(--let-float);
+  --background-surface-higher: #262626;
+  --background-surface-highest: var(--let-chip);
+  --background-nested-floating: var(--let-chip);
+  --background-mod-faint: #ffffff06;
+  --background-mod-subtle: #ffffff0d;
+  --background-mod-normal: #ffffff15;
+  --background-mod-strong: #ffffff20;
+  --background-modifier-hover: #ffffff0d;
+  --background-modifier-active: #ffffff15;
+  --background-modifier-selected: #ffffff1a;
+  --background-modifier-accent: #ffffff12;
+  --background-message-hover: #ffffff05;
+  --background-mentioned: #ffffff0a;
+  --background-mentioned-hover: #ffffff10;
+  --chat-background-default: var(--let-chat);
+  --chat-background: var(--let-chat);
+  --chat-border: var(--let-border);
+  --channeltextarea-background: var(--let-float);
+  --input-background: var(--let-float);
+  --input-background-default: var(--let-float);
+  --modal-background: var(--let-chat);
+  --modal-footer-background: var(--let-side);
+  --border-faint: #ffffff0b;
+  --border-subtle: #ffffff11;
+  --border-normal: #ffffff20;
+  --border-strong: #ffffff32;
+  --header-primary: var(--let-ink);
+  --header-secondary: var(--let-muted);
+  --channels-default: #b6b6b6;
+  --text-normal: #dbdbdb;
+  --text-default: #dbdbdb;
+  --text-primary: var(--let-ink);
+  --text-secondary: #bebebe;
+  --text-muted: var(--let-muted);
+  --text-link: #ededed;
+  --text-brand: var(--let-accent);
+  --interactive-normal: #bdbdbd;
+  --interactive-hover: #e4e4e4;
+  --interactive-active: #fff;
+  --interactive-text-default: #ccc;
+  --interactive-text-hover: #eee;
+  --interactive-text-active: #fff;
+  --control-brand-foreground: var(--let-floor);
+  --control-brand-background-default: var(--let-accent);
+  --control-brand-background-hover: #f5f5f5;
+  --control-brand-background-active: #c5c5c5;
+  --button-filled-brand-background: var(--let-accent);
+  --button-filled-brand-background-hover: #f5f5f5;
+  --button-filled-brand-text: var(--let-floor);
+  --focus-primary: #f2f2f2;
+  --scrollbar-auto-thumb: #515151;
+  --scrollbar-auto-track: transparent;
+  --scrollbar-thin-thumb: #494949;
+  --scrollbar-thin-track: transparent;
+  --elevation-stroke: 0 0 0 1px var(--border-subtle);
+  --elevation-low: 0 1px 0 var(--border-faint);
+  --elevation-high: 0 14px 36px #0005;
+}
+
+/* Scope classes by their stable local name, not a particular Discord build hash. */
+:is(.theme-dark,.theme-darker,.theme-midnight) :is([class^="chat_"], [class^="chatContent_"]) {
+  background-color: var(--let-chat);
+  border-top-left-radius: var(--let-panel-radius);
+}
+:is(.theme-dark,.theme-darker,.theme-midnight) :is([class^="sidebar_"], [class^="members_"]) {
+  background-color: var(--let-side);
+}
+:is(.theme-dark,.theme-darker,.theme-midnight) [class^="panels_"] {
+  border-radius: var(--let-panel-radius);
+  background: var(--let-float);
+  border: 1px solid var(--let-border);
+}
+:is(.theme-dark,.theme-darker,.theme-midnight) :is([class^="channelTextArea_"], [class^="scrollableContainer_"]) {
+  border-radius: var(--let-field-radius);
+  background-color: var(--let-float);
+}
+[class^="channelTextArea_"]:focus-within {box-shadow: 0 0 0 1px #888}
+:is([class^="searchBar_"], [class^="searchBarComponent_"], [class^="jumpToPresentBar_"], [class^="newMessagesBar_"]) {
+  border-radius: 24px;
+}
+:is([class^="link_"], [class^="member_"], [class^="layout_"], [class^="interactive_"], [class^="modeSelected_"] [class^="link_"]) {
+  border-radius: var(--let-row-radius);
+}
+:is(.theme-dark,.theme-darker,.theme-midnight) :is([class^="modeSelected_"] [class^="link_"], [class^="channel_"] [aria-selected="true"]) {
+  background: var(--let-chip);
+  color: var(--let-ink);
+  box-shadow: inset 3px 0 var(--let-accent);
+}
+:is(.theme-dark,.theme-darker,.theme-midnight) [class^="markup_"] a[href] {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: #858585;
+}
+:is(.theme-dark,.theme-darker,.theme-midnight) [class^="markup_"] code {
+  background: var(--let-floor);
+  border: 1px solid var(--let-border);
+  border-radius: 7px;
+}
+[class^="markup_"] pre code {border-radius: var(--let-row-radius); padding: 14px}
+:is(.theme-dark,.theme-darker,.theme-midnight) [class^="mention_"] {
+  background-color: #ffffff15;
+  color: var(--let-ink);
+  border-radius: 7px;
+}
+:is(.theme-dark,.theme-darker,.theme-midnight) [class^="mentioned_"]::before {background-color: var(--let-accent)}
+:is([class^="reaction_"], [class^="reactionMe_"]) {border-radius: 16px}
+:is(.theme-dark,.theme-darker,.theme-midnight) [class*="reactionMe_"] {
+  background-color: #ffffff14;
+  border-color: #9a9a9a;
+}
+:is([class^="menu_"], [class^="messagesPopoutWrap_"], [class^="emojiPicker_"], [class^="userPopoutOuter_"]) {
+  border-radius: var(--let-panel-radius);
+}
+[role="menu"] [role^="menuitem"] {border-radius: 10px}
+@media (prefers-reduced-motion: no-preference) {
+  :is([class^="link_"], [class^="reaction_"], [class^="channelTextArea_"], [class^="member_"]) {
+    transition: background-color 150ms ease, box-shadow 150ms ease, border-color 150ms ease;
+  }
+}

@@ -10,7 +10,7 @@
 | [Let Icons](icons/README.md) | 32 значка файлов и каталогов, светлый и тёмный варианты | [Скачать](icons/dist/let-icons-1.0.0.zip) |
 | [Let Screenshot](screenshot/README.md) | Выделенный код с подсветкой → PNG или буфер обмена | [Скачать](screenshot/dist/let-screenshot-1.0.0.zip) |
 | [Let Project Tree](project-tree/README.md) | Дерево каталогов в Markdown или тексте | [Скачать](project-tree/dist/let-project-tree-1.0.0.zip) |
-| [Let Code Replay](code-replay/README.md) | Анимация печати в MP4 и просмотр истории Git | [Скачать](code-replay/dist/let-code-replay-2.0.0.zip) |
+| [Let Code Replay](code-replay/README.md) | MP4 из выделения, всего проекта или истории Git | [Скачать](code-replay/dist/let-code-replay-2.1.0.zip) |
 | [Let Commit Cards](commit-cards/README.md) | Карточка коммита с локальной статистикой | [Скачать](commit-cards/dist/let-commit-cards-1.0.0.zip) |
 | [Docker Build](docker-build/README.md) | Сборка и отправка Docker-образов | [Скачать](docker-build/dist/docker-build-1.1.0.zip) |
 | [License Header](license-header/README.md) | Лицензионные заголовки исходников | [Скачать](license-header/dist/license-header-1.0.0.zip) |

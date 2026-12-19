@@ -1,4 +1,5 @@
 import dev.let.replay.Mp4;
+import dev.let.replay.ProjectSources;
 import dev.let.replay.TypingMovie;
 import java.nio.file.Path;
 import java.util.List;
@@ -6,6 +7,13 @@ import java.util.List;
 /** Render the README example with the same renderer shipped in the plugin. */
 public class Demo {
     public static void main(String[] args) throws Exception {
+        if (args.length == 2) {
+            var files = ProjectSources.collect(Path.of(args[1]), path -> {});
+            var project = TypingMovie.project(files.scenes(), TypingMovie.Style.Sage);
+            System.out.printf("%d files, %d frames at %d chars/s%n", files.scenes().size(), project.frames(), TypingMovie.MAX_SPEED);
+            new Mp4().encode(project, Path.of(args[0]), 1280, progress -> {});
+            return;
+        }
         var scenes = List.of(
             new TypingMovie.Scene("bloom.ts", "01    /    Sketch the petals", """
                 // A flower drawn with polar coordinates

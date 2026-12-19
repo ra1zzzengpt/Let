@@ -28,6 +28,7 @@ public class Tests {
             assert !projectScenes.get(1).code().contains("one");
             assert Files.readString(dir.resolve(file)).equals("two");
             MovieTest.run(root);
+            ProjectTest.run(root);
         } finally {
             try (var paths = Files.walk(root)) { for (Path p : paths.sorted(Comparator.reverseOrder()).toList()) Files.delete(p); }
         }

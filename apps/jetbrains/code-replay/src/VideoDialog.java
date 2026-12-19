@@ -16,8 +16,12 @@ import javax.swing.filechooser.FileNameExtensionFilter;
 public final class VideoDialog extends DialogWrapper {
     private final Project project;
     private final List<TypingMovie.Scene> scenes;
+    private final boolean entireProject;
+    private final int skipped;
+    private final JComboBox<String> files = new JComboBox<>();
+    private boolean syncingFile;
     private final JComboBox<TypingMovie.Style> style = new JComboBox<>(TypingMovie.Style.values());
-    private final JComboBox<Integer> speed = new JComboBox<>(new Integer[]{15, 25, 40, 60, 90});
+    private final JComboBox<Integer> speed = new JComboBox<>(TypingMovie.SPEEDS.toArray(Integer[]::new));
     private final JComboBox<String> size = new JComboBox<>(new String[]{"1080p", "720p"});
     private final JLabel screen = new JLabel(), time = new JLabel();
     private final JButton play = new JButton("Play");
@@ -36,14 +40,20 @@ public final class VideoDialog extends DialogWrapper {
             Messages.showInfoMessage(project, "Select non-empty code up to 10,000 characters, or fewer commits.", "Let Code Replay");
             return;
         }
-        new VideoDialog(project, scenes).show();
+        new VideoDialog(project, scenes, false, 0).show();
     }
 
-    private VideoDialog(Project project, List<TypingMovie.Scene> scenes) {
+    public static void openProject(Project project, ProjectSources.Snapshot snapshot) {
+        new VideoDialog(project, snapshot.scenes(), true, snapshot.skipped()).show();
+    }
+
+    private VideoDialog(Project project, List<TypingMovie.Scene> scenes, boolean entireProject, int skipped) {
         super(project);
         this.project = project;
         this.scenes = List.copyOf(scenes);
-        setTitle("Let Code Replay · Typing video");
+        this.entireProject = entireProject;
+        this.skipped = skipped;
+        setTitle(entireProject ? "Let Code Replay · Entire project" : "Let Code Replay · Typing video");
         setOKButtonText("Export MP4…");
         setCancelButtonText("Close");
         init();
@@ -53,11 +63,32 @@ public final class VideoDialog extends DialogWrapper {
     @Override protected JComponent createCenterPanel() {
         JPanel panel = new JPanel(new BorderLayout(8, 8));
         var tools = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        speed.setSelectedItem(40);
+        speed.setSelectedItem(entireProject ? TypingMovie.MAX_SPEED : 40);
+        speed.setEnabled(!entireProject);
+        speed.setMaximumRowCount(12);
         tools.add(new JLabel("Style")); tools.add(style);
         tools.add(new JLabel("Characters / s")); tools.add(speed);
         tools.add(new JLabel("Video")); tools.add(size); tools.add(new JLabel("30 fps"));
-        panel.add(tools, BorderLayout.NORTH);
+        JPanel header = new JPanel(new BorderLayout(8, 4));
+        header.add(tools, BorderLayout.NORTH);
+        if (entireProject) {
+            var navigation = new JPanel(new BorderLayout(8, 4));
+            String summary = scenes.size() + " files · max speed" + (skipped > 0 ? " · skipped " + skipped : "");
+            navigation.add(new JLabel(summary), BorderLayout.WEST);
+            files.setPrototypeDisplayValue("src/main/example/SomeFile.java");
+            files.setModel(new DefaultComboBoxModel<>(scenes.stream().map(TypingMovie.Scene::subtitle).toArray(String[]::new)));
+            files.setToolTipText("Jump to a file in the video. Export always includes all listed files.");
+            files.addActionListener(e -> {
+                if (syncingFile || movie == null || files.getSelectedIndex() < 0) return;
+                pause();
+                poster = false;
+                slider.setValue(movie.sceneFrame(files.getSelectedIndex()));
+            });
+            navigation.add(files);
+            navigation.add(new JLabel("Review saved files before sharing. All listed files will be exported."), BorderLayout.SOUTH);
+            header.add(navigation);
+        }
+        panel.add(header, BorderLayout.NORTH);
         style.addActionListener(e -> rebuild());
         speed.addActionListener(e -> rebuild());
         screen.setIcon(new ImageIcon(preview));
@@ -90,18 +121,29 @@ public final class VideoDialog extends DialogWrapper {
 
     private void rebuild() {
         pause();
-        movie = new TypingMovie(scenes, (Integer) speed.getSelectedItem(), (TypingMovie.Style) style.getSelectedItem());
+        var palette = (TypingMovie.Style) style.getSelectedItem();
+        int frame = movie == null ? 0 : slider.getValue();
+        movie = entireProject ? TypingMovie.project(scenes, palette) : new TypingMovie(scenes, (Integer) speed.getSelectedItem(), palette);
         slider.setMaximum(movie.frames() - 1);
-        slider.setValue(Math.min(movie.frames() - 1, 3 * TypingMovie.FPS));
+        if (entireProject && frame == 0) {
+            int next = scenes.size() > 1 ? movie.sceneFrame(1) : movie.frames();
+            frame = Math.min(3 * TypingMovie.FPS, next / 2);
+        }
+        slider.setValue(entireProject ? frame : Math.min(movie.frames() - 1, 3 * TypingMovie.FPS));
         draw();
         poster = true;
-        boolean tooLong = movie.seconds() > 300;
+        boolean tooLong = !entireProject && movie.seconds() > 300;
         setOKActionEnabled(!tooLong);
         setErrorText(tooLong ? "Maximum length is 5 minutes. Increase speed or select fewer lines." : null);
     }
     private void draw() {
         movie.paint(preview, slider.getValue());
         screen.repaint();
+        if (entireProject && movie.sceneIndex(slider.getValue()) != files.getSelectedIndex()) {
+            syncingFile = true;
+            try { files.setSelectedIndex(movie.sceneIndex(slider.getValue())); }
+            finally { syncingFile = false; }
+        }
         time.setText(String.format(Locale.ROOT, "%.1f / %.1f s", slider.getValue() / (double) TypingMovie.FPS, movie.seconds()));
     }
     private void advance() {
@@ -116,7 +158,7 @@ public final class VideoDialog extends DialogWrapper {
         pause();
         var chooser = new JFileChooser();
         chooser.setFileFilter(new FileNameExtensionFilter("MP4 video", "mp4"));
-        chooser.setSelectedFile(new java.io.File("code-replay.mp4"));
+        chooser.setSelectedFile(new java.io.File(entireProject ? "project-replay.mp4" : "code-replay.mp4"));
         if (chooser.showSaveDialog(getContentPane()) != JFileChooser.APPROVE_OPTION) return;
         Path selected = chooser.getSelectedFile().toPath();
         Path destination = selected.toString().toLowerCase(Locale.ROOT).endsWith(".mp4") ? selected : Path.of(selected + ".mp4");
@@ -156,7 +198,8 @@ public final class VideoDialog extends DialogWrapper {
         if (busy) jobCancelled = false;
         progress.setValue(0);
         progress.setVisible(busy);
-        for (var item : new JComponent[]{size, style, speed, slider, play}) item.setEnabled(!busy);
+        for (var item : new JComponent[]{size, style, files, slider, play}) item.setEnabled(!busy);
+        speed.setEnabled(!busy && !entireProject);
         setCancelButtonText(busy ? "Cancel export" : "Close");
         setOKActionEnabled(!busy);
     }

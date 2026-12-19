@@ -1,0 +1,38 @@
+/* No filters on thumbnails, video, subtitles or playback controls. */
+html[data-let-yt-mono], html[data-let-yt-mono] :is(ytd-app, ytd-popup-container, [dark]) {
+  color-scheme: dark;
+  --yt-spec-base-background: #111 !important;
+  --yt-spec-raised-background: #1c1c1c !important;
+  --yt-spec-menu-background: #202020 !important;
+  --yt-spec-brand-background-primary: #111 !important;
+  --yt-spec-general-background-a: #161616 !important;
+  --yt-spec-general-background-b: #1a1a1a !important;
+  --yt-spec-general-background-c: #202020 !important;
+  --yt-spec-text-primary: #e7e7e7 !important;
+  --yt-spec-text-secondary: #aaa !important;
+  --yt-spec-text-primary-inverse: #151515 !important;
+  --yt-spec-call-to-action: #d3d3d3 !important;
+  --yt-spec-badge-chip-background: #262626 !important;
+  --yt-spec-outline: #363636 !important;
+  --yt-sys-color-baseline--base-background: #111 !important;
+  --yt-sys-color-baseline--raised-background: #1c1c1c !important;
+  --yt-sys-color-baseline--text-primary: #e7e7e7 !important;
+  --yt-sys-color-baseline--text-secondary: #aaa !important;
+}
+html[data-let-yt-mono] :is(body, ytd-app, ytd-page-manager) {background:#111 !important; color:#e7e7e7 !important}
+html[data-let-yt-mono] :is(ytd-masthead, #background.ytd-masthead, #frosted-glass.ytd-app, ytd-guide-renderer) {background:#181818 !important}
+html[data-let-yt-mono] :is(ytd-thumbnail, ytd-guide-entry-renderer, ytd-mini-guide-entry-renderer) {border-radius:16px !important}
+html[data-let-yt-mono] :is(#search-form, .ytSearchboxComponentInputBox, #container.ytd-searchbox) {background:#202020 !important; border-color:#363636 !important}
+html[data-let-yt-mono] :is(input#search, input.ytSearchboxComponentInput) {color:#eee !important}
+html[data-let-yt-shorts] :is(ytd-reel-shelf-renderer, ytd-rich-shelf-renderer[is-shorts],
+  ytd-rich-section-renderer:has(ytd-rich-shelf-renderer[is-shorts]),
+  ytd-guide-entry-renderer:has(a[href^="/shorts"]), ytd-mini-guide-entry-renderer:has(a[href^="/shorts"]),
+  ytd-rich-item-renderer:has(a[href^="/shorts/"]), ytd-video-renderer:has(a[href^="/shorts/"]),
+  ytd-compact-video-renderer:has(a[href^="/shorts/"]), grid-shelf-view-model:has(ytm-shorts-lockup-view-model)),
+html[data-let-yt-related] :is(ytd-watch-flexy, ytd-watch-grid) :is(#related, ytd-watch-next-secondary-results-renderer),
+html[data-let-yt-comments] :is(ytd-watch-flexy, ytd-watch-grid) ytd-comments,
+html[data-let-yt-chat] :is(ytd-live-chat-frame, #chat-container),
+html[data-let-yt-endcards] .html5-video-player :is(.ytp-ce-element, .ytp-endscreen-content),
+html[data-let-yt-feed] ytd-browse[page-subtype="home"] :is(ytd-rich-grid-renderer, ytd-feed-filter-chip-bar-renderer) {
+  display:none !important;
+}

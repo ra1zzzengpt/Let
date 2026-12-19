@@ -1,0 +1,57 @@
+:root {color-scheme:dark; --bg:#111; --panel:#1b1b1b; --raised:#292929; --ink:#eee; --sub:#aeaeae; --accent:#dedede; font:16px 'Google Sans','Inter',system-ui,sans-serif; background:var(--bg); color:var(--ink)}
+:root[data-palette=sage] {--bg:#141b16; --panel:#1e2821; --raised:#2c3930; --accent:#b9dcb5; --sub:#b0c1b0}
+:root[data-palette=lavender] {--bg:#191620; --panel:#231e2b; --raised:#352e40; --accent:#d9bff6; --sub:#c0b4cb}
+* {box-sizing:border-box}
+body {margin:0; min-height:100vh; display:grid; grid-template-rows:auto 1fr}
+header, strong, nav, form, .title, .actions, #links, li, li label {display:flex; align-items:center; gap:10px}
+header,.title {justify-content:space-between}
+header {padding:24px clamp(18px,4vw,70px)}
+strong {font-size:21px; letter-spacing:-1px}
+button, input, select, a {font:inherit; border:0; color:inherit; background:none; padding:0}
+button,select,a {cursor:pointer}
+button,a {border-radius:28px; background:var(--raised); padding:11px 20px; font-size:14px; font-weight:550; text-decoration:none}
+button:hover,a:hover {filter:brightness(1.2)}
+:focus-visible {outline:2px solid var(--accent); outline-offset:3px}
+nav button {height:21px; width:21px; padding:0; background:#ddd}
+nav button[data-theme=sage] {background:#b9dcb5}
+nav button[data-theme=lavender] {background:#d9bff6}
+nav button[aria-pressed=true] {outline:1px solid var(--ink); outline-offset:4px}
+main {width:min(810px,93vw); margin:auto; padding:1vh 0 7vh}
+.hero {text-align:center; margin-bottom:34px}
+#clock,#digits {font-weight:550; font-variant-numeric:tabular-nums; letter-spacing:-.08em; line-height:1; color:var(--accent)}
+#clock {font-size:clamp(72px,14vw,150px)}
+#date {margin:12px auto; color:var(--sub); font-size:18px}
+#search {border-radius:44px; padding:10px 12px 10px 22px; background:var(--panel)}
+select {padding:8px; border-radius:20px; font-size:14px; color:var(--sub); background:var(--panel)}
+input {min-width:0; flex:1; border-radius:16px; padding:11px 13px}
+input::placeholder {color:var(--sub)}
+.accent {background:var(--accent); color:var(--bg)}
+#search button {font-size:24px; width:46px; height:46px; padding:0}
+#links {flex-wrap:wrap; justify-content:center; margin:18px 0 38px}
+#links span {display:flex; align-items:center; background:var(--panel); border-radius:24px}
+#links a,#links span button {background:none; padding:12px 6px 12px 16px}
+#links span button {color:var(--sub); padding:8px 13px 8px 4px}
+#links a:hover,#links span button:hover {color:var(--accent); text-decoration:underline}
+.widgets {display:grid; grid-template-columns:1.35fr 1fr; gap:16px}
+section,dialog {border:0; border-radius:32px; padding:26px; background:var(--panel)}
+h1 {margin:0; font-size:19px; font-weight:550; letter-spacing:-.04em}
+.title span,#status {font-size:13px; color:var(--sub)}
+section {display:flex; flex-direction:column; gap:16px; min-width:0}
+ul {margin:0; overflow:auto; max-height:190px; padding:0; flex:1}
+li label {flex:1; cursor:pointer; font-size:15px; overflow-wrap:anywhere; padding:8px 0}
+li input {flex:none; width:19px; height:19px; accent-color:var(--accent)}
+li:has(:checked) label {text-decoration:line-through; color:var(--sub)}
+li button {padding:4px 9px; background:none; color:var(--sub); font-size:18px}
+#new-task {background:var(--raised); border-radius:28px; padding:2px 6px}
+#new-task button {font-size:20px; padding:6px 12px}
+#focus {justify-content:space-between}
+#digits {font-size:clamp(56px,6vw,78px); text-align:center}
+progress {appearance:none; width:100%; height:5px; background:var(--raised); border:0; border-radius:5px}
+progress::-moz-progress-bar {background:var(--accent)}
+.actions button {flex:1}
+dialog {color:var(--ink); width:min(400px,90vw)}
+dialog::backdrop {background:#0009}
+dialog form {display:grid; gap:18px}
+dialog label {font-size:13px; color:var(--sub)}
+dialog input {display:block; width:100%; background:var(--raised); margin-top:6px; font-size:15px; color:var(--ink)}
+@media (max-width:640px) {.widgets {grid-template-columns:1fr} #search {padding-left:6px; gap:2px} select {max-width:96px} section {padding:20px} header {padding:16px} #links {margin-bottom:20px}}

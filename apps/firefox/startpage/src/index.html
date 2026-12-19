@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Let · New Tab</title><link rel="icon" href="bloom.svg"><link rel="stylesheet" href="style.css"><script src="page.js" defer></script></head>
+<body>
+<header><strong><img alt="" src="bloom.svg" width="30"> Let</strong>
+<nav aria-label="Palette"><button data-theme="mono" aria-label="Monochrome"></button><button data-theme="sage" aria-label="Sage"></button><button data-theme="lavender" aria-label="Lavender"></button></nav></header>
+<main>
+  <div class="hero"><time id="clock">--:--</time><div id="date"></div></div>
+  <form id="search" role="search">
+    <select id="engine" aria-label="Search engine"><option>Google</option><option>DuckDuckGo</option><option>GitHub</option></select>
+    <input id="query" aria-label="Search or enter an URL" required autocomplete="off" placeholder="Search or enter a URL">
+    <button class="accent" aria-label="Go">↗</button>
+  </form>
+  <div id="links"></div>
+  <div class="widgets">
+    <section><div class="title"><h1>Tasks</h1><span id="total"></span></div>
+      <ul id="tasks"></ul>
+      <form id="new-task"><input placeholder="Add a task" aria-label="Add a task" maxlength="120" required id="task-name"><button aria-label="Add task">+</button></form>
+    </section>
+    <section id="focus"><div class="title"><h1>Focus</h1><span id="phase">Ready</span></div>
+      <div id="digits">25:00</div><progress id="progress" max="1500" value="0" aria-label="Focus progress"></progress>
+      <div class="actions"><button class="accent" id="start">Start</button><button id="reset">Reset</button></div>
+    </section>
+  </div>
+  <p id="status" role="status"></p>
+</main>
+<dialog id="shortcut"><form id="new-link"><h1>Add shortcut</h1>
+  <label>Name<input id="link-name" maxlength="28" required></label>
+  <label>URL<input id="url" type="url" pattern="https?://.+" required placeholder="https://example.com"></label>
+  <div class="actions"><button type="button" id="close">Cancel</button><button class="accent">Add</button></div>
+</form></dialog>
+</body></html>

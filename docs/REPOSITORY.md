@@ -4,12 +4,16 @@
 .
 ├── apps/devwidgets/      # Android: приложение, виджеты, тесты и APK
 ├── apps/docker-build/    # JetBrains: плагин сборки Docker из корня проекта
+├── apps/jetbrains/      # Независимые плагины Icons, Screenshot, Project Tree, Code Replay, Commit Cards
+├── apps/firefox/        # WebExtensions YouTube и Startpage, не CSS-темы браузера
 ├── apps/license-header/  # JetBrains: плагин шапки лицензии
 ├── apps/server-agent/    # Метрики сервера для Waybar: Docker и JSON API
 ├── dots/hyprland/        # Hyprland, Waybar, Kitty, Fuzzel, Mako, SDDM
 ├── themes/
 │   ├── clion/           # Плагин и цветовая схема
 │   ├── rustrover/       # Плагин и цветовая схема
+│   ├── discord/         # Тема Vencord/Vesktop
+│   ├── spotify/         # Тема Spicetify
 │   ├── telegram/        # Desktop и Android
 │   ├── zen/             # Интерфейс браузера и сайты
 │   └── firefox/         # Интерфейс браузера и сайты

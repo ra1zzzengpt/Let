@@ -2,6 +2,9 @@
 
 Каждый каталог — отдельное расширение, не требует пользовательских CSS или смены темы браузера.
 
+- [Let YouTube](youtube/README.md) · [Скачать ZIP](youtube/dist/let-youtube-1.0.0.zip)
+- [Let Startpage · Preview](startpage/README.md) · [Скачать ZIP](startpage/dist/let-startpage-0.1.0.zip)
+
 1. В Firefox 140+ открой `about:debugging#/runtime/this-firefox`.
 2. Нажми **Загрузить временное дополнение** и выбери ZIP из `dist/` либо `src/manifest.json` нужного компонента.
 3. Для сайта, открытого до загрузки расширения, обнови вкладку. Проверь разрешения сайта в меню расширений.

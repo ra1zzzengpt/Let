@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def main():
-    for name in ('clion', 'rustrover', 'telegram', 'zen', 'firefox'):
+    for name in ('clion', 'rustrover', 'telegram', 'zen', 'firefox', 'discord', 'spotify'):
         subprocess.run([sys.executable, str(ROOT / 'themes' / name / 'build.py')],
                        cwd=ROOT, check=True)
 

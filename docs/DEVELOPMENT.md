@@ -21,7 +21,7 @@ python3 apps/devwidgets/tests/run.py
 ## Темы
 
 ```sh
-# Все пять тем
+# Все семь тем
 python3 scripts/build-themes.py
 
 # Только нужная
@@ -30,6 +30,21 @@ python3 themes/zen/build.py
 ```
 
 Скрипты используют только стандартную библиотеку Python и пишут готовые файлы в `dist/` соответствующей темы. Коммить обновлённые установочные файлы вместе с исходниками; в описании PR укажи приложение и версию, на которой проверял оформление.
+
+## Плагины JetBrains и расширения Firefox
+
+```sh
+# SDK установленной IDE 2026.2+, папка с lib и jbr
+IDE_HOME=/path/to/CLion python3 apps/jetbrains/build.py
+# Два неподписанных тестовых архива Firefox
+python3 apps/firefox/build.py
+python3 apps/firefox/tests/smoke.py
+```
+
+[JetBrains](../apps/jetbrains/README.md): независимые плагины с локальными тестами,
+проверками XML и ZIP, без Gradle. [Firefox](../apps/firefox/README.md): временная установка,
+изолированный тестовый профиль, локальная HTML-страница вместо подключения к YouTube.
+Плагины и расширения устанавливаются вручную, не через мастер дотсов.
 
 ## Android
 

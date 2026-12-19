@@ -59,8 +59,11 @@ whole collection or pick the pieces you want.
 | :--- | :--- | :--- |
 | **Linux desktop** | Hyprland · Waybar · Kitty · Fuzzel · Mako · SDDM · Settings | [Desktop](dots/hyprland/README.md) |
 | **JetBrains themes** | CLion and RustRover themes, with familiar syntax highlighting | [CLion](themes/clion/README.md) · [RustRover](themes/rustrover/README.md) |
+| **JetBrains plugins** | Monochrome file icons, code screenshots, project trees, Git replay and commit cards | [Install individual plugins](apps/jetbrains/README.md) |
 | **Browsers & websites** | Zen and Firefox styling, plus themes for frequently used sites | [Zen](themes/zen/README.md) · [Firefox](themes/firefox/README.md) |
-| **Messaging** | Telegram Desktop and Android themes | [Telegram](themes/telegram/README.md) |
+| **Firefox extensions** | Distraction controls for YouTube and a local new-tab dashboard (preview) | [YouTube](apps/firefox/youtube/README.md) · [Startpage](apps/firefox/startpage/README.md) |
+| **Messaging** | Telegram Desktop and Android · Discord via Vencord/Vesktop | [Telegram](themes/telegram/README.md) · [Discord](themes/discord/README.md) |
+| **Music** | Spotify desktop via Spicetify | [Spotify](themes/spotify/README.md) |
 | **Android widgets** | GitHub activity, weather, photos, live clocks and a Dev / Life switch | [LetWidgets](apps/devwidgets/README.md) |
 | **Wear OS** | Let Bubble, Pixel and Stretch watchfaces | [Watchfaces](apps/watchface/README.md) |
 | **Developer tools** | Server metrics agent, License Header and Docker Build IDE plugins | [Agent](apps/server-agent/README.md) · [License Header](apps/license-header/README.md) · [Docker Build](apps/docker-build/README.md) |
@@ -70,7 +73,7 @@ whole collection or pick the pieces you want.
 Let/
 ├── dots/          Linux desktop and shell configuration
 ├── themes/        Application and website themes
-├── apps/          Android, Wear OS and developer tools
+├── apps/          Android, Wear OS, Firefox and developer tools
 ├── installers/    Guided installation and restoration
 ├── scripts/       Repository checks and theme builds
 └── docs/          Project structure and development guides

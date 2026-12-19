@@ -298,7 +298,7 @@
     "format": " ",
     "tooltip": true,
     "tooltip-format": "Let Settings · Super+I",
-    "on-click": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/hypr/material/settings.py\""
+    "on-click": "setsid -f python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/hypr/material/settings.py\""
   },
   "group/media": {
     "orientation": "horizontal",

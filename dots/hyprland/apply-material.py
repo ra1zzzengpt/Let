@@ -321,11 +321,16 @@ def changes(config, state, tag=None):
                     for section in ('modules-left','modules-center','modules-right'):
                         if isinstance(current.get(section),list):
                             current[section]=list(dict.fromkeys('group/media' if item=='custom/equalizer' else item for item in current[section]))
+            # Waybar terminates the click process group on reload. Detach only the stock launcher.
+            settings = current.get('custom/settings')
+            old_click = 'python3 "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/material/settings.py"'
             if 'custom/settings' not in current:
                 current['custom/settings'] = theme['custom/settings']
                 left = current.get('modules-left')
                 if isinstance(left,list) and 'custom/settings' not in left:
                     left.insert(left.index('custom/power')+1 if 'custom/power' in left else 0,'custom/settings')
+            elif isinstance(settings, dict) and settings.get('on-click') == old_click:
+                settings['on-click'] = theme['custom/settings']['on-click']
             if 'custom/activity' not in current:
                 current['custom/activity'] = theme['custom/activity']
                 right = current.setdefault('modules-right', [])

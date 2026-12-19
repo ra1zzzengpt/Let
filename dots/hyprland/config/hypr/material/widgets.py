@@ -97,6 +97,32 @@ def fitted_text(cr,value,x,y,size,fill,width,center=False):
     text(cr,value,x,y,min(size,size*width/max(1,ext.width)),fill,center=center)
 
 
+def bubble_digit(cr, digit):
+    """Append a centred outline in the 120-unit digit grid of clock.jpg."""
+    if digit == '0':
+        # The reference zero is wider with a shorter capsule-shaped counter.
+        cr.save()
+        cr.scale(54, 59)
+        cr.arc_negative(0, 0, 1, 0, -math.tau)
+        cr.restore()
+        rounded(cr, -12, -21.5, 24, 43, 12)
+    elif digit == '2':
+        # Wide curved diagonal and horizontal foot rather than the font’s straight slash.
+        cr.move_to(-45, -31)
+        cr.curve_to(-35, -53, -20, -60, 2, -60)
+        cr.curve_to(30, -60, 45, -47, 45, -23)
+        cr.curve_to(45, 0, 22, 16, -1, 31)
+        cr.line_to(44, 31); cr.line_to(44, 60)
+        cr.line_to(-45, 60); cr.line_to(-45, 35)
+        cr.curve_to(-23, 18, 10, -4, 8, -17)
+        cr.curve_to(8, -29, -7, -33, -21, -15)
+        cr.close_path()
+    else:
+        ext = cr.text_extents(digit)
+        cr.move_to(-ext.x_bearing-ext.width/2, -ext.y_bearing-ext.height/2)
+        cr.text_path(digit)
+
+
 def sparkle(cr,r):
     cr.move_to(0,-r)
     cr.curve_to(r*.16,-r*.16,r*.16,-r*.16,r,0)
@@ -384,7 +410,7 @@ class Surface:
 
     def draw_item(self,cr,w,h,item):
         kind=item['kind']
-        if kind=='clock':self.draw_clock(cr,w,h)
+        if kind=='clock':self.draw_clock(cr,w,h,dt.datetime.now())
         elif kind=='analog_clock':self.draw_analog_clock(cr,w,h,dt.datetime.now())
         elif kind=='gpu_temperature':self.draw_gpu_temperature(cr,w,h)
         elif kind=='weather':self.draw_weather(cr,w,h)
@@ -404,16 +430,45 @@ class Surface:
                    'user':getpass.getuser()+' · EN / RU','hint':'Enter to unlock'}[kind]
             text(cr,value,w/2,h/2+5,16 if kind=='date' else 12,self.app.colors[5],center=True)
 
-    def draw_clock(self,cr,w,h):
-        now=dt.datetime.now();digits=now.strftime('%H%M');factor=min(w/260,(h-26)/280)
-        cr.save();cr.translate((w-232*factor)/2,(h-256*factor)/2-9);cr.scale(factor,factor)
-        for value,(x,y,angle),shade in zip(digits,[(0,0,7),(104,0,7),(0,106,0),(104,106,-7)],[self.app.colors[3],self.app.colors[4],self.app.colors[5],self.app.colors[3]]):
-            cr.save();cr.translate(x+64,y+75);cr.rotate(math.radians(angle))
-            cr.select_font_face('Let Bubble');cr.set_font_size(172)
-            ext=cr.text_extents(value);cr.move_to(-ext.x_bearing-ext.width/2,-ext.y_bearing-ext.height/2)
-            cr.text_path(value);color(cr,self.app.colors[1]);cr.set_line_width(6);cr.stroke_preserve();color(cr,shade);cr.fill();cr.restore()
+    def draw_clock(self, cr, w, h, now):
+        _, surface, _, accent, fg, muted = self.app.colors
+
+        def tint(target, amount):
+            channels = (round(int(accent[i:i+2], 16)*(1-amount) + int(target[i:i+2], 16)*amount)
+                        for i in (1, 3, 5))
+            return '#%02x%02x%02x' % tuple(channels)
+
+        shades = (tint(surface, .09), tint(fg, .24), fg, tint(surface, .38))
+        show_date = not getattr(self, 'lock', False)
+        face_height = h - 30 if show_date else h
+        scale = min(w / 210, face_height / 236)
+        cr.save()
+        cr.translate(w/2, face_height/2)
+        cr.scale(scale, scale)
+        cr.select_font_face('Let Bubble')
+        cr.set_font_size(162)
+        cr.set_line_join(cairo.LINE_JOIN_ROUND)
+        cr.set_line_width(12)
+        # Avoid pixel snapping in small Settings previews and at fractional scales.
+        options = cr.get_font_options()
+        options.set_hint_metrics(cairo.HINT_METRICS_OFF)
+        options.set_hint_style(cairo.HINT_STYLE_NONE)
+        cr.set_font_options(options)
+        # Paint left to right, minutes over hours, as in clock.jpg.
+        digits = now.strftime('%H%M')
+        for i, (digit, shade) in enumerate(zip(digits, shades)):
+            row, col = divmod(i, 2)
+            # Pull narrow ones inward so even 11:11 stays together.
+            offset = 33 if digit == '1' else 42.5
+            cr.save()
+            cr.translate(offset if col else -offset, 48 if row else -50)
+            bubble_digit(cr, digit)
+            color(cr, surface); cr.stroke_preserve()
+            color(cr, shade); cr.fill()
+            cr.restore()
         cr.restore()
-        if not getattr(self,'lock',False):text(cr,now.strftime('%a, %d %b'),w/2,h-15,12,self.app.colors[5],center=True)
+        if show_date:
+            text(cr, now.strftime('%a, %d %b'), w/2, h-15, 12, muted, center=True)
 
     def draw_gpu_temperature(self, cr, w, h):
         accent, fg, muted = self.app.colors[3:6]

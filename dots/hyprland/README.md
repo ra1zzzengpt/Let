@@ -589,9 +589,11 @@ Weather shares `waybar/weather.json` with the panel, updates every ten minutes
 and keeps its last reading in memory when offline. Its transparent two-column layout shows
 the current and apparent temperatures, palette-colored day/night symbols,
 the next four hours, city and daily high/low from [Open-Meteo](https://open-meteo.com/en/docs).
-The clock uses the bundled
-Let Bubble numeric font (SIL OFL, `hypr/material/FONT-LICENSE.txt`) and follows
-local system time in 24-hour format. Colors follow the selected shell palette.
+The Bubble clock stacks hours above minutes in local 24-hour time, matching
+[the reference](../../clock.jpg). It pairs the bundled Let Bubble font (SIL OFL,
+`hypr/material/FONT-LICENSE.txt`) with custom vector outlines for 0 and 2.
+The four shades follow the shell palette. Only the desktop clock includes a
+date caption; the lock screen has a separate date widget.
 
 Equalizer is an audio **visualizer**, not an audio-effects control. It uses
 [CAVA's raw output](https://github.com/karlstav/cava/blob/master/example_files/config)

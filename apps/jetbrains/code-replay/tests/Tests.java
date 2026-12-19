@@ -17,6 +17,17 @@ public class Tests {
             }
             var history = Git.history(dir, file);
             assert history.size() == 2;
+            var picker = new dev.let.replay.CommitList();
+            picker.load(history);
+            picker.setValueAt(true, 0, 0);
+            picker.filter("ONE");
+            assert picker.hiddenCount() == 1 && picker.getRowCount() == 1;
+            picker.addVisible(3);
+            assert picker.selection().equals(history.reversed());
+            picker.filter(history.getFirst().shortId());
+            assert picker.getRowCount() == 1;
+            picker.clear();
+            assert picker.selection().isEmpty();
             assert history.get(0).subject().equals("two");
             assert Git.read(dir, "cat-file", "blob", history.get(1).hash() + ":./" + file).equals("one");
             var fileScenes = Changes.scenes(dir, file, history.reversed());

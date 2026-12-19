@@ -16,7 +16,8 @@ import javax.swing.filechooser.FileNameExtensionFilter;
 public final class VideoDialog extends DialogWrapper {
     private final Project project;
     private final List<TypingMovie.Scene> scenes;
-    private final boolean entireProject;
+    private final boolean entireProject, changes;
+    private final JComboBox<Integer> transition = new JComboBox<>(TypingMovie.SWITCH_MS.toArray(Integer[]::new));
     private final int skipped;
     private final JComboBox<String> files = new JComboBox<>();
     private boolean syncingFile;
@@ -35,9 +36,8 @@ public final class VideoDialog extends DialogWrapper {
     private boolean closing, poster, jobCancelled;
 
     public static void open(Project project, List<TypingMovie.Scene> scenes) {
-        if (scenes.stream().allMatch(s -> s.code().isBlank()) ||
-                scenes.stream().mapToLong(s -> s.code().length()).sum() > TypingMovie.MAX_CHARS) {
-            Messages.showInfoMessage(project, "Select non-empty code up to 10,000 characters, or fewer commits.", "Let Code Replay");
+        if (scenes.stream().noneMatch(TypingMovie.Scene::hasContent)) {
+            Messages.showInfoMessage(project, "No text changes or code to animate.", "Let Code Replay");
             return;
         }
         new VideoDialog(project, scenes, false, 0).show();
@@ -52,6 +52,7 @@ public final class VideoDialog extends DialogWrapper {
         this.project = project;
         this.scenes = List.copyOf(scenes);
         this.entireProject = entireProject;
+        this.changes = !scenes.getFirst().edits().isEmpty();
         this.skipped = skipped;
         setTitle(entireProject ? "Let Code Replay · Entire project" : "Let Code Replay · Typing video");
         setOKButtonText("Export MP4…");
@@ -63,20 +64,27 @@ public final class VideoDialog extends DialogWrapper {
     @Override protected JComponent createCenterPanel() {
         JPanel panel = new JPanel(new BorderLayout(8, 8));
         var tools = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        speed.setSelectedItem(entireProject ? TypingMovie.MAX_SPEED : 40);
-        speed.setEnabled(!entireProject);
+        if (entireProject) speed.setModel(new DefaultComboBoxModel<>(TypingMovie.PROJECT_SPEEDS.toArray(Integer[]::new)));
+        speed.setSelectedItem(entireProject ? 3000 : 40);
+        transition.setSelectedItem(entireProject ? 100 : 400);
         speed.setMaximumRowCount(12);
         tools.add(new JLabel("Style")); tools.add(style);
         tools.add(new JLabel("Characters / s")); tools.add(speed);
+        if (entireProject || changes) {
+            tools.add(new JLabel("Switch (ms)"));
+            tools.add(transition);
+            transition.setToolTipText("Total file transition time, including opening and closing. 0 = instant cut.");
+            transition.addActionListener(e -> rebuild());
+        }
         tools.add(new JLabel("Video")); tools.add(size); tools.add(new JLabel("30 fps"));
         JPanel header = new JPanel(new BorderLayout(8, 4));
         header.add(tools, BorderLayout.NORTH);
-        if (entireProject) {
+        if (entireProject || changes) {
             var navigation = new JPanel(new BorderLayout(8, 4));
-            String summary = scenes.size() + " files · max speed" + (skipped > 0 ? " · skipped " + skipped : "");
+            String summary = scenes.size() + (changes ? " changes" : " files") + (skipped > 0 ? " · skipped " + skipped : "");
             navigation.add(new JLabel(summary), BorderLayout.WEST);
             files.setPrototypeDisplayValue("src/main/example/SomeFile.java");
-            files.setModel(new DefaultComboBoxModel<>(scenes.stream().map(TypingMovie.Scene::subtitle).toArray(String[]::new)));
+            files.setModel(new DefaultComboBoxModel<>(scenes.stream().map(s -> changes ? s.subtitle().substring(0, 8) + " · " + s.title() : s.subtitle()).toArray(String[]::new)));
             files.setToolTipText("Jump to a file in the video. Export always includes all listed files.");
             files.addActionListener(e -> {
                 if (syncingFile || movie == null || files.getSelectedIndex() < 0) return;
@@ -85,7 +93,7 @@ public final class VideoDialog extends DialogWrapper {
                 slider.setValue(movie.sceneFrame(files.getSelectedIndex()));
             });
             navigation.add(files);
-            navigation.add(new JLabel("Review saved files before sharing. All listed files will be exported."), BorderLayout.SOUTH);
+            navigation.add(new JLabel(changes ? "Red: deleted code · Green: new code. Check both versions before sharing." : "Review saved files before sharing. All listed files will be exported."), BorderLayout.SOUTH);
             header.add(navigation);
         }
         panel.add(header, BorderLayout.NORTH);
@@ -122,24 +130,30 @@ public final class VideoDialog extends DialogWrapper {
     private void rebuild() {
         pause();
         var palette = (TypingMovie.Style) style.getSelectedItem();
-        int frame = movie == null ? 0 : slider.getValue();
-        movie = entireProject ? TypingMovie.project(scenes, palette) : new TypingMovie(scenes, (Integer) speed.getSelectedItem(), palette);
+        int selected = movie == null ? 0 : movie.sceneIndex(slider.getValue());
+        int cps = (Integer) speed.getSelectedItem();
+        int ms = (Integer) transition.getSelectedItem();
+        movie = entireProject ? TypingMovie.project(scenes, cps, palette, ms)
+                : changes ? TypingMovie.changes(scenes, cps, palette, ms) : new TypingMovie(scenes, cps, palette);
         slider.setMaximum(movie.frames() - 1);
-        if (entireProject && frame == 0) {
-            int next = scenes.size() > 1 ? movie.sceneFrame(1) : movie.frames();
-            frame = Math.min(3 * TypingMovie.FPS, next / 2);
+        int frame = Math.min(movie.frames() - 1, 3 * TypingMovie.FPS);
+        if (entireProject || changes) {
+            int first = movie.sceneFrame(selected);
+            int next = selected + 1 < scenes.size() ? movie.sceneFrame(selected + 1) : movie.frames();
+            frame = Math.min(first + TypingMovie.FPS, first + (next - first) / 2);
+            if (movie.sceneIndex(frame) != selected) frame = first;
         }
-        slider.setValue(entireProject ? frame : Math.min(movie.frames() - 1, 3 * TypingMovie.FPS));
+        slider.setValue(frame);
         draw();
         poster = true;
-        boolean tooLong = !entireProject && movie.seconds() > 300;
+        boolean tooLong = !entireProject && !changes && movie.seconds() > 300;
         setOKActionEnabled(!tooLong);
         setErrorText(tooLong ? "Maximum length is 5 minutes. Increase speed or select fewer lines." : null);
     }
     private void draw() {
         movie.paint(preview, slider.getValue());
         screen.repaint();
-        if (entireProject && movie.sceneIndex(slider.getValue()) != files.getSelectedIndex()) {
+        if ((entireProject || changes) && movie.sceneIndex(slider.getValue()) != files.getSelectedIndex()) {
             syncingFile = true;
             try { files.setSelectedIndex(movie.sceneIndex(slider.getValue())); }
             finally { syncingFile = false; }
@@ -177,7 +191,7 @@ public final class VideoDialog extends DialogWrapper {
             protected void process(List<Integer> updates) {
                 if (closing) return;
                 progress.setValue(updates.getLast());
-                slider.setValue(slider.getMaximum() * progress.getValue() / 100);
+                slider.setValue((int) ((long) slider.getMaximum() * progress.getValue() / 100));
             }
             protected void done() {
                 if (closing) return;
@@ -198,8 +212,7 @@ public final class VideoDialog extends DialogWrapper {
         if (busy) jobCancelled = false;
         progress.setValue(0);
         progress.setVisible(busy);
-        for (var item : new JComponent[]{size, style, files, slider, play}) item.setEnabled(!busy);
-        speed.setEnabled(!busy && !entireProject);
+        for (var item : new JComponent[]{size, style, files, slider, play, transition, speed}) item.setEnabled(!busy);
         setCancelButtonText(busy ? "Cancel export" : "Close");
         setOKActionEnabled(!busy);
     }

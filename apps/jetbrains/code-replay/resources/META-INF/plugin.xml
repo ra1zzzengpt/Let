@@ -1,5 +1,5 @@
 <idea-plugin>
-  <id>dev.let.code-replay</id><name>Let Code Replay</name><version>2.1.0</version>
+  <id>dev.let.code-replay</id><name>Let Code Replay</name><version>2.2.0</version>
   <vendor>Let</vendor><idea-version since-build="262"/>
   <description>Export beautifully typed MP4 videos of selected code, a whole project or Git changes. Preview locally and encode via FFmpeg.</description>
   <depends>com.intellij.modules.platform</depends>

@@ -21,14 +21,15 @@ public class Tests {
             assert Git.read(dir, "cat-file", "blob", history.get(1).hash() + ":./" + file).equals("one");
             var fileScenes = Changes.scenes(dir, file, history.reversed());
             assert fileScenes.size() == 2;
-            assert fileScenes.get(0).code().strip().equals("one") : fileScenes;
-            assert fileScenes.get(1).code().strip().equals("two") : fileScenes;
+            assert fileScenes.get(0).edits().getFirst().added().strip().equals("one") : fileScenes;
+            assert fileScenes.get(1).edits().getFirst().added().strip().equals("two") : fileScenes;
             var projectScenes = Changes.scenes(root, null, history.reversed());
-            assert projectScenes.get(1).code().contains(file);
-            assert !projectScenes.get(1).code().contains("one");
+            assert projectScenes.get(1).title().contains(file);
+            assert projectScenes.get(1).edits().getFirst().removed().strip().equals("one");
             assert Files.readString(dir.resolve(file)).equals("two");
             MovieTest.run(root);
             ProjectTest.run(root);
+            PatchTest.run();
         } finally {
             try (var paths = Files.walk(root)) { for (Path p : paths.sorted(Comparator.reverseOrder()).toList()) Files.delete(p); }
         }

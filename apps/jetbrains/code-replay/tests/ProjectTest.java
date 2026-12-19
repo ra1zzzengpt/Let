@@ -9,7 +9,7 @@ import java.util.concurrent.CancellationException;
 public final class ProjectTest {
     public static void run(Path root) throws Exception {
         var example = List.of(new TypingMovie.Scene("Test", "", "x".repeat(800)));
-        assert TypingMovie.SPEEDS.size() == 24;
+        assert TypingMovie.SPEEDS.size() == 26;
         assert TypingMovie.SPEEDS.getLast() == TypingMovie.MAX_SPEED;
         double previous = Double.POSITIVE_INFINITY;
         for (int speed : TypingMovie.SPEEDS) {
@@ -47,7 +47,15 @@ public final class ProjectTest {
         } catch (CancellationException expected) { }
         var movie = TypingMovie.project(scenes, TypingMovie.Style.Lavender);
         double expected = scenes.size() * .8 + scenes.stream().mapToInt(s -> s.code().stripTrailing().length()).sum() / 1000.0;
-        assert Math.abs(movie.seconds() - expected) < .001;
+        assert movie.seconds() >= expected && movie.seconds() - expected < scenes.size() / 30.0;
+        for (int speed : TypingMovie.PROJECT_SPEEDS) {
+            var fast = TypingMovie.project(example, speed, TypingMovie.Style.Sage, 0);
+            assert fast.frames() == (int) Math.ceil(800.0 * 30 / speed);
+            var cuts = TypingMovie.project(scenes, speed, TypingMovie.Style.Sage, 0);
+            assert cuts.frames() == 3;
+            for (int i = 0; i < 3; i++) assert cuts.sceneIndex(cuts.sceneFrame(i)) == i;
+            assert TypingMovie.project(example, speed, TypingMovie.Style.Ember, 800).frames() == fast.frames() + 24;
+        }
         var preview = new BufferedImage(480, 270, BufferedImage.TYPE_INT_RGB);
         for (int i : new int[]{0, 2, 1, 0}) {
             int frame = movie.sceneFrame(i);

@@ -328,8 +328,8 @@ def artifact_files(components):
             files += [ROOT/'themes/telegram/dist'/name for name in ['Monochrome-Dark.tdesktop-theme','Monochrome-Dark.attheme']]
         if component=='android':
             import xml.etree.ElementTree as ET
-            version=ET.parse(ROOT/'apps/devwidgets/app/src/main/AndroidManifest.xml').getroot().get('{http://schemas.android.com/apk/res/android}versionName')
-            dist=ROOT/'apps/devwidgets/dist'
+            version=ET.parse(ROOT/'apps/android/letwidgets/app/src/main/AndroidManifest.xml').getroot().get('{http://schemas.android.com/apk/res/android}versionName')
+            dist=ROOT/'apps/android/letwidgets/dist'
             candidates=[dist/f'{brand}-{version}{suffix}.apk' for brand in ('Let','LetWidgets','Homelet','DevWidgets') for suffix in ('-standalone','')]
             files.append(next((apk for apk in candidates if apk.is_file()),candidates[0]))
     for path in files:

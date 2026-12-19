@@ -12,7 +12,7 @@ Source SHA-256: `29160a80ff49ddcab2c97711247e08b1fab27a484a329ce8b813d820dc55903
 
 Modifications: static Light weight 300 / Display optical size 32; numeric subset with tabular advances; footless 1 and open 4; smaller raised round colon dots; eight stem-height masters which extend the glyphs while preserving terminal and crossbar stroke thickness; adjusted vertical metrics and renamed font families. All modified font binaries remain under the SIL Open Font License.
 
-The reproducible generator is [build_clock_fonts.py](../devwidgets/tools/build_clock_fonts.py). Rebuilding the fonts requires fonttools and the matching source above; normal APK builds use the committed TTF resources and need neither fonttools nor network access.
+The reproducible generator is [build_clock_fonts.py](../../android/letwidgets/tools/build_clock_fonts.py). Rebuilding the fonts requires fonttools and the matching source above; normal APK builds use the committed TTF resources and need neither fonttools nor network access.
 
 Pixel variant: weight 380, Display optical size 32, height master 400,
 rebuilt from the same Inter source with tools/pixel_font.py.
@@ -37,7 +37,7 @@ This is an independent Let watch face, not an official Google Pixel watch face.
 Bubble uses the same pinned Google Sans Flex source and SIL OFL license listed
 above. Static axes: wght 900, wdth 100, opsz 144, ROND 0, GRAD 0, slnt 0.
 The heavy oval digits and flat terminals follow the shape reference in
-`../../clock.jpg`; individual rotation, overlap and colors are defined in WFF XML.
+`clock.jpg`; individual rotation, overlap and colors are defined in WFF XML.
 Modifications: numeric subset, tight vertical metrics, renamed Let Bubble.
 Generator: `tools/pixel_round_font.py SOURCE --bubble` (fonttools).
 License bundled with the APK: [google_sans_license.txt](bubble/src/main/res/raw/google_sans_license.txt).

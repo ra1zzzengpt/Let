@@ -485,7 +485,7 @@ def waybar(status, config):
 def waybar_error(config, message, fallback=None, cached=None, cached_at=None):
     host = config.get("host") or config.get("agent_url") or "server"
     if "not configured" in str(message):
-        hint = "Run `server_status.py --pair http://server:8787`; see apps/server-agent."
+        hint = "Run `server_status.py --pair http://server:8787`; see apps/server/agent."
     elif "token" in str(message).lower():
         hint = "Token rejected: re-run --pair or update agent.token."
     else:

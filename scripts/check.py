@@ -68,12 +68,12 @@ def main():
         artifacts = core.artifact_files(core.COMPONENTS)
         plan = json.loads((ROOT / 'installers/let/example-plan.json').read_text())
         core.validate_plan(plan)
-        dist = ROOT / 'apps/devwidgets/dist'
+        dist = ROOT / 'apps/android/letwidgets/dist'
         for line in (dist / 'SHA256SUMS').read_text().splitlines():
             expected, name = line.split()
             if hashlib.sha256((dist / name).read_bytes()).hexdigest() != expected:
                 raise ValueError(f'Checksum mismatch: {name}')
-        version = ET.parse(ROOT / 'apps/devwidgets/app/src/main/AndroidManifest.xml').getroot().get(
+        version = ET.parse(ROOT / 'apps/android/letwidgets/app/src/main/AndroidManifest.xml').getroot().get(
             '{http://schemas.android.com/apk/res/android}versionName')
         if not any(name in (dist / 'SHA256SUMS').read_text() for name in (f'{brand}-{version}{suffix}.apk' for brand in ('Let', 'LetWidgets', 'Homelet', 'DevWidgets') for suffix in ('', '-standalone'))):
             raise ValueError('Current APK is missing from SHA256SUMS')

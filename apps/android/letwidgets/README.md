@@ -1,9 +1,9 @@
 # LetWidgets
 
 Version **4.8**, renamed from DevWidgets and Homelet. English interface, eight widgets, monochrome colors and Material-inspired shape choices for every widget.
-Project directory: `apps/devwidgets/`.
+Project directory: `apps/android/letwidgets/`.
 
-Install **[dist/LetWidgets-4.8-standalone.apk](dist/LetWidgets-4.8-standalone.apk)**. This build uses package `local.monochrome.devwidgets`. Official release builds restore the original standalone signing key from repository secrets, so they update standalone 4.0–4.7 in place and keep photos, settings and widget placements. A local build made without that key (for example when `signing/standalone/release.p12` is absent) receives a fresh key, installs alongside the older app, and cannot read the older app's private data; export photos before uninstalling it. Data and widget placements from the separate 3.0 app are not migrated. The original 3.0 APK is retained in `dist/`.
+Install **[dist/LetWidgets-4.8-standalone.apk](dist/LetWidgets-4.8-standalone.apk)**. This build uses package `local.monochrome.devwidgets`. Official release builds restore the original standalone signing key from repository secrets, so they update standalone 4.0–4.7 in place and keep photos, settings and widget placements. A local build made without that key (for example when `signing/standalone/release.p12` is absent) receives a fresh key, installs alongside the older app, and cannot read the older app's private data; export photos before uninstalling it. Data and widget placements from the separate 3.0 app are not migrated. Older DevWidgets and Homelet packages are retained under `dist/legacy/`.
 
 ## Clocks, shapes and weather (4.8)
 
@@ -157,20 +157,20 @@ Add GitHub streak at 1 × 1 and try Rounded, Capsule, Arch and Pebble. Check 0, 
 
 ## Automatic GitHub releases
 
-[The release workflow](../../.github/workflows/devwidgets-release.yml) runs on **every pushed tag**, including tags with slashes. It runs the Java and release-automation tests, builds a fresh standalone APK, verifies its signature/alignment, creates a draft release with GitHub-generated notes plus a commit list, uploads the APK, source ZIP and `SHA256SUMS`, then publishes it. Failed uploads leave a draft rather than an incomplete public release. Reruns can resume a draft; an already published release is never overwritten.
+[The release workflow](../../../.github/workflows/devwidgets-release.yml) runs on **every pushed tag**, including tags with slashes. It runs the Java and release-automation tests, builds a fresh standalone APK, verifies its signature/alignment, creates a draft release with GitHub-generated notes plus a commit list, uploads the APK, source ZIP and `SHA256SUMS`, then publishes it. Failed uploads leave a draft rather than an incomplete public release. Reruns can resume a draft; an already published release is never overwritten.
 
 One-time setup: in the repository's **Settings → Secrets and variables → Actions**, create:
 
 | Secret | Value |
 | --- | --- |
-| `DEVWIDGETS_KEYSTORE_BASE64` | Base64 of the existing `apps/devwidgets/signing/standalone/release.p12` |
-| `DEVWIDGETS_KEYSTORE_PASSWORD` | Contents of `apps/devwidgets/signing/standalone/password.txt` |
+| `DEVWIDGETS_KEYSTORE_BASE64` | Base64 of the existing `apps/android/letwidgets/signing/standalone/release.p12` |
+| `DEVWIDGETS_KEYSTORE_PASSWORD` | Contents of `apps/android/letwidgets/signing/standalone/password.txt` |
 
 Using an authenticated GitHub CLI from the repository root (these commands pipe secrets directly, without printing them):
 
 ```sh
-base64 -w0 apps/devwidgets/signing/standalone/release.p12 | gh secret set DEVWIDGETS_KEYSTORE_BASE64 --repo ra1zzzengpt/Homelet
-gh secret set DEVWIDGETS_KEYSTORE_PASSWORD --repo ra1zzzengpt/Homelet < apps/devwidgets/signing/standalone/password.txt
+base64 -w0 apps/android/letwidgets/signing/standalone/release.p12 | gh secret set DEVWIDGETS_KEYSTORE_BASE64 --repo ra1zzzengpt/Let
+gh secret set DEVWIDGETS_KEYSTORE_PASSWORD --repo ra1zzzengpt/Let < apps/android/letwidgets/signing/standalone/password.txt
 ```
 
 Keep this exact key to preserve compatibility with the standalone APKs already installed. CI refuses to generate a replacement key, stores the restored signing material only in runner temporary storage, and removes it in an `always()` cleanup step. Only the newly built APK, source ZIP and checksums are uploaded; signing files are never release assets.

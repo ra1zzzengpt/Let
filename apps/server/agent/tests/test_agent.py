@@ -11,7 +11,7 @@ import tempfile
 import threading
 import unittest
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(__file__).resolve().parents[4]
 WAYBAR = ROOT / "dots/hyprland/config/waybar"
 sys.path.insert(0, str(WAYBAR))
 
@@ -23,7 +23,7 @@ def load(name, path):
     return module
 
 
-agent = load("homelet_agent", ROOT / "apps/server-agent/agent.py")
+agent = load("homelet_agent", ROOT / "apps/server/agent/agent.py")
 client = load("homelet_server_status", WAYBAR / "server_status.py")
 
 SAMPLE_STATUS = {

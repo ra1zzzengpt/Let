@@ -359,7 +359,7 @@ With only `host` and `port`, it keeps the original behavior: one TCP connection,
 an SSH banner check and the same details in the popup. No login is attempted.
 
 For CPU, RAM, disks, network, temperature and Docker containers, deploy
-[`apps/server-agent`](../../apps/server-agent/README.md) on the server. Then pair
+[`apps/server/agent`](../../apps/server/agent/README.md) on the server. Then pair
 the widget from the laptop:
 
 ```sh

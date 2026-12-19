@@ -72,7 +72,7 @@ LEGACY = {
         '2451e02f3654c4e504171f540a281d47be6069ec7d7ab9ccb8ba86c29a46f2bd',
         '253d0614da5e2ccf73288545b890e39d6f13c7db38e87793877a96de23cfca4c',
     },
-    'waybar/server_status.py': {'1acb1ff1653e189e70abb9649b81817a2cbd6fe9765c9a86b1da294001b1ffba'},
+    'waybar/server_status.py': {'be10720f43e8b1e2e0b435975e2cd015a5591210e30c3acf561c8433ce8b6171', '1acb1ff1653e189e70abb9649b81817a2cbd6fe9765c9a86b1da294001b1ffba'},
     'waybar/popups.py': {
         '55bd41330051222910d526dfd658c6623187abf6de6e4481a1882c266e457f85',
         'bd6e7c543b43b3bb3a882e047efcc4f002b0be83fc7309a7b0cfb7177992d877',

@@ -2,6 +2,13 @@
 
 Скачай репозиторий целиком. Команды выполняй из его корня; для скриптов нужен Python 3.10+. Браузеры, IDE и Telegram должны быть установлены отдельно. Готовые файлы уже лежат в `dist/`, собирать их не нужно.
 
+## Дополнения и отдельные темы
+
+- [Плагины JetBrains](../apps/jetbrains/README.md)
+- [Расширения Firefox](../apps/firefox/README.md)
+- [Discord](../themes/discord/README.md) и [Spotify](../themes/spotify/README.md)
+- [Циферблаты Wear OS](../apps/wear-os/watchfaces/README.md)
+
 ## Firefox и Zen
 
 1. В нужном браузере открой `about:support` → **Папка профиля → Открыть папку**, скопируй путь.
@@ -23,23 +30,23 @@
 
 | IDE | ZIP | Название темы |
 | --- | --- | --- |
-| CLion | [Monochrome-Dark.zip](themes/clion/dist/Monochrome-Dark.zip) | Monochrome Dark |
-| RustRover | [Monochrome-Dark-RustRover.zip](themes/rustrover/dist/Monochrome-Dark-RustRover.zip) | Monochrome Dark RustRover |
+| CLion | [Monochrome-Dark.zip](../themes/clion/dist/Monochrome-Dark.zip) | Monochrome Dark |
+| RustRover | [Monochrome-Dark-RustRover.zip](../themes/rustrover/dist/Monochrome-Dark-RustRover.zip) | Monochrome Dark RustRover |
 
 В Settings выбери это название в **Appearance & Behavior → Appearance → Theme** и **Editor → Color Scheme**. Нужна IDE со встроенной Islands Dark.
 
-Если нужна только схема редактора: **Editor → Color Scheme → ⚙ → Import Scheme → IntelliJ IDEA color scheme (.icls)** → [CLion](themes/clion/dist/Monochrome-Dark.icls) или [RustRover](themes/rustrover/dist/Monochrome-Dark-RustRover.icls) → выбери импортированную схему → **Apply**.
+Если нужна только схема редактора: **Editor → Color Scheme → ⚙ → Import Scheme → IntelliJ IDEA color scheme (.icls)** → [CLion](../themes/clion/dist/Monochrome-Dark.icls) или [RustRover](../themes/rustrover/dist/Monochrome-Dark-RustRover.icls) → выбери импортированную схему → **Apply**.
 
 ## Telegram
 
 Отправь файл себе в **Избранное**, открой внутри нужного клиента → **Применить**:
 
-- **Desktop:** [Monochrome-Dark.tdesktop-theme](themes/telegram/dist/Monochrome-Dark.tdesktop-theme).
-- **Android:** [Monochrome-Dark.attheme](themes/telegram/dist/Monochrome-Dark.attheme).
+- **Desktop:** [Monochrome-Dark.tdesktop-theme](../themes/telegram/dist/Monochrome-Dark.tdesktop-theme).
+- **Android:** [Monochrome-Dark.attheme](../themes/telegram/dist/Monochrome-Dark.attheme).
 
-## DevWidgets — Android 8+
+## LetWidgets — Android 8+
 
-Установи на телефон [DevWidgets-3.0.apk](apps/devwidgets/dist/DevWidgets-3.0.apk), разрешив установку из этого источника, если Android попросит. Открой приложение → **GitHub and server settings** → укажи ник GitHub, адрес сервера и порт → **Save and refresh**. Добавь виджеты через **Виджеты → DevWidgets**. Для Dev / Life нажми **Allow Do Not Disturb access** и выдай разрешение.
+Установи на телефон [LetWidgets-4.8-standalone.apk](../apps/android/letwidgets/dist/LetWidgets-4.8-standalone.apk), разрешив установку из этого источника, если Android попросит. Открой приложение → **GitHub and server settings** → укажи ник GitHub, адрес сервера и порт → **Save and refresh**. Добавь виджеты через **Виджеты → LetWidgets**. Для Code / Life нажми **Allow Do Not Disturb access** и выдай разрешение.
 
 ## Hyprland, Waybar, Kitty, Fuzzel, Mako
 
@@ -47,7 +54,7 @@
 
 ```sh
 sudo pacman -Syu --needed hyprland waybar fuzzel kitty mako hyprlock hypridle \
-  grim slurp satty wl-clipboard cliphist brightnessctl wireplumber pipewire \
+  grim slurp satty wf-recorder ffmpeg gst-plugin-gtk gst-libav gst-plugins-base gst-plugins-good gst-python wl-clipboard cliphist brightnessctl wireplumber pipewire \
   pipewire-pulse libpulse xdg-desktop-portal xdg-desktop-portal-hyprland \
   hyprpolkitagent ttf-jetbrains-mono ttf-nerd-fonts-symbols-mono playerctl \
   libnotify networkmanager bluez bluez-utils python python-gobject \
@@ -71,11 +78,11 @@ hyprland --verify-config -c "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hyprland.lua
 
 Сам по себе виджет проверяет только TCP/SSH-banner. Чтобы видеть CPU, RAM, диски
 и Docker-контейнеры, задеплой на сервере агент из
-[`apps/server-agent`](apps/server-agent/README.md). Образ собирается на основном
+[`apps/server/agent`](../apps/server/agent/README.md). Образ собирается на основном
 ПК и публикуется в registry:
 
 ```sh
-cd apps/server-agent
+cd apps/server/agent
 docker build -t ghcr.io/ВАШ_ЛОГИН/homelet-agent:latest .
 docker push ghcr.io/ВАШ_ЛОГИН/homelet-agent:latest
 ```
@@ -83,7 +90,7 @@ docker push ghcr.io/ВАШ_ЛОГИН/homelet-agent:latest
 На сервере:
 
 ```sh
-cd apps/server-agent
+cd apps/server/agent
 cp .env.example .env
 # В .env: AGENT_IMAGE=ghcr.io/ВАШ_ЛОГИН/homelet-agent:latest
 #         AGENT_TOKEN=... (например, openssl rand -hex 32)
@@ -108,7 +115,7 @@ python3 ~/.config/waybar/server_status.py --pair http://server.example.org:8787
 Агент отдаёт данные по HTTP с токеном; для доступа из интернета используй
 приватную сеть или reverse proxy с HTTPS. Если `agent_url` не указан, виджет
 продолжит работать как раньше — только проверка SSH. Подробности, переменные и
-ограничения: [apps/server-agent/README.md](apps/server-agent/README.md).
+ограничения: [apps/server/agent/README.md](../apps/server/agent/README.md).
 
 ## SDDM — тема экрана входа
 

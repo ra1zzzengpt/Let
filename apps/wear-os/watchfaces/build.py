@@ -11,7 +11,7 @@ import xml.etree.ElementTree as ET
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parent
-spec = importlib.util.spec_from_file_location('android_tools', ROOT.parent/'devwidgets/build.py')
+spec = importlib.util.spec_from_file_location('android_tools', ROOT.parents[1]/'android/letwidgets/build.py')
 sdk = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(sdk)
 

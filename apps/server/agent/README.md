@@ -14,7 +14,7 @@ read-only bind mounts.
 На сервере из каталога репозитория:
 
 ```sh
-cd apps/server-agent
+cd apps/server/agent
 python3 manage.py init    # создаёт .env с уникальным токеном и правами 600
 python3 manage.py up      # собирает образ и запускает в фоне
 python3 manage.py status
@@ -65,7 +65,7 @@ python3 ~/.config/waybar/server_status.py --check
 ```
 
 Если конфиг нужно создать вручную, используй образец
-[`ssh.example.json`](../../dots/hyprland/config/waybar/ssh.example.json):
+[`ssh.example.json`](../../../dots/hyprland/config/waybar/ssh.example.json):
 
 ```json
 {
@@ -204,7 +204,7 @@ docker compose logs -f homelet-agent
 На основном ПК (Docker должен быть запущен):
 
 ```sh
-python3 apps/server-agent/package.py --output /tmp/homelet-agent-deploy.tar.gz
+python3 apps/server/agent/package.py --output /tmp/homelet-agent-deploy.tar.gz
 scp /tmp/homelet-agent-deploy.tar.gz user@server:/tmp/
 ```
 

@@ -39,7 +39,7 @@ bash install.sh
 bash install.sh --advanced
 ```
 
-Возвращает выбор компонентов (Zen, Firefox, CLion, RustRover, Telegram, DevWidgets, SDDM), программ, профилей и зависимостей. Здесь можно отключить установку пакетов, включить NetworkManager / Bluetooth или перезагрузить работающую панель. Ник, сервер и погода по-прежнему настраиваются в Let Settings, без анкеты в терминале.
+Возвращает выбор компонентов (Zen, Firefox, CLion, RustRover, Telegram, LetWidgets, SDDM), программ, профилей и зависимостей. Здесь можно отключить установку пакетов, включить NetworkManager / Bluetooth или перезагрузить работающую панель. Ник, сервер и погода по-прежнему настраиваются в Let Settings, без анкеты в терминале.
 
 Закрой выбранные приложения перед изменением их профилей. Для браузера можно выбрать только архив и подключить тему позднее. Тема IDE не заменяет лицензию приложения.
 
@@ -61,14 +61,14 @@ Zen и IDE при необходимости устанавливаются из
 | Zen / Firefox | CSS интерфейса и Google, GitHub, YouTube, ChatGPT в выбранный профиль; разрешение custom styles в `user.js` |
 | CLion / RustRover | Плагин темы в каталог выбранной версии IDE; ZIP и `.icls` также сохраняются для ручного импорта |
 | Telegram | Готовые `.tdesktop-theme` и `.attheme` для импорта в Desktop и Android |
-| DevWidgets | Готовый APK, который нужно передать и установить на телефон |
+| LetWidgets | Готовый APK, который нужно передать и установить на телефон |
 | SDDM | Тема в `/usr/share/sddm/themes/minimal-hyprland` и настройка в `/etc/sddm.conf.d/99-minimal-hyprland.conf` |
 
 Если браузер или IDE ещё не запускались, можно выбрать только архив. После первого запуска приложения повтори `bash install.sh --advanced` для нужного компонента и выбери появившийся профиль. Браузерные профили ищутся в старых и XDG-путях, Flatpak и Firefox Snap; можно указать папку вручную из `about:support`.
 
 После установки плагина IDE выбери **Monochrome Dark** в Appearance и Editor → Color Scheme. При ручном импорте **Plugins → Install Plugin from Disk** принимает ZIP, а **Color Scheme → Import Scheme** — `.icls`.
 
-Telegram применяет тему через открытие файла внутри клиента. Let сам не отправляет сообщения и не управляет телефоном. В DevWidgets данные задаются отдельно на Android: **GitHub and server settings → Save and refresh**. Они общие для всех его виджетов; пустое поле отключает проверку. Для Dev / Life отдельно выдаётся DND access.
+Telegram применяет тему через открытие файла внутри клиента. Let сам не отправляет сообщения и не управляет телефоном. В LetWidgets данные задаются отдельно на Android: **GitHub and server settings → Save and refresh**. Они общие для всех его виджетов; пустое поле отключает проверку. Для Dev / Life отдельно выдаётся DND access.
 
 ## Личные файлы и повторный запуск
 
@@ -126,8 +126,8 @@ python3 let.py --restore ~/.local/state/homelet/backups/ИМЯ-КОПИИ
 
 ```sh
 python3 installers/let/tests/test_installer.py
-python3 -m unittest discover -s apps/server-agent/tests
-python3 apps/devwidgets/tests/run.py
+python3 -m unittest discover -s apps/server/agent/tests
+python3 apps/android/letwidgets/tests/run.py
 ```
 
 Тесты выполняют установку и откат в `/tmp`, проверяют повторную установку, симлинки, сохранение пользовательского CSS, плагины IDE, персонализацию, ошибки и отмену. Сеть, pacman/yay и живая сессия не используются. При наличии Hyprland выполняется настоящая проверка сгенерированного Lua-конфига; без него эти проверки пропускаются.

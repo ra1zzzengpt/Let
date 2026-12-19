@@ -64,22 +64,22 @@ whole collection or pick the pieces you want.
 | **Firefox extensions** | Distraction controls for YouTube and a local new-tab dashboard (preview) | [YouTube](apps/firefox/youtube/README.md) · [Startpage](apps/firefox/startpage/README.md) |
 | **Messaging** | Telegram Desktop and Android · Discord via Vencord/Vesktop | [Telegram](themes/telegram/README.md) · [Discord](themes/discord/README.md) |
 | **Music** | Spotify desktop via Spicetify | [Spotify](themes/spotify/README.md) |
-| **Android widgets** | GitHub activity, weather, photos, live clocks and a Dev / Life switch | [LetWidgets](apps/devwidgets/README.md) |
-| **Wear OS** | Let Bubble, Pixel and Stretch watchfaces | [Watchfaces](apps/watchface/README.md) |
-| **Developer tools** | Server metrics agent, License Header and Docker Build IDE plugins | [Agent](apps/server-agent/README.md) · [License Header](apps/license-header/README.md) · [Docker Build](apps/docker-build/README.md) |
+| **Android widgets** | GitHub activity, weather, photos, live clocks and a Code / Life switch | [LetWidgets](apps/android/letwidgets/README.md) |
+| **Wear OS** | Let Bubble, Pixel and Stretch watchfaces | [Watchfaces](apps/wear-os/watchfaces/README.md) |
+| **Developer tools** | Server metrics agent, License Header and Docker Build IDE plugins | [Agent](apps/server/agent/README.md) · [License Header](apps/jetbrains/license-header/README.md) · [Docker Build](apps/jetbrains/docker-build/README.md) |
 | **Installation** | Quick desktop setup, optional advanced mode, backups and restoration | [Let installer](installers/let/README.md) |
 
 ```text
 Let/
 ├── dots/          Linux desktop and shell configuration
 ├── themes/        Application and website themes
-├── apps/          Android, Wear OS, Firefox and developer tools
+├── apps/          Android, Wear OS, Firefox, JetBrains and server tools
 ├── installers/    Guided installation and restoration
 ├── scripts/       Repository checks and theme builds
 └── docs/          Project structure and development guides
 ```
 
-[Repository map →](docs/REPOSITORY.md)
+[Repository map →](docs/REPOSITORY.md) · [Manual installation →](docs/INSTALL.md)
 
 ## Start here
 
@@ -138,15 +138,15 @@ original signing keys. Existing application IDs and user data remain compatible.
 **LetWidgets 4.8** brings GitHub activity, weather, photos, live clocks and
 server status to your Android home screen in a Pixel-inspired monochrome style.
 Configure your own account, cities and server in the app, then add the widgets.
-The Dev / Life switch uses Android's Do Not Disturb access.
+The Code / Life switch uses Android's Do Not Disturb access.
 
-[Download LetWidgets](apps/devwidgets/dist/LetWidgets-4.8-standalone.apk) · [App guide](apps/devwidgets/README.md)
+[Download LetWidgets](apps/android/letwidgets/dist/LetWidgets-4.8-standalone.apk) · [App guide](apps/android/letwidgets/README.md)
 
 **Let Bubble 1.2** is a Wear OS 4+ watchface with large sculpted digits, six
 configurable complication slots and outlined shapes in always-on mode. Bubble
 installs as its own application alongside the older Pixel and Stretch variants.
 
-[Download Let Bubble](apps/watchface/dist/Homelet-Bubble-1.2.apk) · [Preview & build guide](apps/watchface/README.md)
+[Download Let Bubble](apps/wear-os/watchfaces/dist/Homelet-Bubble-1.2.apk) · [Preview & build guide](apps/wear-os/watchfaces/README.md)
 
 <a id="на-часы-wear-installer-2"></a>
 <details>

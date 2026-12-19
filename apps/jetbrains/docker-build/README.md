@@ -31,7 +31,7 @@ DataGrip и других IDE на платформе IntelliJ 2025.3 и нове
 Нужен JDK 21. Gradle скачается через wrapper.
 
 ```sh
-cd apps/docker-build
+cd apps/jetbrains/docker-build
 JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew build
 ```
 

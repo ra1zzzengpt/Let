@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 import tempfile
 ROOT=Path(__file__).resolve().parents[1]
-spec=importlib.util.spec_from_file_location('fonts',ROOT.parent/'devwidgets/tools/build_clock_fonts.py')
+spec=importlib.util.spec_from_file_location('fonts',ROOT.parents[1]/'android/letwidgets/tools/build_clock_fonts.py')
 fonts=importlib.util.module_from_spec(spec);spec.loader.exec_module(fonts)
 fonts.FACTORS=(4,)
 with tempfile.TemporaryDirectory() as tmp:

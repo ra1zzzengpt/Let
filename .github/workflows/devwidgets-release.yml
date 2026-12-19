@@ -1,4 +1,4 @@
-name: DevWidgets release
+name: LetWidgets release
 
 on:
   push:
@@ -32,28 +32,28 @@ jobs:
           java-version: '17'
           overwrite-settings: false
       - name: Test release automation
-        run: python apps/devwidgets/tests/release_test.py
-      - name: Test DevWidgets
-        run: python apps/devwidgets/tests/run.py
+        run: python apps/android/letwidgets/tests/release_test.py
+      - name: Test LetWidgets
+        run: python apps/android/letwidgets/tests/run.py
       - name: Restore signing key and derive version from tag
         id: release
         env:
           DEVWIDGETS_KEYSTORE_BASE64: ${{ secrets.DEVWIDGETS_KEYSTORE_BASE64 }}
           DEVWIDGETS_KEYSTORE_PASSWORD: ${{ secrets.DEVWIDGETS_KEYSTORE_PASSWORD }}
-        run: python apps/devwidgets/release.py prepare
+        run: python apps/android/letwidgets/release.py prepare
       - name: Build and verify signed APK
         env:
           RELEASE_VERSION: ${{ steps.release.outputs.version }}
           RELEASE_CODE: ${{ steps.release.outputs.code }}
         run: |
-          python apps/devwidgets/build.py --standalone --require-signing-key \
+          python apps/android/letwidgets/build.py --standalone --require-signing-key \
             --version-name "$RELEASE_VERSION" --version-code "$RELEASE_CODE" \
             --signing-dir "$RUNNER_TEMP/devwidgets-signing" \
             --output-dir "$RUNNER_TEMP/devwidgets-release"
       - name: Publish release with generated changelog and assets
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python apps/devwidgets/release.py publish
+        run: python apps/android/letwidgets/release.py publish
       - name: Remove temporary signing material
         if: always()
-        run: python apps/devwidgets/release.py cleanup
+        run: python apps/android/letwidgets/release.py cleanup

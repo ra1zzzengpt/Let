@@ -14,7 +14,7 @@ from . import core, terminal
 
 LABELS={'dots':'Дотсы Hyprland / Waybar / Kitty / Fuzzel / Mako', 'zen':'Zen + темы сайтов',
         'firefox':'Firefox + темы сайтов','clion':'Тема CLion','rustrover':'Тема RustRover',
-        'telegram':'Темы Telegram Desktop и Android','android':'DevWidgets APK','sddm':'Тема экрана входа SDDM (sudo)'}
+        'telegram':'Темы Telegram Desktop и Android','android':'LetWidgets APK','sddm':'Тема экрана входа SDDM (sudo)'}
 
 
 def ask(prompt, default=''):
@@ -97,7 +97,7 @@ def wizard(saved, config, dots_only=False):
     prior=saved.get('user',{})
     github,host,port=core.validate_user(prior.get('github',''),prior.get('host',''),prior.get('port',22))
     agent_url,agent_token='',''
-    if 'android' in components:print('В DevWidgets данные задаются на телефоне в GitHub and server settings; APK общий для всех.')
+    if 'android' in components:print('В LetWidgets данные задаются на телефоне в GitHub and server settings; APK общий для всех.')
     agent_url=prior.get('agent_url','');agent_token=prior.get('agent_token','')
     print('Личные данные можно настроить после установки: Super+I → GitHub / Server / Weather / Dev session.')
     plan['user']={'github':github,'host':host,'port':port,
@@ -165,7 +165,7 @@ def review(plan,config,data,state,compact=False):
         weather=plan.get('weather');monitor=plan.get('monitor')
         print('  Погода:',f"{weather['city']} ({weather['latitude']}, {weather['longitude']})" if weather else 'выключена')
         print('  Монитор:',f"{monitor['name']}, scale {monitor['scale']}" if monitor else 'авто, preferred / scale 1')
-    if 'android' in plan['components']:print('  DevWidgets: общий APK; ник и сервер вводятся в приложении на телефоне.')
+    if 'android' in plan['components']:print('  LetWidgets: общий APK; ник и сервер вводятся в приложении на телефоне.')
     for browser,profile in plan.get('profiles',{}).items(): print(f'  {browser}: {profile or "только архив"}')
     for ide,version in plan.get('ide_versions',{}).items():print(f'  Плагин {ide}: {data}/JetBrains/{version}/plugins')
     if plan.get('packages'):
@@ -240,7 +240,7 @@ def apply(plan,config,data,state,settings_name='settings.json'):
             if component in plan['components'] and component not in plan.get('ide_versions',{}):
                 instructions.append(f'{component}: ZIP плагина и ICLS подготовлены. Установите ZIP через Plugins → Install Plugin from Disk, затем выберите тему и схему.')
         if 'telegram' in plan['components']:instructions.append('Telegram: отправьте .tdesktop-theme / .attheme в Избранное и примените тему в нужном клиенте.')
-        if 'android' in plan['components']:instructions.append('DevWidgets: передайте APK на Android, установите, откройте GitHub and server settings и заполните свои данные. Для Dev/Life отдельно разрешите Do Not Disturb access.')
+        if 'android' in plan['components']:instructions.append('LetWidgets: передайте APK на Android, установите, откройте GitHub and server settings и заполните свои данные. Для Dev/Life отдельно разрешите Do Not Disturb access.')
         (staging/'NEXT-STEPS.txt').write_text('\n'.join(instructions)+'\n')
         tx.write(state/settings_name,json.dumps(plan,ensure_ascii=False,indent=2)+'\n')
         tx.link(data/'homelet/current',staging)

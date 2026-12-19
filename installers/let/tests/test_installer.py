@@ -139,10 +139,10 @@ class InstallerTest(unittest.TestCase):
         self.assertIn('L E T', narrow.getvalue())
 
     def test_android_standalone_artifact(self):
-        manifest=self.root/'apps/devwidgets/app/src/main/AndroidManifest.xml'
+        manifest=self.root/'apps/android/letwidgets/app/src/main/AndroidManifest.xml'
         manifest.parent.mkdir(parents=True)
         manifest.write_text('<manifest xmlns:android="http://schemas.android.com/apk/res/android" android:versionName="4.4" />')
-        dist=self.root/'apps/devwidgets/dist';dist.mkdir()
+        dist=self.root/'apps/android/letwidgets/dist';dist.mkdir()
         original=dist/'DevWidgets-4.4.apk';original.write_bytes(b'original fixture')
         with patch.object(core,'ROOT',self.root):
             self.assertEqual(core.artifact_files(['android']),[original])

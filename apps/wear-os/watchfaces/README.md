@@ -10,7 +10,7 @@
 
 [Скачать Homelet-Bubble-1.2.apk](dist/Homelet-Bubble-1.2.apk).
 Крупные тяжёлые цифры в две строки, лёгкий наклон, наложение с чёрным контуром
-и четыре серых оттенка; форма — по [референсу](../../clock.jpg). Время живое:
+и четыре серых оттенка; форма — по [референсу](clock.jpg). Время живое:
 поддерживаются все часы и минуты, ведущий ноль, 12/24-часовой формат и часовой
 пояс устройства. По бокам — шесть настраиваемых полей с фигурными подложками.
 В always-on остаются приглушённые время и все шесть полей. В AOD фигурные подложки заменены тонкими контурами без заливки.
@@ -20,7 +20,7 @@
 Если сами значения пропадают, проверь разрешения и выбранный источник поля:
 циферблат не может восстановить данные, которые поставщик не передал.
 
-**Установка с телефона:** [пошаговый гайд через Wear Installer 2](../../README.md#на-часы-wear-installer-2).
+**Установка с телефона:** [пошаговый гайд через Wear Installer 2](../../../README.md#on-your-phone-and-watch).
 В списке циферблатов выбирай **Let Bubble**. Для обновления этой версии
 используй тот же APK-пакет и сохранённый ключ; поля от других циферблатов нужно
 настроить заново.
@@ -38,10 +38,10 @@
 ### Сборка Bubble
 
 ```sh
-python3 apps/watchface/build.py --variant bubble --offline --validator /path/to/wff-validator.jar
-python3 apps/watchface/tools/check_bubble_layout.py
-python3 apps/watchface/tools/bubble_preview.py
-python3 apps/watchface/tools/bubble_preview.py --ambient --output /tmp/bubble-ambient.png
+python3 apps/wear-os/watchfaces/build.py --variant bubble --offline --validator /path/to/wff-validator.jar
+python3 apps/wear-os/watchfaces/tools/check_bubble_layout.py
+python3 apps/wear-os/watchfaces/tools/bubble_preview.py
+python3 apps/wear-os/watchfaces/tools/bubble_preview.py --ambient --output /tmp/bubble-ambient.png
 ```
 
 Проверка геометрии и превью требуют Pillow. Проверка перебирает 1440 минут
@@ -56,7 +56,7 @@ python3 apps/watchface/tools/bubble_preview.py --ambient --output /tmp/bubble-am
 Для повторной генерации нужен fonttools и исходный файл из [FONT-LICENSE.md](FONT-LICENSE.md):
 
 ```sh
-python3 apps/watchface/tools/pixel_round_font.py /path/to/GoogleSansFlex.ttf --bubble
+python3 apps/wear-os/watchfaces/tools/pixel_round_font.py /path/to/GoogleSansFlex.ttf --bubble
 ```
 
 ## Let Stretch · Pixel Watch
@@ -87,7 +87,7 @@ Wireless debugging. В беспроводной отладке выбери со
 adb pair WATCH_IP:PAIRING_PORT
 # Введи код с часов. Порт подключения отличается от порта сопряжения:
 adb connect WATCH_IP:DEBUG_PORT
-adb -s WATCH_IP:DEBUG_PORT install -r apps/watchface/dist/Homelet-Stretch-1.0.apk
+adb -s WATCH_IP:DEBUG_PORT install -r apps/wear-os/watchfaces/dist/Homelet-Stretch-1.0.apk
 ```
 
 IP и оба порта бери с экрана часов. После установки удерживай текущий циферблат,
@@ -106,11 +106,11 @@ IP и оба порта бери с экрана часов. После уста
 ## Сборка и проверки
 
 ```sh
-python3 apps/watchface/build.py --offline
-python3 apps/watchface/tools/check_layout.py
+python3 apps/wear-os/watchfaces/build.py --offline
+python3 apps/wear-os/watchfaces/tools/check_layout.py
 ```
 
-Сборка использует SDK-helper из `apps/devwidgets/build.py`, JDK и Android SDK 35.
+Сборка использует SDK-helper из `apps/android/letwidgets/build.py`, JDK и Android SDK 35.
 Без `--offline` недостающие Android-инструменты скачиваются. Не удаляй локальный
 каталог `signing/`: ключ нужен для установки обновлений поверх текущей версии.
 Он исключён из Git. Для следующего релиза увеличь versionCode/versionName
@@ -119,7 +119,7 @@ python3 apps/watchface/tools/check_layout.py
 Для проверки официальной схемой Google:
 
 ```sh
-python3 apps/watchface/build.py --offline --validator /path/to/wff-validator.jar
+python3 apps/wear-os/watchfaces/build.py --offline --validator /path/to/wff-validator.jar
 ```
 
 Проверено: официальный WFF validator (версия формата 1), сборка aapt2,
@@ -162,12 +162,12 @@ Google Sans Flex (ROND 100, weight 650). Пустые поля не показы
 APK → Install. На часах добавь Let Pixel и настрой поля.
 
 ```sh
-python3 apps/watchface/build.py --variant pixel --offline --validator /path/to/wff-validator.jar
-python3 apps/watchface/tools/pixel_preview.py
+python3 apps/wear-os/watchfaces/build.py --variant pixel --offline --validator /path/to/wff-validator.jar
+python3 apps/wear-os/watchfaces/tools/pixel_preview.py
 ```
 
 Проверены WFF, подпись, отсутствие кода, все 1440 комбинаций времени и отсутствие
 перекрытий шести увеличенных слотов. Превью — макет, на физических часах новый
 вариант пока не проверен. Для повторной генерации шрифта:
-`python3 apps/watchface/tools/pixel_round_font.py /path/to/GoogleSansFlex.ttf`.
+`python3 apps/wear-os/watchfaces/tools/pixel_round_font.py /path/to/GoogleSansFlex.ttf`.
 Точная версия исходного шрифта указана в FONT-LICENSE.md.

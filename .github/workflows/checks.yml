@@ -39,8 +39,8 @@ jobs:
       - name: Test Let in temporary directories
         run: python installers/let/tests/test_installer.py
       - name: Test server agent and Waybar client
-        run: python -m unittest discover -s apps/server-agent/tests
-      - name: Test DevWidgets without Android SDK
-        run: python apps/devwidgets/tests/run.py
-      - name: Test DevWidgets release automation
-        run: python apps/devwidgets/tests/release_test.py
+        run: python -m unittest discover -s apps/server/agent/tests
+      - name: Test LetWidgets without Android SDK
+        run: python apps/android/letwidgets/tests/run.py
+      - name: Test LetWidgets release automation
+        run: python apps/android/letwidgets/tests/release_test.py

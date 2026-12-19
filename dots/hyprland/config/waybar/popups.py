@@ -360,7 +360,7 @@ class Popup(Gtk.Application):
         return self.open_popup(invocation.get_arguments()[-1])
 
     def open_popup(self, mode):
-        if mode not in ("volume", "brightness", "power", "notifications", "calendar", "activity", "github", "clock", "ssh", "cpu", "memory", "themes", "vpn", "weather", "media", "clipboard", "wifi", "bluetooth", "battery"):
+        if mode not in ("volume", "brightness", "power", "notifications", "calendar", "activity", "keys", "github", "clock", "ssh", "cpu", "memory", "themes", "vpn", "weather", "media", "clipboard", "wifi", "bluetooth", "battery"):
             return 2
         origin = popup_position.capture()
         monitor = popup_position.resolve_monitor(origin)
@@ -387,6 +387,11 @@ class Popup(Gtk.Application):
         if drawer:
             popup_position.attach_drawer(win,origin)
             win.get_style_context().add_class('system-drawer')
+        elif mode in ('activity', 'keys'):
+            # No edge anchors: center on the clicked output. The minimal-popup
+            # namespace keeps the compositor's slide-top motion and motion switch.
+            Layer.set_exclusive_zone(win, -1)  # Center on the full output, not the area below Waybar.
+            popup_position.bind_monitor(win, monitor)
         elif mode == 'clipboard':
             # Keep the clipboard centered below the panel, independent of cursor X.
             fixed = dict(origin, x=origin['width'] / 2) if origin else None
@@ -400,7 +405,7 @@ class Popup(Gtk.Application):
         box.set_border_width(16 if drawer else 20)
         win.add(box)
         header = Gtk.Box(spacing=12)
-        title = {"volume": "Volume", "brightness": "Brightness", "power": "System", "notifications": "Notification Center", "calendar": "Calendar", "activity": "App activity", "github": "GitHub", "clock": "Clock", "ssh": "Server", "cpu": "Processor", "memory": "Memory", "themes": "Colors", "vpn": "Mullvad VPN", "weather": "Weather", "media": "Now playing", "clipboard": "Clipboard", "wifi": "Network", "bluetooth": "Bluetooth", "battery": "Battery"}[mode]
+        title = {"volume": "Volume", "brightness": "Brightness", "power": "System", "notifications": "Notification Center", "calendar": "Calendar", "activity": "App activity", "keys": "Key Stats", "github": "GitHub", "clock": "Clock", "ssh": "Server", "cpu": "Processor", "memory": "Memory", "themes": "Colors", "vpn": "Mullvad VPN", "weather": "Weather", "media": "Now playing", "clipboard": "Clipboard", "wifi": "Network", "bluetooth": "Bluetooth", "battery": "Battery"}[mode]
         emblem = Gtk.Label(label="✦")
         emblem.get_style_context().add_class("popup-emblem")
         header.pack_start(emblem, False, False, 0)
@@ -419,7 +424,8 @@ class Popup(Gtk.Application):
             getattr(self, mode)(box)
         except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as error:
             status.set_text(str(error))
-        box.pack_end(status, False, False, 0)
+        if status.get_parent() is None:
+            box.pack_end(status, False, False, 0)
         win.show_all()
         return 0
 
@@ -904,7 +910,8 @@ class Popup(Gtk.Application):
 
     def wifi(self, box):
         from wifi_popup import WifiPanel
-        WifiPanel(box)
+        monitor = Layer.get_monitor(self.window)
+        WifiPanel(box, monitor.get_geometry() if monitor else None)
 
     def clipboard(self, box):
         from clipboard_popup import ClipboardPanel
@@ -916,7 +923,13 @@ class Popup(Gtk.Application):
 
     def activity(self, box):
         from activity_popup import ActivityPanel
-        ActivityPanel(box, self.status)
+        monitor = Layer.get_monitor(self.window)
+        ActivityPanel(box, self.status, monitor.get_geometry() if monitor else None)
+
+    def keys(self, box):
+        from key_stats import KeyStats
+        monitor = Layer.get_monitor(self.window)
+        KeyStats(box, self.status, monitor.get_geometry() if monitor else None)
 
     def github(self, box):
         from github_dashboard import Dashboard
@@ -930,7 +943,7 @@ class Popup(Gtk.Application):
         Dashboard(box, self.status, username)
 
 
-if __name__ == "__main__":
+def main(argv):
     css = Gtk.CssProvider()
     css.load_from_data(CSS)
     display = Gdk.Screen.get_default()
@@ -938,4 +951,8 @@ if __name__ == "__main__":
         print("No graphical display available", file=sys.stderr)
         sys.exit(1)
     Gtk.StyleContext.add_provider_for_screen(display, css, Gtk.STYLE_PROVIDER_PRIORITY_USER)
-    sys.exit(Popup().run(sys.argv))
+    return Popup().run(argv)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

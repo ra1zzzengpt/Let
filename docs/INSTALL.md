@@ -58,7 +58,7 @@ sudo pacman -Syu --needed hyprland waybar fuzzel kitty mako hyprlock hypridle \
   pipewire-pulse libpulse xdg-desktop-portal xdg-desktop-portal-hyprland \
   hyprpolkitagent ttf-jetbrains-mono ttf-nerd-fonts-symbols-mono playerctl \
   libnotify networkmanager bluez bluez-utils python python-gobject \
-  python-cairo gtk3 gtk-layer-shell
+  python-cairo python-pillow gtk3 gtk-layer-shell
 ```
 
 Сохрани прежние каталоги `hypr`, `waybar`, `kitty`, `fuzzel`, `mako` из `${XDG_CONFIG_HOME:-$HOME/.config}` в резервную копию и убери их с прежнего места, затем скопируй конфиги:

@@ -2,6 +2,7 @@
 """Exercise the visual updater against isolated configurations and symlinks."""
 import importlib.util
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -146,6 +147,28 @@ class MaterialTest(unittest.TestCase):
         self.run_update()
         self.assertNotIn('custom/vpn',json.loads(self.bar.read_text())['modules-right'])
 
+    def test_weather_poll_migration_respects_personal_settings(self):
+        data = json.loads(self.bar.read_text())
+        data['group/date-weather']['modules'].remove('custom/weather')
+        module = data['custom/weather']
+        module['exec'] = 'python3 "${XDG_CONFIG_HOME:-$HOME/.config}/waybar/weather.py"'
+        module['interval'] = 1800
+        module['on-click'] = 'personal-forecast'
+        del module['restart-interval'], module['exec-on-event']
+        self.bar.write_text(json.dumps(data))
+        self.run_update()
+        updated = json.loads(self.bar.read_text())
+        self.assertNotIn('custom/weather', updated['group/date-weather']['modules'])
+        migrated = updated['custom/weather']
+        self.assertEqual(migrated['exec'], module['exec'] + ' --watch')
+        self.assertNotIn('interval', migrated)
+        self.assertEqual(migrated['on-click'], 'personal-forecast')
+        self.assertFalse(migrated['exec-on-event'])
+        module['interval'] = 900
+        self.bar.write_text(json.dumps(data))
+        self.run_update()
+        self.assertEqual(json.loads(self.bar.read_text())['custom/weather'], module)
+
     def test_stock_equalizer_migrates_but_custom_and_hidden_choices_survive(self):
         data=json.loads(self.bar.read_text())
         for key in ('group/media','custom/media-title','custom/media-control'):data.pop(key)
@@ -172,6 +195,32 @@ class MaterialTest(unittest.TestCase):
         self.run_update()
         self.assertNotIn('custom/settings',json.loads(self.bar.read_text())['modules-left'])
         self.assertTrue(mako.read_text().startswith('max-history=30\nfont=Personal'))
+
+    def test_settings_launch_leaves_waybar_click_process_group(self):
+        # Waybar sends SIGTERM to the whole click group when it reloads.
+        script = self.release / 'hypr/material/settings.py'
+        script.write_text('import os; print(os.getpgrp())\n')
+        command = json.loads(self.bar.read_text())['custom/settings']['on-click']
+        with subprocess.Popen(['/bin/sh', '-c', command], start_new_session=True, stdout=subprocess.PIPE,
+                              text=True, env={**os.environ, 'XDG_CONFIG_HOME': str(self.config)}) as click:
+            output, _ = click.communicate(timeout=5)
+            self.assertEqual(click.returncode, 0)
+            self.assertNotEqual(int(output), click.pid)
+
+    def test_only_stock_settings_launch_is_migrated(self):
+        data = json.loads(self.bar.read_text())
+        stock = data['custom/settings']['on-click']
+        data['custom/settings']['on-click'] = 'python3 "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/material/settings.py"'
+        data['modules-left'].remove('custom/settings')
+        self.bar.write_text(json.dumps(data))
+        self.run_update()
+        updated = json.loads(self.bar.read_text())
+        self.assertEqual(updated['custom/settings']['on-click'], stock)
+        self.assertNotIn('custom/settings', updated['modules-left'])
+        data['custom/settings']['on-click'] = 'personal-settings'
+        self.bar.write_text(json.dumps(data))
+        self.run_update()
+        self.assertEqual(json.loads(self.bar.read_text())['custom/settings'], data['custom/settings'])
 
     def test_open_editor_blocks_reload_and_process_paths_match(self):
         spec=importlib.util.spec_from_file_location('updater_guard',SCRIPT)

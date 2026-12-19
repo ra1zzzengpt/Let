@@ -19,6 +19,8 @@ def duration(seconds):
 
 
 def bounds(day, period):
+    if period == 'year':
+        return dt.date(day.year, 1, 1), dt.date(day.year+1, 1, 1)
     if period == 'week':
         start = day - DAY*day.weekday()
         return start, start + DAY*7
@@ -150,10 +152,23 @@ class Tracker:
         self.pending.clear()
 
 
+def buckets(start, period, cells):
+    """Collapse the heatmap into hourly, daily or monthly graph values."""
+    if period == 'week':
+        return [sum(cells[i:i+24]) for i in range(0, len(cells), 24)]
+    if period == 'year':
+        months = [0.] * 12
+        for i, seconds in enumerate(cells):
+            months[(start + i*DAY).month-1] += seconds
+        return months
+    return cells
+
+
 def summary(day, period='day'):
     start, end = bounds(day, period)
-    bars = [0.] * (24 if period == 'day' else (end-start).days)
-    apps = defaultdict(float)
+    hourly = period in ('day', 'week')
+    cells = [0.] * ((end-start).days * (24 if hourly else 1))
+    series = defaultdict(lambda: [0.] * len(cells))
     enabled = True
     if DB.is_file():
         with connect() as db:
@@ -161,7 +176,11 @@ def summary(day, period='day'):
             for date, hour, app, seconds in db.execute(
                     'SELECT day,hour,app,seconds FROM usage WHERE day>=? AND day<?',
                     (start.isoformat(), end.isoformat())):
-                apps[app] += seconds
-                bars[hour if period == 'day' else (dt.date.fromisoformat(date)-start).days] += seconds
-    return dict(enabled=enabled, total=sum(bars), bars=bars, start=start, end=end,
-                apps=sorted(apps.items(), key=lambda row: -row[1]))
+                offset = (dt.date.fromisoformat(date)-start).days
+                index = offset*24 + hour if hourly else offset
+                cells[index] += seconds
+                series[app][index] += seconds
+    apps = [(name, sum(values)) for name, values in series.items()]
+    return dict(enabled=enabled, total=sum(cells), bars=buckets(start, period, cells),
+                start=start, end=end, cells=cells, series=dict(series),
+                apps=sorted(apps, key=lambda row: -row[1]))

@@ -126,6 +126,7 @@ by the former standalone installer. It uses their saved manifest under
 | Super+L / power key | Lock |
 | Super+R | Reload configuration |
 | Super+W | Local wallpaper gallery |
+| Super+Shift+S | Select a region in Let Screenshot Studio |
 | Print / Super+Print | Region / all displays to clipboard |
 | Shift+Print / Super+Shift+Print | Region / all displays in Satty editor |
 | Ctrl+Print / Super+Ctrl+Print | Record a region / the focused display; press again to stop and edit |
@@ -187,12 +188,15 @@ interaction and sleep/resume need a check in a real desktop session.
 ### Weather
 
 Waybar shows the configured location’s temperature using [Open-Meteo](https://open-meteo.com/).
-Hover for apparent temperature, wind and the data timestamp. One small Python
-script runs every 30 minutes with a 10-second request timeout, without an API key
-or additional daemon. Offline/unavailable data is shown as `--°C`. Coordinates
-are sent to Open-Meteo. Edit `config/waybar/weather.json` to change the city.
-Let asks for the location or disables this module. The ignored local file
-uses the format in `weather.example.json`.
+Hover for apparent temperature, wind and the data timestamp. Waybar runs `weather.py --watch` and
+refreshes every 30 minutes. Requests use a 10-second timeout and need no API key.
+If the network isn't ready at login, the panel shows `—°` and retries after
+5, 10, 20 and 40 seconds, then once a minute until it gets a reading. Desktop
+and lock-screen weather use the same retry schedule.
+
+Set the city and coordinates under **Super+I → Weather**, then enable **Weather**
+under **Waybar → Date & weather**. Coordinates are sent to Open-Meteo. Let keeps
+both the local `waybar/weather.json` and the panel visibility choice on reinstall.
 
 ### Panel popups
 
@@ -336,6 +340,18 @@ python3 dots/hyprland/apply-material.py
 ```
 
 ### Screenshots and workspace buttons
+
+**Super+Shift+S** selects a region with Slurp and opens Let Screenshot Studio.
+Use Pen, Marker, Arrow, Box, Oval or Text to annotate. Drag Blur or Pixel over
+an area; use **Cover** for sensitive data, since blur and pixelation are not
+secure redaction. Crop keeps the dragged region. Frame adds a rounded outline,
+shadow and gradient in the current palette. The slider changes stroke size or
+filter strength. Undo with Ctrl+Z, redo with Ctrl+Shift+Z or Ctrl+Y.
+
+Enter or Ctrl+C copies the flattened PNG and closes Studio. Ctrl+S writes a
+new PNG to the XDG Pictures/Screenshots folder and keeps editing. Esc cancels
+an active gesture or closes without exporting. Captures stay in memory until
+export. On older installs, install `python-pillow` before applying this update.
 
 Shift+Print selects a region and opens Satty for cropping, arrows, text and other
 annotations. Super+Shift+Print edits a capture of all outputs. Enter copies the
@@ -531,8 +547,8 @@ bash dots/hyprland/install.sh --update
 
 ### Authentication and power motion
 
-SDDM masks passwords with `✦` immediately; a small flower turns as characters
-are entered. The login form fades/scales in and out, buttons respond to presses,
+SDDM masks passwords immediately. Centered tiles and flowers settle into dots
+just like the Material Hyprlock renderer. The login form fades/scales in and out, buttons respond to presses,
 and session menus fade. Confirmed power actions play a short exit transition.
 Hyprlock uses the same password symbol, with animated input colours, dots and
 lock/unlock fades. The desktop power menu reveals its controls and displays
@@ -557,8 +573,10 @@ After system library upgrades, rebuild the local binary if necessary.
 To revert the custom renderer, remove `~/.local/lib/homelet/hyprlock`; the
 regular secure lock and a single repeated mask symbol remain available.
 
-SDDM draws alternating geometric mask symbols over its native password input,
-with immediate masking and short entry animations. GTK widgets share quiet
+SDDM keeps the native Qt password field. `PasswordFeedback.qml` receives only
+the length and animates each new mark for 420 ms. Long entries show a sliding
+window of marks without limiting the password. Apply with `sudo bash dots/hyprland/install-sddm.sh`;
+the running session is not restarted. GTK widgets share quiet
 background shapes in `waybar/material_surface.py`; volume and brightness include
 a large percentage, a rotating flower and a thick slider.
 
@@ -603,12 +621,14 @@ Hyprland connector names; moving a display to a different connector may require
 setting up that connector's layout. No widgets are added until you save them.
 
 Weather shares `waybar/weather.json` with the panel, updates every ten minutes
-and keeps its last reading in memory when offline. Its transparent Serpantinum-inspired diagonal
-layout uses oversized temperature, palette-colored day/night weather symbols,
-city and daily high/low from [Open-Meteo](https://open-meteo.com/en/docs).
-The clock uses the bundled
-Let Bubble numeric font (SIL OFL, `hypr/material/FONT-LICENSE.txt`) and follows
-local system time in 24-hour format. Colors follow the selected shell palette.
+and keeps its last reading in memory when offline. Its transparent two-column layout shows
+the current and apparent temperatures, palette-colored day/night symbols,
+the next four hours, city and daily high/low from [Open-Meteo](https://open-meteo.com/en/docs).
+The Bubble clock stacks hours above minutes in local 24-hour time, matching
+[the reference](../../apps/wear-os/watchfaces/clock.jpg). It pairs the bundled Let Bubble font (SIL OFL,
+`hypr/material/FONT-LICENSE.txt`) with custom vector outlines for 0 and 2.
+The four shades follow the shell palette. Only the desktop clock includes a
+date caption; the lock screen has a separate date widget.
 
 Equalizer is an audio **visualizer**, not an audio-effects control. It uses
 [CAVA's raw output](https://github.com/karlstav/cava/blob/master/example_files/config)
@@ -791,9 +811,10 @@ To show weather next to the time, enable **Weather** under **Settings → Waybar
 Date & weather**. Set the location separately under **Settings → Weather**.
 Waybar weather uses a larger tinted condition icon and bold gradient temperature,
 inspired by [Serpantinum's bar weather face](https://github.com/ilyamiro/serpantinum/blob/master/src/quickshell/bar/faces/weather/WeatherFace.qml).
-Click it for a Material forecast popup with feels-like, wind, humidity and the
-next five hours. The desktop and lock-screen weather retain their original
-diagonal illustration. No Serpantinum QML code is bundled. The optional button sounds are credited below.
+The [full face](https://github.com/ilyamiro/serpantinum/blob/master/src/quickshell/widgets/faces/weather/WeatherFaceFull.qml)
+inspired the shared Cairo design on the desktop, lock screen and Waybar.
+Click for a five-hour forecast, wind, humidity and the next hour’s precipitation
+probability. No Serpantinum QML code is bundled. The optional button sounds are credited below.
 
 Mullvad VPN is visible in Waybar by default. An open lock means disconnected;
 a closed lock and country means connected. Transitional, blocked and unavailable
@@ -865,12 +886,29 @@ The wallpaper picker spans the bottom of the monitor and adapts the number of vi
 Clipboard history opens at a fixed top-center position below Waybar on the current monitor. Pin and delete controls sit side by side, vertically centered alongside each entry.
 
 On a wired connection, click the Waybar network module or the drawer’s **Ethernet**
-tile for link speed, live traffic and **Local devices**. The list reads the selected
-adapter’s existing ARP/NDP cache every five seconds while open, without probing
-other hosts. The gateway appears first. **Reachable** indicates recent confirmation;
-**Cached** is not proof the device is online. This is not a full router client list.
-Search by IP or MAC; hover a row to see additional addresses. **Show Wi-Fi** and
-**Show Ethernet** switch views without disconnecting either adapter.
+tile for a world map of established TCP connections. Bright dots follow the
+direction of observed byte changes, dim dots mark open connections. Hover a
+country marker for its name and TCP count. Download and upload rates include
+all Ethernet traffic. **Show Wi-Fi** and **Show Ethernet** switch views on
+mixed systems without disconnecting either adapter. The map follows the Let
+animation setting and stops sampling when the popup closes or switches to Wi-Fi.
+
+The small **LARP** toggle in the lower-right corner simulates 36 busy routes
+with inland destinations. Speeds remain real. Toggle it again to return to live
+connections. Reopening the map always starts in live mode.
+
+The origin is the configured Weather location or an approximate time zone point.
+The map samples `ss` once a second, matching local addresses on this adapter.
+When Ethernet is the default uplink it also includes active WireGuard/TUN
+addresses (**Includes VPN**); the actual tunnel route may differ. The map shows
+up to 20 estimated countries, **not** packet paths or server locations. Short
+connections and UDP/QUIC may not be visible. If there is adapter traffic but
+no mappable connections, dashed paths labelled **Illustration** use simulated
+destinations. There is no packet capture, DNS lookup, IP upload or history file.
+
+IP geolocation by [DB-IP](https://db-ip.com/) (IP to Country Lite, CC BY 4.0).
+The map uses Natural Earth data. See [sources and rebuild notes](config/waybar/NETWORK-SOURCES.txt)
+for the bundled offline snapshot.
 
 Click the Wi-Fi module to open the network panel: signal strength, frequency, security, live adapter traffic and NetworkManager connectivity status. Expand **Connection details** for IP addresses, gateway, DNS, access-point address, channel and advertised AP rate. Search nearby networks, scan, toggle Wi-Fi, or select a network to connect/disconnect. Enter a password inline for a new personal network, or leave it empty to use a saved profile; enterprise Wi-Fi requires a preconfigured profile. Traffic refreshes every five seconds while the panel is open and is not an internet speed test.
 
@@ -932,6 +970,30 @@ python3 dots/hyprland/apply-material.py
 Close any open menus before applying the update. Personal monitor rules in
 `~/.config/hypr/host.lua` and saved widget layouts are preserved.
 
+### Let Key Stats
+
+The keyboard button next to App Activity counts presses today. Hover for the
+exact total and the last 60 seconds. Click to open **Key Stats** centered on the current monitor, like App Activity.
+Click again or press Esc to close. The launcher shortcut opens the same panel.
+Choose day, week, month or year, switch between
+Grid, Bars and Line, and select a day to inspect its hours. Records include
+busiest hour in the selected period, best day and the current daily streak.
+
+The module uses Hyprland's Lua `input.keyboard.key` event (tested on 0.57.2).
+It counts press transitions, including modifier keys, not mouse clicks, typed
+characters or client-side key repeats. No root, input group or device access.
+Lua ignores key codes and event timestamps. The module checks the compositor
+lock state once per second and discards batches on lock or unknown state. A
+single writer across outputs stores only date, hour and press count in
+`$XDG_STATE_HOME/homelet/key-stats.sqlite3` (default `~/.local/state/homelet/`).
+The rolling minute is not saved. Counts near an hour boundary can fall into
+the next hour because the panel samples totals rather than individual events.
+
+**Pause** persists across restarts. **Clear history** asks for confirmation.
+Removing Key Stats from every Waybar output stops counting; keeping the
+panel open does not start collection. An ellipsis indicates that
+Hyprland is locked, starting or lacks the required Lua event.
+
 ### App activity and GitHub dashboards
 
 App activity starts automatically at login, even with no widgets or panels open.
@@ -940,11 +1002,24 @@ back on. The same page shows the exact database path with **Copy path** and
 **Open folder** actions. The switch and Waybar’s **Pause / Resume** share one
 preference, retained across restarts. Turning tracking off preserves history.
 
-Click the bar chart in Waybar to review activity. The **Day** view shows hours, **Week** starts Monday, and **Month** covers a calendar
-month. Use the arrows for history, click a day column to inspect that day, or
-select **Today**. **Pause** stops collection; **Clear history** requires confirmation.
-For a transparent summary with today's top four apps, choose **Settings → Desktop
-widgets → App activity**. The desktop widget does not handle clicks.
+Click the bar chart in Waybar to open the dashboard in the center of that
+monitor. It slides in from the top when compositor animations are on.
+**Week** opens with a Monday-first 7 × 24 grid. A brighter square means more
+focus time. In **Day** each full square represents ten minutes of accumulated
+focus in that hour, not a particular ten-minute interval. **Month** and **Year**
+show one square per day. Hover for details or select a day to inspect its hours.
+
+Switch between **Grid**, **Bars** and **Line**. The graphs use hours for Day,
+days for Week and Month, and months for Year. Select a month on the annual
+graph to open it. Click an application to filter the chart, or **All apps** to
+reset it. Summary cards always describe the whole period. Use the arrows for
+history or **Today** to return to the current day. **Pause** stops collection;
+**Clear history** requires confirmation.
+
+For a transparent, non-interactive daily grid with today's four most used apps,
+choose **Settings → Desktop widgets → App activity**. Both views match window
+classes to installed desktop entries and local icons. Unrecognized classes use
+a simplified label and a theme icon. Nothing is downloaded or added to history.
 
 This measures foreground window time, not keyboard/mouse use: an unlocked app
 left in focus can still accrue time. Hyprlock, gaps in observations and suspend
@@ -970,3 +1045,55 @@ left press for 360 ms, then detaches the draw and frame callbacks. It does not
 poll or start another process. Disable **Click animations** in Waybar settings
 or **Animations** in Sounds & motion. The existing workspace focus rotation
 is separate. Without build dependencies, the standard icons still work.
+
+### Video wallpapers
+
+**Settings → Appearance → Choose video** loops a local MP4, WebM, MOV or MKV
+without sound on all displays. Install `mpvpaper` (optional, AUR on Arch) and
+`ffmpeg`. Keep the video in place. **Stop** or selecting a still with Super+W
+returns to static mode. The last image remains the lock-screen and missing-video
+fallback. No video is copied into the dotfiles.
+
+### Package updates
+
+**Settings → Update** checks Pacman (`checkupdates` from `pacman-contrib`,
+using a temporary database) and AUR (`paru -Qua` or `yay -Qua`) independently.
+Filter by package or version and refresh either list. Nothing is installed.
+
+### Changelog
+
+Expand **Settings → About → Changelog** for GitHub release notes or switch to
+**Commits** to see changes between releases. Search loaded entries by date,
+version or text. Load older entries without leaving Settings.
+
+### Desktop backups
+
+**Settings → Backups → Create backup** writes a private, verified ZIP under
+`$XDG_STATE_HOME/homelet/desktop-backups` (default `~/.local/state/homelet/desktop-backups`).
+It captures selected desktop preferences, not the whole OS. The unencrypted ZIP
+can include custom commands and weather coordinates. It excludes SSH, GitHub,
+installer secrets, app history and video files. For selective recovery, extract
+into a temporary folder, inspect changes, then copy chosen `config/` files into
+`$XDG_CONFIG_HOME` and `state/homelet/` files into `$XDG_STATE_HOME/homelet`.
+Do not replace release symlinks. Sign in again to reload.
+
+### Pixel widget collection
+
+In **Desktop widgets** or **Lock screen**, choose **Network Graph** for paired
+rounded bars above and below a shared baseline. Download and upload share a
+scale and the last 40 samples with Network traffic. Dots mark missing history.
+
+**System Uptime** shows days, hours, minutes and local boot time. A 24-tick
+sun dial fills over each uptime day. It shares the original Uptime feed.
+
+**Analog Clock** uses twelve scallops, minute pips and a two-tone pair of
+hands. It follows local time on the shared minute timer, including on lock.
+
+**GPU Temperature** shows a segmented 0–100 °C gauge and the measured value
+from DRM hwmon or `nvidia-smi`. Missing readings stay unknown, not zero.
+
+**Music Player** displays the playing (or paused) MPRIS track, artist, local
+cover art and a wavy progress line. Remote artwork is not fetched. When no
+cover is available a vinyl motif replaces it. The desktop stays click-through;
+use the Waybar media panel to control playback. Add to lock only if you want
+track information visible there.

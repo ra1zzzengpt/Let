@@ -4,7 +4,7 @@
 .
 ├── apps/
 │   ├── android/letwidgets/   # LetWidgets: виджеты телефона, APK и инструменты Android SDK
-│   ├── wear-os/watchfaces/   # Bubble, Stretch и Pixel для часов
+│   ├── wear-os/watchfaces/   # Bubble Arcs для Wear OS
 │   ├── jetbrains/            # Семь независимых плагинов IDE и общие модули
 │   ├── firefox/              # WebExtensions YouTube и Startpage
 │   └── server/agent/         # Серверный агент, Docker и JSON API

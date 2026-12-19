@@ -45,7 +45,8 @@ class FeedsTest(unittest.TestCase):
     def test_all_information_widgets_render_transparently(self):
         today=dt.date.today()
         days={(today-dt.timedelta(days=i)).isoformat():i%5 for i in range(150)}
-        data={'github':{**f.activity(days),'username':'preview'},
+        data={'apps':{'apps':[('Editor',1800)],'bars':[1800]+[0]*23,'total':1800,'enabled':True},
+              'github':{**f.activity(days),'username':'preview'},
               'commits':{'username':'preview','rows':[{'title':'A long commit subject ' * 8,'repo':'example/project','sha':'abcdef0','date':'2026-12-14'} for _ in range(5)]},
               'server':{'label':'Test server','host':{'uptime_seconds':123456},'cpu':{'percent':21},'memory':{'percent':61},
                         'disk':{'filesystems':[{'mount':'/','percent':40}]},'network':{'rx_bytes_per_second':1234},

@@ -2,7 +2,8 @@
 """Check actual XML expressions, rotated glyphs, hit areas and ambient visibility."""
 import xml.etree.ElementTree as ET
 
-from PIL import Image, ImageChops, ImageDraw
+from PIL import Image, ImageChops
+from arc_layout import check_slots
 
 from bubble_preview import RES, digit_layer, digit_position, digit_value
 
@@ -15,28 +16,21 @@ def main():
     assert 0 < int(clock.find('Variant[@mode="AMBIENT"]').get('value')) < 255
     slots = face.findall('.//ComplicationSlot')
     assert len(slots) == len({s.get('slotId') for s in slots}) == 6
+    # Include low-resolution rounding at the two side-slot boundaries.
+    check_slots(face, 1)
     scale = 3
-    screen = Image.new('L', (450 * scale, 450 * scale))
-    ImageDraw.Draw(screen).ellipse((0, 0, 450*scale-1, 450*scale-1), fill=255)
-    forbidden = Image.new('L', screen.size)
-    draw = ImageDraw.Draw(forbidden)
-    for i, slot in enumerate(slots):
-        x, y, w, h = (int(slot.get(k)) for k in ('x', 'y', 'width', 'height'))
-        assert ((x+w/2-225)**2+(y+h/2-225)**2)**.5 + max(w,h)/2 <= 225
-        assert slot.get('isCustomizable') == 'TRUE'
+    screen, forbidden = check_slots(face, scale)
+    for slot in slots:
         assert int(slot.find('Variant[@mode="AMBIENT"]').get('value')) >= 150
-        assert set(slot.get('supportedTypes').split()) == {c.get('type') for c in slot.findall('Complication')}
         assert slot.find('Complication[@type="EMPTY"]/PartText') is not None
-        background = face.find(f'.//PartImage[@name="slot_background_{slot.get("slotId")}"]')
-        assert background is not None
-        assert int(background.find('Variant').get('value')) == 0
-        outline = face.find(f'.//PartImage[@name="slot_outline_{slot.get("slotId")}"]')
-        assert outline is not None and outline.get('alpha') == '0'
-        assert int(outline.find('Variant').get('value')) > 0
-        draw.rectangle((x*scale, y*scale, (x+w)*scale-1, (y+h)*scale-1), fill=255)
-        for other in slots[i+1:]:
-            ox, oy, ow, oh = (int(other.get(k)) for k in ('x', 'y', 'width', 'height'))
-            assert x+w <= ox or ox+ow <= x or y+h <= oy or oy+oh <= y
+        sid = slot.get('slotId')
+        if slot.find('BoundingArc') is not None:
+            outline = face.find(f'.//PartDraw[@name="rim_{sid}"]')
+        else:
+            background = face.find(f'.//PartImage[@name="slot_background_{sid}"]')
+            assert int(background.find('Variant').get('value')) == 0
+            outline = face.find(f'.//PartImage[@name="slot_outline_{sid}"]')
+        assert outline.get('alpha') == '0' and int(outline.find('Variant').get('value')) > 0
 
     # Exhaust all 1440 minutes in both device time formats, using the actual
     # expressions from XML. Cache each rendered glyph/position for geometry.

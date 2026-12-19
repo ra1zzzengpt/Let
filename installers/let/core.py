@@ -20,7 +20,8 @@ from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[2]
 COMPONENTS = ('dots', 'zen', 'firefox', 'clion', 'rustrover', 'telegram', 'android', 'sddm')
-DOT_PACKAGES = '''fastfetch hyprland waybar fuzzel kitty mako hyprlock hypridle grim slurp satty wf-recorder ffmpeg gst-plugin-gtk gst-libav gst-plugins-base gst-plugins-good gst-python wl-clipboard cliphist brightnessctl wireplumber pipewire pipewire-pulse libpulse xdg-desktop-portal xdg-desktop-portal-hyprland hyprpolkitagent ttf-jetbrains-mono ttf-nerd-fonts-symbols-mono noto-fonts playerctl cava libnotify networkmanager iproute2 bluez bluez-utils upower power-profiles-daemon python python-gobject python-cairo gtk3 gtk-layer-shell gcc pkgconf json-glib'''.split()
+# Optional video wallpaper backend: mpvpaper (AUR on vanilla Arch) and ffmpeg.
+DOT_PACKAGES = '''fastfetch ffmpeg pacman-contrib hyprland waybar fuzzel kitty mako hyprlock hypridle grim slurp satty wf-recorder gst-plugin-gtk gst-libav gst-plugins-base gst-plugins-good gst-python wl-clipboard cliphist brightnessctl wireplumber pipewire pipewire-pulse libpulse xdg-desktop-portal xdg-desktop-portal-hyprland hyprpolkitagent ttf-jetbrains-mono ttf-nerd-fonts-symbols-mono noto-fonts playerctl cava libnotify networkmanager iproute2 bluez bluez-utils upower power-profiles-daemon python python-gobject python-cairo python-pillow gtk3 gtk-layer-shell gcc pkgconf json-glib'''.split()
 
 
 def run(argv, **kw):
@@ -231,7 +232,7 @@ def restore(backup, check=True):
     (backup/'restored').write_text(datetime.now().isoformat()+'\n')
 
 
-def prepare_dots(plan, destination):
+def prepare_dots(plan, destination, *, previous_bar=None):
     ignored=shutil.ignore_patterns('__pycache__','*.pyc','*.example.json','host.example.lua','host.lua','github.json','ssh.json','weather.json','session.json')
     shutil.copytree(ROOT/'dots/hyprland/config',destination,ignore=ignored)
     release = runpy.run_path(str(destination/'hypr/material/dots_update.py'))
@@ -246,7 +247,19 @@ def prepare_dots(plan, destination):
         token_file.chmod(0o600)
         ssh['token_file']=token_file.name
     (bar/'ssh.json').write_text(json.dumps(ssh,indent=2)+'\n')
-    if plan.get('weather'): (bar/'weather.json').write_text(json.dumps(plan['weather'],ensure_ascii=False,indent=2)+'\n')
+    # Settings may have configured weather after installation, independently of the plan.
+    show_weather = bool(plan.get('weather'))
+    if previous_bar is not None and (previous_bar/'weather.json').is_file():
+        shutil.copy2(previous_bar/'weather.json', bar/'weather.json')
+        try:
+            modules = json.loads((previous_bar/'config.jsonc').read_text())['group/date-weather']['modules']
+        except (OSError, ValueError, KeyError, TypeError):
+            pass  # No prior Let panel choice; keep the plan's visibility.
+        else:
+            if isinstance(modules, list):
+                show_weather = 'custom/weather' in modules
+    elif show_weather:
+        (bar/'weather.json').write_text(json.dumps(plan['weather'],ensure_ascii=False,indent=2)+'\n')
     rows=plan.get('session',default_session(plan.get('browser','zen')))
     (bar/'session.json').write_text(json.dumps({'apps':rows},indent=2)+'\n')
     cfg=json.loads((bar/'config.jsonc').read_text())
@@ -255,7 +268,7 @@ def prepare_dots(plan, destination):
     if built: built[0].write_bytes(built[1])
     if not user['github']: cfg['modules-right']=[x for x in cfg['modules-right'] if x!='custom/github']
     if not (user['host'] or user.get('agent_url')): cfg['modules-right']=[x for x in cfg['modules-right'] if x!='custom/ssh']
-    if not plan.get('weather'): cfg['group/date-weather']['modules'].remove('custom/weather')
+    if not show_weather: cfg['group/date-weather']['modules'].remove('custom/weather')
     if not rows: cfg['modules-left']=[x for x in cfg['modules-left'] if x!='custom/session']
     cfg['custom/session']['tooltip-format']='Start development session\n'+'\n'.join(f"{r['workspace']} · {r['name']}" for r in rows)
     (bar/'config.jsonc').write_text(json.dumps(cfg,ensure_ascii=False,indent=2)+'\n')

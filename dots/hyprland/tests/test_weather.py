@@ -17,6 +17,28 @@ class WeatherTest(unittest.TestCase):
         with patch.object(Path,'read_text',return_value=json.dumps({'city':'A & B','latitude':55,'longitude':37})), patch.object(weather,'urlopen',return_value=io.StringIO(json.dumps(data))):
             return weather.weather(details=details)
 
+    def test_panel_retries_offline_start_then_resumes_normal_interval(self):
+        online = self.fetch()
+        attempts = [OSError('DNS not ready')] * 6 + [online, TimeoutError()]
+        output = io.StringIO()
+        with patch.object(weather, 'weather', side_effect=attempts), \
+             patch.object(weather.time, 'sleep', side_effect=[None] * 7 + [StopIteration]) as sleep, \
+             patch.object(sys, 'stdout', output):
+            with self.assertRaises(StopIteration):
+                weather.run_panel(watch=True)
+        self.assertEqual([call.args[0] for call in sleep.call_args_list], [5,10,20,40,60,60,1800,5])
+        rows = [json.loads(line) for line in output.getvalue().splitlines()]
+        self.assertEqual(rows[0]['class'], 'offline')
+        self.assertEqual(rows[6], online)
+
+    def test_one_shot_still_exits_offline(self):
+        output = io.StringIO()
+        with patch.object(weather, 'weather', side_effect=OSError()), \
+             patch.object(weather.time, 'sleep') as sleep, patch.object(sys, 'stdout', output):
+            weather.run_panel()
+        sleep.assert_not_called()
+        self.assertEqual(json.loads(output.getvalue())['class'], 'offline')
+
     def test_panel_contract(self):
         result=self.fetch()
         self.assertEqual(set(result),{'text','tooltip','class'})
@@ -38,10 +60,11 @@ class WeatherTest(unittest.TestCase):
         data={'current':{'temperature_2m':2,'apparent_temperature':0,'wind_speed_10m':1,
               'weather_code':3,'is_day':0,'time':'2026-12-07T23:30'},'timezone':'UTC',
               'hourly':{'time':['2026-12-07T23:00','2026-12-08T00:00','2026-12-08T01:00'],
-              'temperature_2m':[2,3,None],'weather_code':[3,0,1],'is_day':[0,0,0]}}
+              'precipitation_probability':[0,47,None],'temperature_2m':[2,3,None],'weather_code':[3,0,1],'is_day':[0,0,0]}}
         with patch.object(Path,'read_text',return_value=json.dumps({'city':'Test','latitude':0,'longitude':0})), patch.object(weather,'urlopen',return_value=io.StringIO(json.dumps(data))):
             result=weather.weather(details=True)
         self.assertEqual(len(result['hourly']),1)
+        self.assertEqual(result['hourly'][0]['rain'],47)
         self.assertEqual(result['hourly'][0]['time'],'2026-12-08T00:00')
         self.assertIsNone(result['humidity'])
 

@@ -325,11 +325,17 @@ playback and temporary state for sound tests.
 
 `hypr/clipboard.sh` starts independently locked text/image wl-paste watchers using the existing Cliphist database. Super+C opens `waybar/clipboard_popup.py` through the shared popup application. `clipboard_history.py` decodes before copying, preserves common image MIME types and stores pins as private content-addressed files. Never read or print the user's clipboard contents during tests: use an isolated temporary database and mock wl-copy. GTK previews and actions run in workers, with late preview results ignored after filtering or closing.
 
-## Wi-Fi panel
+## Network panel
 
 `connections.py wifi` opens the shared GTK popup; Bluetooth retains its existing menu. `wifi_status.py` parses escaped nmcli fields, prefers the active AP when deduplicating networks and samples local adapter counters. `wifi_popup.py` queries in a worker only while open. Passwords travel through stdin, never argv/files/logs; errors must not include raw command output. Test connections and radio actions with mocks; never disrupt the user's connection for validation.
 
 Material password feedback in `tools/material-lock.patch` uses per-position birth timestamps in the native password-field renderer. Fresh shapes settle into identical circular dots and stop requesting frames after 420 ms. Do not retain or inspect password characters for artwork. The `✦` format marks this native renderer; generated stock fallback removes the marker and uses standard dots. Validate typing/deletion only in a nested compositor, with synthetic text and without submitting authentication.
+
+The Ethernet view uses `network_flows.py` (worker only) and `network_map.py`
+(GTK only). Keep IP lookup offline, never log or persist socket endpoints,
+and clearly mark simulated paths. Use synthetic TCP_INFO and NetworkManager
+samples in tests. Rebuild the atlas with `tools/network_atlas.py`; preserve
+DB-IP attribution and update `NETWORK-SOURCES.txt` with each new snapshot.
 
 ## Bluetooth panel
 
@@ -363,6 +369,10 @@ scale and output enumeration changes do not switch saved layouts.
 the same persistent switch. Never override an explicit pause at startup. Use
 a temporary DB and synthetic clients in tests, and never store titles or input. Changing tracking state invalidates buffered data. `activity_popup.py`
 and the demand-driven `apps` widget feed read the same hourly aggregates.
+Resolve names and icons via `activity_apps.py` in the reader, never in the
+publisher. Keep GTK icon loading on the main thread. `activity_chart.py`
+shares hourly squares between the 480×380 transparent widget and the centered
+Waybar dashboard; only the dashboard handles clicks and per-app filtering.
 `github_dashboard.py` uses shared public caches and fetches optional tabs only
 on selection. Stub network calls in tests and ignore late GTK results on close.
 

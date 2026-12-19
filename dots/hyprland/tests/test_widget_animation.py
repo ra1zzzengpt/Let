@@ -24,6 +24,38 @@ class AnimationTest(unittest.TestCase):
         items.clear();app.ensure_animation()
         self.assertIsNone(app.animation_timer)
 
+    def test_bubble_clock_matches_reference_across_scales(self):
+        from PIL import Image, ImageChops
+        w.font_setup()
+        view = object.__new__(w.Surface)
+        view.app = types.SimpleNamespace(colors=w.palettes.PALETTES['lavender'])
+        _, width, height = w.layouts.SPECS['clock']
+        now = w.dt.datetime(2026, 1, 1, 8, 20)
+
+        def silhouette(image):
+            # Compare the ink, not the wallpaper, palette, JPEG noise or antialiasing.
+            mask = image.convert('L').point(lambda value: 255 if value > 80 else 0)
+            return mask.crop(mask.getbbox()).resize((192, 216), Image.Resampling.NEAREST)
+
+        with Image.open(Path(__file__).resolve().parents[3] / 'apps/wear-os/watchfaces/clock.jpg') as reference:
+            expected = silhouette(reference)
+        for lock in (False, True):
+            view.lock = lock
+            for scale in (.7, 1, 1.25, 2):
+                with self.subTest(lock=lock, scale=scale):
+                    size = round(width*scale), round(height*scale)
+                    image = w.cairo.ImageSurface(w.cairo.FORMAT_ARGB32, *size)
+                    cr = w.cairo.Context(image)
+                    cr.scale(scale, scale)
+                    with patch.object(w, 'text') as caption:
+                        view.draw_clock(cr, width, height, now)
+                        self.assertEqual(caption.call_count, int(not lock))
+                    pixels = Image.frombytes('RGBA', size, bytes(image.get_data()), 'raw', 'BGRA')
+                    x1, y1, x2, y2 = pixels.getbbox()
+                    self.assertGreater(min(x1, y1, size[0]-x2, size[1]-y2), 0)
+                    diff = ImageChops.difference(silhouette(pixels), expected)
+                    self.assertLess(diff.histogram()[255] / (diff.width*diff.height), .08)
+
     def test_activity_widget_uses_shared_data_and_preserves_transparency(self):
         data = {'enabled': True, 'bars': [0]*23+[3600], 'total': 3600,
                 'apps': [('Example App',2400), ('Browser',1200)]}
@@ -40,6 +72,32 @@ class AnimationTest(unittest.TestCase):
             pixels = bytes(image.get_data())
             self.assertEqual(pixels[:4],bytes(4))
             self.assertTrue(any(pixels[len(pixels)//2:]))
+
+    def test_weather_faces_transparent_and_render_partial_readings(self):
+        colors = w.palettes.PALETTES['forest']
+        for panel in (True, False):
+            for data in ({}, {'temperature': -20, 'city': 'A' * 100, 'hourly': [
+                    {'time': '2026-12-18T21:00', 'temperature': 0, 'rain': 25, 'code': 71}]}):
+                image = w.cairo.ImageSurface(w.cairo.FORMAT_ARGB32, 300, 240 if panel else 190)
+                w.weather_face(w.cairo.Context(image), data, colors, offline=True, panel=panel)
+                pixels = bytes(image.get_data())
+                self.assertEqual(pixels[:4], bytes(4))
+                self.assertTrue(any(pixels[image.get_stride()*100:]))
+
+    def test_weather_retries_after_startup_failure_and_retains_last_reading(self):
+        app = self.app()
+        reading = {'temperature': 7}
+        with patch.object(w.time, 'monotonic', return_value=100):
+            app.got_weather(None, True)
+            self.assertEqual(app.weather_due, 105)
+            app.got_weather(None, True)
+            self.assertEqual(app.weather_due, 110)
+            app.got_weather(reading, False)
+            self.assertEqual(app.weather_due, 700)
+            app.got_weather(None, True)
+            self.assertEqual(app.weather_due, 105)
+            self.assertTrue(app.weather_offline)
+            self.assertEqual(app.weather_data, reading)
 
     def test_metric_interpolation_and_unknown_reading(self):
         app=self.app();app.metric_data={'cpu':{'fraction':.8}}

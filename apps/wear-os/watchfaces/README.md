@@ -1,44 +1,33 @@
-# Let Watchfaces
+# Let Bubble Arcs 1.5
 
-Исходники используют бренд Let. Готовые APK в `dist/` выпущены до переименования
-и отображаются на часах как Homelet Bubble / Pixel / Stretch. Для выпуска
-обновлений Let с сохранением совместимости нужны исходные ключи подписи.
+![Let Bubble Arcs](bubble/src/main/res/drawable/preview.png)
 
-## Let Bubble — форма цифр из clock.jpg
+[Скачать Let Bubble Arcs 1.5](dist/Let-Bubble-Arcs-1.5.apk) · Wear OS 4+.
+Четыре редактируемых поля идут по окружности, ещё два — слева и справа.
+Крупные наклонные цифры увеличены со 172 до 186 единиц. В AOD остаются
+приглушённое время и шесть полей с тонкими контурами вместо заливки.
 
-![Let Bubble, 08:20](bubble/src/main/res/drawable/preview.png)
+**Установка:** [Wear Installer 2](../../../README.md#on-your-phone-and-watch).
+Выбери **Let Bubble Arcs** и настрой поля. Пакет `dev.homelet.watchface.arcs`.
+Обновляется поверх Bubble Arcs 1.3 и 1.4 без смены пакета и подписи.
+Превью — макет с примерными данными, не снимок с часов.
 
-[Скачать Homelet-Bubble-1.2.apk](dist/Homelet-Bubble-1.2.apk).
-Крупные тяжёлые цифры в две строки, лёгкий наклон, наложение с чёрным контуром
-и четыре серых оттенка; форма — по [референсу](clock.jpg). Время живое:
-поддерживаются все часы и минуты, ведущий ноль, 12/24-часовой формат и часовой
-пояс устройства. По бокам — шесть настраиваемых полей с фигурными подложками.
-В always-on остаются приглушённые время и все шесть полей. В AOD фигурные подложки заменены тонкими контурами без заливки.
-В активном режиме заливка и подписи приглушены. Фигуры рисуются независимо
-от источников данных, пустое поле обозначается тире.
-Версия 1.2 обновляет Bubble 1.0 / 1.1 без удаления и сохраняет идентификаторы полей.
-Если сами значения пропадают, проверь разрешения и выбранный источник поля:
-циферблат не может восстановить данные, которые поставщик не передал.
+### Что изменилось в 1.5
 
-**Установка с телефона:** [пошаговый гайд через Wear Installer 2](../../../README.md#on-your-phone-and-watch).
-В списке циферблатов выбирай **Let Bubble**. Для обновления этой версии
-используй тот же APK-пакет и сохранённый ключ; поля от других циферблатов нужно
-настроить заново.
+Исправлена обрезка текста и значков в четырёх дугах. В Wear OS
+[`BoundingArc`](https://developer.android.com/reference/wear-os/wff/complication/bounding)
+задаёт внешний овал, а не осевую линию. При диаметре 442 и толщине маски 42
+видимый диапазон радиусов — 179–221. Линия толщиной 8 осталась на радиусе 200.
+Раскладка цифр и боковые поля не изменились.
 
-Пакет `dev.homelet.watchface.bubble`, Watch Face Format 1, Wear OS 4+.
-Это отдельное приложение с собственным ключом: оно устанавливается рядом
-с прежними Let Pixel и Stretch. Исходного ключа этих вариантов в рабочей
-копии нет, поэтому Bubble не выдаётся за подписанное обновление Pixel.
-Ключ Bubble хранится локально в `signing/bubble/` и исключён из Git.
-Сохрани эту папку для будущих обновлений.
+### Сборка Bubble Arcs
 
-Превью — макет с примерными данными; реальные подписи и иконки зависят от
-выбранных источников. На физических часах этот вариант пока не проверен.
-
-### Сборка Bubble
+Единственная версия — Bubble Arcs. Исходники в `bubble/`. Для выпуска
+обновлений нужен исходный ключ `signing/arcs/`, который не входит в Git.
+Сборка использует JDK и Android SDK 35 через `apps/android/letwidgets/build.py`.
 
 ```sh
-python3 apps/wear-os/watchfaces/build.py --variant bubble --offline --validator /path/to/wff-validator.jar
+python3 apps/wear-os/watchfaces/build.py --offline --validator /path/to/wff-validator.jar
 python3 apps/wear-os/watchfaces/tools/check_bubble_layout.py
 python3 apps/wear-os/watchfaces/tools/bubble_preview.py
 python3 apps/wear-os/watchfaces/tools/bubble_preview.py --ambient --output /tmp/bubble-ambient.png
@@ -56,24 +45,8 @@ python3 apps/wear-os/watchfaces/tools/bubble_preview.py --ambient --output /tmp/
 Для повторной генерации нужен fonttools и исходный файл из [FONT-LICENSE.md](FONT-LICENSE.md):
 
 ```sh
-python3 apps/wear-os/watchfaces/tools/pixel_round_font.py /path/to/GoogleSansFlex.ttf --bubble
+python3 apps/wear-os/watchfaces/tools/bubble_font.py /path/to/GoogleSansFlex.ttf
 ```
-
-## Let Stretch · Pixel Watch
-
-![Design preview](app/src/main/res/drawable/preview.png)
-
-Циферблат с крупным вытянутым временем `HH:mm` и шестью настраиваемыми
-complications: по три слева и справа. Чёрный фон, белый Let Display,
-12/24-часовой формат и часовой пояс следуют настройкам часов. В always-on
-боковые поля скрыты, время приглушено. Превью выше — макет с примерными данными,
-не скриншот с устройства; иконки и подписи зависят от выбранного источника.
-
-[Скачать Homelet-Stretch-1.0.apk](dist/Homelet-Stretch-1.0.apk).
-Это отдельный APK для часов, не для телефона. Пакет `dev.homelet.watchface`.
-Используется resource-only Watch Face Format 1 (Wear OS 4+), без фонового сервиса,
-сетевых запросов и собственного опроса датчиков. Предназначен для Pixel Watch 4;
-на физических часах и эмуляторе пока не проверен.
 
 ## Установка на часы
 
@@ -87,11 +60,11 @@ Wireless debugging. В беспроводной отладке выбери со
 adb pair WATCH_IP:PAIRING_PORT
 # Введи код с часов. Порт подключения отличается от порта сопряжения:
 adb connect WATCH_IP:DEBUG_PORT
-adb -s WATCH_IP:DEBUG_PORT install -r apps/wear-os/watchfaces/dist/Homelet-Stretch-1.0.apk
+adb -s WATCH_IP:DEBUG_PORT install -r apps/wear-os/watchfaces/dist/Let-Bubble-Arcs-1.5.apk
 ```
 
 IP и оба порта бери с экрана часов. После установки удерживай текущий циферблат,
-открой добавление циферблата и выбери **Let Stretch**. Затем **Изменить** →
+открой добавление циферблата и выбери **Let Bubble Arcs**. Затем **Изменить** →
 выбери одно из шести полей. После установки беспроводную отладку можно выключить.
 
 Каждое поле поддерживает короткий текст, значение диапазона и монохромную иконку.
@@ -103,71 +76,7 @@ IP и оба порта бери с экрана часов. После уста
 в редакторе и выдай разрешение либо замени другим. Нажатия обрабатывает Wear OS
 через действие выбранного источника.
 
-## Сборка и проверки
-
-```sh
-python3 apps/wear-os/watchfaces/build.py --offline
-python3 apps/wear-os/watchfaces/tools/check_layout.py
-```
-
-Сборка использует SDK-helper из `apps/android/letwidgets/build.py`, JDK и Android SDK 35.
-Без `--offline` недостающие Android-инструменты скачиваются. Не удаляй локальный
-каталог `signing/`: ключ нужен для установки обновлений поверх текущей версии.
-Он исключён из Git. Для следующего релиза увеличь versionCode/versionName
-в манифесте; имя APK сборщик формирует автоматически.
-
-Для проверки официальной схемой Google:
-
-```sh
-python3 apps/wear-os/watchfaces/build.py --offline --validator /path/to/wff-validator.jar
-```
-
-Проверено: официальный WFF validator (версия формата 1), сборка aapt2,
-подпись APK, zipalign, отсутствие DEX, геометрия всех 1440 вариантов времени
-и шести полей относительно круглого экрана. Проверка геометрии и генератор
-макета требуют Pillow; обычная сборка — нет. Проверки не заменяют тестирование
-на часах: остаются рендеринг шрифта, AOD и реальные источники complications.
-
 Документация: [Watch Face Format](https://developer.android.com/training/wearables/wff/setup),
 [complications](https://developer.android.com/training/wearables/wff/complications),
 [Wi-Fi debugging](https://developer.android.com/training/wearables/get-started/debugging),
 [официальный валидатор](https://github.com/google/watchface/releases).
-
-Шрифт: [атрибуция](FONT-LICENSE.md), [SIL OFL](app/src/main/res/raw/inter_license.txt).
-
-## Let Pixel — второй вариант
-
-![Pixel design preview](pixel/src/main/res/drawable/preview.png)
-
-[Homelet-Pixel-1.2.apk](dist/Homelet-Pixel-1.2.apk) устанавливается отдельно,
-пакет `dev.homelet.watchface.pixel`. В списке циферблатов появится **Let Pixel**;
-первый Let Stretch остаётся доступен. Настрой шесть полей заново для нового
-варианта — они не переносятся между отдельными циферблатами.
-
-Мини-виджеты увеличены с 72 до 84 единиц, значения — с 20 до 22, иконки —
-с 18 до 22. В версии 1.1 оформление полностью монохромное: белые часы,
-светло-серые данные и тёмно-серые фигурные подложки. Шесть разных контуров:
-12-лучевая звезда, восьмилепестковый цветок, клевер, 16-волновая розетка,
-шестилепестковый цветок и мягкая пятиконечная звезда. Контуры генерируются
-локально скриптом `tools/pixel_shapes.py`; это оригинальные геометрические формы.
-В версии 1.2 время расположено в две строки: часы сверху, минуты снизу,
-без двоеточия. Используется округлый числовой шрифт на основе открытого
-Google Sans Flex (ROND 100, weight 650). Пустые поля не показывают
-подложку. В always-on формы и поля скрываются.
-
-Версия 1.2 имеет тот же пакет и подпись, что Pixel 1.0 / 1.1, и устанавливается
-поверх неё. Исходный Let Stretch не меняется.
-
-Установка через уже сопряжённый Wear Installer 2: Custom APK → выбрать новый
-APK → Install. На часах добавь Let Pixel и настрой поля.
-
-```sh
-python3 apps/wear-os/watchfaces/build.py --variant pixel --offline --validator /path/to/wff-validator.jar
-python3 apps/wear-os/watchfaces/tools/pixel_preview.py
-```
-
-Проверены WFF, подпись, отсутствие кода, все 1440 комбинаций времени и отсутствие
-перекрытий шести увеличенных слотов. Превью — макет, на физических часах новый
-вариант пока не проверен. Для повторной генерации шрифта:
-`python3 apps/wear-os/watchfaces/tools/pixel_round_font.py /path/to/GoogleSansFlex.ttf`.
-Точная версия исходного шрифта указана в FONT-LICENSE.md.

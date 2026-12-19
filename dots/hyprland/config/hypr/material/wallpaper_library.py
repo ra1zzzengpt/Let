@@ -1,12 +1,15 @@
 """Local wallpaper preferences, discovery and atomic image selection."""
 import fcntl
 import json
+import shutil
+import subprocess
 import sys
 from contextlib import contextmanager
 import os
 from pathlib import Path
 import tempfile
 
+VIDEO_EXTENSIONS = {'.mp4', '.mkv', '.webm', '.mov', '.m4v'}
 EXTENSIONS = {'.jpg', '.jpeg', '.png', '.webp', '.bmp'}
 STATE = Path(os.getenv('XDG_STATE_HOME', Path.home()/'.local/state'))/'homelet/wallpaper'
 DEFAULT = Path(__file__).with_name('wallpaper.png')
@@ -25,6 +28,7 @@ def read_settings():
     if not isinstance(favorites, list): favorites = []
     return {'folders': [p for p in folders if isinstance(p, str)],
             'favorites': [p for p in favorites if isinstance(p, str)],
+            **({'video': data['video']} if isinstance(data.get('video'), str) else {}),
             'selected': data.get('selected', str(DEFAULT)),
             'effect': data.get('effect') if data.get('effect') in EFFECTS else 'theme'}
 
@@ -109,6 +113,36 @@ def transform(pixbuf, effect, colors=None):
     return GdkPixbuf.Pixbuf.new_from_bytes(GLib.Bytes.new(bytes(output)),GdkPixbuf.Colorspace.RGB,gray.get_has_alpha(),8,width,height,width*n)
 
 
+def video_command(path):
+    if not path or not Path(path).is_absolute() or not Path(path).is_file():
+        return None
+    player = shutil.which('mpvpaper')
+    if not player or Path(path).suffix.lower() not in VIDEO_EXTENSIONS:
+        return None
+    return [player, '-o', 'no-audio no-terminal no-config no-osc no-input-default-bindings loop-file=inf panscan=1.0', 'ALL', str(path)]
+
+
+def set_video(path=None):
+    if path:
+        path = Path(path).resolve()
+        if not shutil.which('mpvpaper') or not shutil.which('ffprobe'):
+            raise ValueError('Install mpvpaper and ffmpeg to use video wallpapers.')
+        if not video_command(path):
+            raise ValueError('Choose a local MP4, MKV, MOV or WebM video.')
+        probe = subprocess.run(['ffprobe', '-v', 'error', '-protocol_whitelist', 'file',
+                                '-select_streams', 'V:0', '-show_entries', 'stream=width,height',
+                                '-of', 'csv=p=0', str(path)], capture_output=True, timeout=12)
+        if probe.returncode or not probe.stdout.strip():
+            raise ValueError('Could not read a video track in this file.')
+    with image_lock():
+        data = read_settings()
+        if path:
+            data['video'] = str(path)
+        else:
+            data.pop('video', None)
+        save_settings(data)
+
+
 def apply_image(path, effect=None):
     path = Path(path).resolve()
     with image_lock():
@@ -118,7 +152,8 @@ def apply_image(path, effect=None):
         # Independent untouched copy survives deleting the original file.
         atomic_image(source, STATE/'source.png')
         atomic_image(rendered, STATE/'current.png')
-        data=read_settings();data.update(selected=str(path),effect=mode); save_settings(data)
+        data=read_settings(); data.pop('video', None)
+        data.update(selected=str(path),effect=mode); save_settings(data)
 
 
 def refresh_effect(effect=None):

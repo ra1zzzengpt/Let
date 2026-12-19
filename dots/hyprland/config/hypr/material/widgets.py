@@ -97,6 +97,32 @@ def fitted_text(cr,value,x,y,size,fill,width,center=False):
     text(cr,value,x,y,min(size,size*width/max(1,ext.width)),fill,center=center)
 
 
+def bubble_digit(cr, digit):
+    """Append a centred outline in the 120-unit digit grid of clock.jpg."""
+    if digit == '0':
+        # The reference zero is wider with a shorter capsule-shaped counter.
+        cr.save()
+        cr.scale(54, 59)
+        cr.arc_negative(0, 0, 1, 0, -math.tau)
+        cr.restore()
+        rounded(cr, -12, -21.5, 24, 43, 12)
+    elif digit == '2':
+        # Wide curved diagonal and horizontal foot rather than the font’s straight slash.
+        cr.move_to(-45, -31)
+        cr.curve_to(-35, -53, -20, -60, 2, -60)
+        cr.curve_to(30, -60, 45, -47, 45, -23)
+        cr.curve_to(45, 0, 22, 16, -1, 31)
+        cr.line_to(44, 31); cr.line_to(44, 60)
+        cr.line_to(-45, 60); cr.line_to(-45, 35)
+        cr.curve_to(-23, 18, 10, -4, 8, -17)
+        cr.curve_to(8, -29, -7, -33, -21, -15)
+        cr.close_path()
+    else:
+        ext = cr.text_extents(digit)
+        cr.move_to(-ext.x_bearing-ext.width/2, -ext.y_bearing-ext.height/2)
+        cr.text_path(digit)
+
+
 def sparkle(cr,r):
     cr.move_to(0,-r)
     cr.curve_to(r*.16,-r*.16,r*.16,-r*.16,r,0)
@@ -157,6 +183,75 @@ def weather_icon(cr,x,y,kind,day,accent,fg):
             for yy,ww in ((28,32),(39,22)):
                 cr.move_to(-ww,yy);cr.line_to(ww,yy)
             cr.stroke()
+    cr.restore()
+
+
+def weather_face(cr, data, colors, offline=False, *, panel=False):
+    """Two-column full face. Desktop stays transparent, the popup adds a detail strip."""
+    _, surface, raised, accent, fg, muted = colors
+    day = data.get('day', True)
+    kind, description = weather_condition(data.get('code'), day)
+    if not data:
+        description = 'Unavailable' if offline else 'Loading…'
+
+    def degrees(value):
+        return '—' if value is None else f'{round(value)}°'
+
+    def title(value, x, y, size, width, right=False):
+        cr.select_font_face('Google Sans', cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
+        cr.set_font_size(size)
+        fitted = size * width / max(1, cr.text_extents(value).x_advance)
+        cr.set_font_size(min(size, max(14, fitted)))
+        if fitted < 14:
+            value = value[:32]
+            while value and cr.text_extents(value + '…').x_advance > width:
+                value = value[:-1]
+            value += '…'
+        cr.move_to(x - cr.text_extents(value).x_advance if right else x, y)
+        cr.text_path(value)
+        color(cr, surface, .6); cr.set_line_width(2); cr.stroke_preserve()
+        color(cr, fg); cr.fill()
+
+    cr.save()
+    color(cr, accent, .15); flower(cr, 47, 45, 44, 8, .2)
+    cr.save(); cr.translate(47, 45); cr.scale(.69, .69)
+    weather_icon(cr, 0, 0, kind, day, accent, fg)
+    cr.restore()
+    title(degrees(data.get('temperature')), 3, 141, 59, 106)
+    text(cr, 'Feels like ' + degrees(data.get('apparent')), 7, 163, 12, muted)
+    title(data.get('city', 'Weather'), 293, 28, 22, 185, True)
+    detail = f"{description}   ↑{degrees(data.get('high'))}  ↓{degrees(data.get('low'))}" if data else description
+    cr.select_font_face('Google Sans'); cr.set_font_size(12)
+    text(cr, detail, 293 - cr.text_extents(detail).x_advance, 49, 12, muted)
+
+    count = 5 if panel else 4
+    step = 180 / count
+    for i, hour in enumerate(data.get('hourly', [])[:count]):
+        x = 117 + (i + .5) * step
+        if panel:
+            color(cr, accent, .17 if not i else .065)
+            rounded(cr, x-step/2+2, 73, step-4, 97, 16); cr.fill()
+        text(cr, degrees(hour['temperature']), x, 94, 13, fg, center=True)
+        symbol, _ = weather_condition(hour.get('code'), hour.get('day', True))
+        cr.save(); cr.translate(x, 120); cr.scale(.25, .25)
+        weather_icon(cr, 0, 0, symbol, hour.get('day', True), accent, fg)
+        cr.restore()
+        text(cr, hour['time'][11:16], x, 154, 10, accent if not i else muted, center=True)
+    if data and not data.get('hourly'):
+        text(cr, 'Hourly forecast unavailable', 206, 120, 11, muted, center=True)
+    if panel and data:
+        color(cr, raised); rounded(cr, 4, 181, 292, 40, 16); cr.fill()
+        humidity = data.get('humidity')
+        rain = next(iter(data.get('hourly', ())), {}).get('rain')
+        info = [('Wind', f"{data['wind']:.1f} m/s" if data.get('wind') is not None else '—'),
+                ('Humidity', f'{humidity:.0f}%' if humidity is not None else '—'),
+                ('Precip · next hour', f'{rain:.0f}%' if rain is not None else '—')]
+        for i, (name, value) in enumerate(info):
+            x = 54 + i*96
+            text(cr, name, x, 195, 9, muted, center=True)
+            text(cr, value, x, 212, 13, accent, center=True)
+    credit = 'Offline · last reading' if offline and data else 'Open-Meteo'
+    text(cr, credit, 150, 236 if panel else 185, 8, muted, center=True)
     cr.restore()
 
 
@@ -315,7 +410,9 @@ class Surface:
 
     def draw_item(self,cr,w,h,item):
         kind=item['kind']
-        if kind=='clock':self.draw_clock(cr,w,h)
+        if kind=='clock':self.draw_clock(cr,w,h,dt.datetime.now())
+        elif kind=='analog_clock':self.draw_analog_clock(cr,w,h,dt.datetime.now())
+        elif kind=='gpu_temperature':self.draw_gpu_temperature(cr,w,h)
         elif kind=='weather':self.draw_weather(cr,w,h)
         elif kind in FAMILIES or kind=='calendar':self.draw_information(cr,w,h,kind)
         elif kind=='visualizer':self.draw_audio(cr,w,h)
@@ -333,34 +430,98 @@ class Surface:
                    'user':getpass.getuser()+' · EN / RU','hint':'Enter to unlock'}[kind]
             text(cr,value,w/2,h/2+5,16 if kind=='date' else 12,self.app.colors[5],center=True)
 
-    def draw_clock(self,cr,w,h):
-        now=dt.datetime.now();digits=now.strftime('%H%M');factor=min(w/260,(h-26)/280)
-        cr.save();cr.translate((w-232*factor)/2,(h-256*factor)/2-9);cr.scale(factor,factor)
-        for value,(x,y,angle),shade in zip(digits,[(0,0,7),(104,0,7),(0,106,0),(104,106,-7)],[self.app.colors[3],self.app.colors[4],self.app.colors[5],self.app.colors[3]]):
-            cr.save();cr.translate(x+64,y+75);cr.rotate(math.radians(angle))
-            cr.select_font_face('Let Bubble');cr.set_font_size(172)
-            ext=cr.text_extents(value);cr.move_to(-ext.x_bearing-ext.width/2,-ext.y_bearing-ext.height/2)
-            cr.text_path(value);color(cr,self.app.colors[1]);cr.set_line_width(6);cr.stroke_preserve();color(cr,shade);cr.fill();cr.restore()
+    def draw_clock(self, cr, w, h, now):
+        _, surface, _, accent, fg, muted = self.app.colors
+
+        def tint(target, amount):
+            channels = (round(int(accent[i:i+2], 16)*(1-amount) + int(target[i:i+2], 16)*amount)
+                        for i in (1, 3, 5))
+            return '#%02x%02x%02x' % tuple(channels)
+
+        shades = (tint(surface, .09), tint(fg, .24), fg, tint(surface, .38))
+        show_date = not getattr(self, 'lock', False)
+        face_height = h - 30 if show_date else h
+        scale = min(w / 210, face_height / 236)
+        cr.save()
+        cr.translate(w/2, face_height/2)
+        cr.scale(scale, scale)
+        cr.select_font_face('Let Bubble')
+        cr.set_font_size(162)
+        cr.set_line_join(cairo.LINE_JOIN_ROUND)
+        cr.set_line_width(12)
+        # Avoid pixel snapping in small Settings previews and at fractional scales.
+        options = cr.get_font_options()
+        options.set_hint_metrics(cairo.HINT_METRICS_OFF)
+        options.set_hint_style(cairo.HINT_STYLE_NONE)
+        cr.set_font_options(options)
+        # Paint left to right, minutes over hours, as in clock.jpg.
+        digits = now.strftime('%H%M')
+        for i, (digit, shade) in enumerate(zip(digits, shades)):
+            row, col = divmod(i, 2)
+            # Pull narrow ones inward so even 11:11 stays together.
+            offset = 33 if digit == '1' else 42.5
+            cr.save()
+            cr.translate(offset if col else -offset, 48 if row else -50)
+            bubble_digit(cr, digit)
+            color(cr, surface); cr.stroke_preserve()
+            color(cr, shade); cr.fill()
+            cr.restore()
         cr.restore()
-        if not getattr(self,'lock',False):text(cr,now.strftime('%a, %d %b'),w/2,h-15,12,self.app.colors[5],center=True)
+        if show_date:
+            text(cr, now.strftime('%a, %d %b'), w/2, h-15, 12, muted, center=True)
+
+    def draw_gpu_temperature(self, cr, w, h):
+        accent, fg, muted = self.app.colors[3:6]
+        data = self.app.metric_data.get('gpu_temperature', {})
+        amount = self.app.metric_fraction('gpu_temperature')
+        cr.save(); cr.translate(w/2, 125); cr.set_line_cap(cairo.LINE_CAP_ROUND)
+        for i in range(41):
+            cr.save(); cr.rotate((i/40-.5)*math.pi)
+            active = amount is not None and i/40 <= amount
+            color(cr, accent if active else muted, 1 if active else .28)
+            cr.set_line_width(6 if i%10 == 0 else 4)
+            cr.move_to(0, -94); cr.line_to(0, -114 if not i%10 else -106); cr.stroke()
+            cr.restore()
+        if amount is not None:
+            cr.save(); cr.rotate((amount-.5)*math.pi)
+            color(cr, fg); cr.arc(0,-83, 5,0,math.tau); cr.fill(); cr.restore()
+        text(cr, 'GPU  /  °C', 0, -39, 12, muted, center=True)
+        fitted_text(cr, data.get('value','—'), 0, 14, 55, fg, 142, center=True)
+        text(cr, '0', -102, 20, 11, muted, center=True)
+        text(cr, '100', 102, 20, 11, muted, center=True)
+        fitted_text(cr, data.get('detail', 'Waiting for sensor'), 0, 46, 13, accent, w-30, center=True)
+        cr.restore()
+
+    def draw_analog_clock(self, cr, w, h, now):
+        surface, _, accent, fg, muted = self.app.colors[1:]
+        cr.save(); cr.translate(w/2, h/2)
+        cr.set_line_cap(cairo.LINE_CAP_ROUND)
+        # Twelve soft scallops, each centred on an hour mark.
+        for i in range(361):
+            angle = math.radians(i)
+            radius = 115 + 5*math.cos(12*angle)
+            cr.line_to(radius*math.sin(angle), -radius*math.cos(angle))
+        cr.close_path(); color(cr, accent, .9); cr.set_line_width(6); cr.stroke()
+        for i in range(60):
+            angle = math.tau*i/60
+            if i % 15 == 0:
+                text(cr, str(i//5 or 12), 89*math.sin(angle), 8-89*math.cos(angle), 23, fg, center=True)
+            else:
+                color(cr, accent if not i%5 else muted, 1 if not i%5 else .65)
+                cr.arc(97*math.sin(angle), -97*math.cos(angle), 4 if not i%5 else 1.35, 0, math.tau)
+                cr.fill()
+        for turn, length, thickness, shade in (((now.hour+now.minute/60)/12, 56, 17, accent),
+                                               (now.minute/60, 81, 9, fg)):
+            cr.save(); cr.rotate(math.tau*turn)
+            cr.move_to(0, 9); cr.line_to(0, -length)
+            color(cr, surface, .8); cr.set_line_width(thickness+5); cr.stroke_preserve()
+            color(cr, shade); cr.set_line_width(thickness); cr.stroke(); cr.restore()
+        color(cr, surface); cr.arc(0, 0, 11, 0, math.tau); cr.fill()
+        color(cr, accent); cr.arc(0, 0, 6, 0, math.tau); cr.fill()
+        cr.restore()
 
     def draw_weather(self,cr,w,h):
-        data=self.app.weather_data;accent,fg,muted=self.app.colors[3:6]
-        kind,label=weather_condition(data.get('code'),data.get('day',True))
-        # Serpantinum's diagonal weather composition, kept transparent.
-        cr.save();cr.translate(150,69);cr.rotate(.32)
-        color(cr,accent,.35);cr.set_line_width(2)
-        rounded(cr,-124,-43,248,86,43);cr.stroke();cr.restore()
-        cr.save();cr.translate(83,46);cr.scale(.85,.85)
-        weather_icon(cr,0,0,kind,data.get('day',True),accent,fg);cr.restore()
-        value=data.get('temperature');value=f'{value:.0f}°' if value is not None else '—°'
-        fitted_text(cr,value,210,104,59,fg,126,center=True)
-        city=data.get('city','Weather')
-        fitted_text(cr,city,150,149,15,fg,270,center=True)
-        status=label if data else ('Unavailable' if self.app.weather_offline else 'Loading…')
-        degrees=lambda value:'—' if value is None else f'{value:.0f}°'
-        fitted_text(cr,f"{status} · ↑{degrees(data.get('high'))} ↓{degrees(data.get('low'))}",150,168,12,muted,275,center=True)
-        text(cr,'Offline · last reading' if self.app.weather_offline and data else 'Open-Meteo',150,184,9,muted,center=True)
+        weather_face(cr, self.app.weather_data, self.app.colors, self.app.weather_offline)
 
     def draw_github_activity(self, cr, w, h, activity, commits):
         accent, fg, muted = self.app.colors[3:6]
@@ -413,6 +574,125 @@ class Surface:
                 fitted_text(cr, detail, 38, y+18, 11, muted, w-58)
         text(cr, 'Cached · offline' if commits.get('stale') else 'Public authored commits · refreshed every 10 min', 14, h-12, 10, muted)
 
+    def draw_music_player(self, cr, w, h, data):
+        accent, fg, muted = self.app.colors[3:6]
+        playing = data.get('status') == 'playing'
+        cr.save(); cr.translate(79, 86)
+        # Die-cut sleeve: scalloped edge, cropped artwork or a grooved vinyl disc.
+        for i in range(241):
+            angle = i*math.tau/240
+            radius = 66+4*math.cos(10*angle)
+            cr.line_to(radius*math.cos(angle), radius*math.sin(angle))
+        cr.close_path(); color(cr, accent); cr.set_line_width(5); cr.stroke_preserve(); cr.clip()
+        cover = data.get('cover')
+        if cover:
+            cw, ch = cover.get_width(), cover.get_height()
+            scale = 142/min(cw, ch)
+            cr.scale(scale, scale)
+            Gdk.cairo_set_source_pixbuf(cr, cover, -cw/2, -ch/2); cr.paint()
+        else:
+            for radius in range(30, 67, 7):
+                color(cr, muted, .5); cr.set_line_width(2)
+                cr.arc(0, 0, radius, 0, math.tau); cr.stroke()
+            color(cr, accent); cr.arc(0, 0, 22, 0, math.tau); cr.fill()
+            color(cr, self.app.colors[1]); cr.arc(0, 0, 6, 0, math.tau); cr.fill()
+        cr.restore()
+        cr.save(); cr.translate(168, 0)
+        width = w-184
+        label = {'playing':'NOW PLAYING', 'paused':'PAUSED'}.get(data.get('status'), 'MUSIC PLAYER')
+        text(cr, label, 0, 28, 11, accent)
+        for i, size in enumerate((7,15,10,18,8)):
+            length = size if playing else 4
+            color(cr, accent); rounded(cr, width-40+8*i, 24-length/2, 4, length, 2); cr.fill()
+        for y, value, size, shade in ((65, data.get('title') or data.get('instance') or 'Nothing playing', 24, fg),
+                                      (91, data.get('artist') or data.get('error') or data.get('instance') or 'MPRIS', 15, muted)):
+            cr.select_font_face('Google Sans'); cr.set_font_size(size)
+            if cr.text_extents(value).width > width:
+                while value and cr.text_extents(value+'…').width > width:
+                    value = value[:-1]
+                value += '…'
+            text(cr, value, 0, y, size, shade)
+        length, position = data.get('length'), data.get('position')
+        cr.set_line_cap(cairo.LINE_CAP_ROUND); cr.set_line_width(4)
+        color(cr, muted, .4); cr.move_to(0, 121); cr.line_to(width, 121); cr.stroke()
+        if length and position is not None:
+            end = round(width*min(1, position/length))
+            color(cr, accent)
+            for i in range(end+1):
+                cr.line_to(i, 121 + (4*math.sin(i*.26) if playing else 0))
+            cr.stroke(); cr.move_to(end, 111); cr.line_to(end, 131); cr.stroke()
+        def stamp(value):
+            return '—' if value is None else f'{int(value)//60}:{int(value)%60:02}'
+        text(cr, stamp(position), 0, 151, 12, muted)
+        text(cr, stamp(length), width-44, 151, 12, muted)
+        cr.restore()
+
+    def draw_system_uptime(self, cr, w, h, data):
+        accent, fg, muted = self.app.colors[3:6]
+        seconds = data.get('seconds')
+        if seconds is None:
+            values = ['—']*3
+            detail = 'Waiting for system uptime'
+        else:
+            minutes = int(seconds)//60
+            values = [str(minutes//1440), f'{minutes//60%24:02}', f'{minutes%60:02}']
+            boot = dt.datetime.now() - dt.timedelta(seconds=seconds)
+            detail = boot.strftime('Booted %d %b  ·  %H:%M')
+        cr.save()
+        cr.set_line_cap(cairo.LINE_CAP_ROUND)
+        # A 24-petal dial counts complete hours of this uptime day.
+        for i in range(24):
+            cr.save(); cr.translate(71, 78); cr.rotate(i*math.tau/24)
+            color(cr, accent, 1 if seconds is not None and i < int(seconds//3600)%24 else .28)
+            cr.set_line_width(6); cr.move_to(0,-48); cr.line_to(0, -61 if not i%6 else -56); cr.stroke()
+            cr.restore()
+        fitted_text(cr, values[0], 71, 84, 38, fg, 76, center=True)
+        text(cr, 'DAY' if values[0]=='1' else 'DAYS', 71, 103, 10, muted, center=True)
+        text(cr, 'SYSTEM UPTIME', 153, 36, 12, accent)
+        for index, (label, value) in enumerate(zip(('HOURS','MINUTES'), values[1:])):
+            x = 187 + index*92
+            fitted_text(cr, value, x, 89, 51, fg, 75, center=True)
+            text(cr, label, x, 106, 10, muted, center=True)
+        for y in (65, 81):
+            color(cr, accent); cr.arc(233, y, 3, 0, math.tau); cr.fill()
+        fitted_text(cr, detail, 153, 135, 13, muted, w-162)
+        cr.restore()
+
+    def draw_network_graph(self, cr, w, h, data):
+        from server_status import format_rate
+        accent, fg, muted = self.app.colors[3:6]
+        history = data.get('history', {})
+        peak = max([1] + [n for key in ('rx', 'tx') for n in history.get(key, []) if n is not None])
+        mid = 118
+        cr.save()
+        cr.set_line_cap(cairo.LINE_CAP_ROUND)
+        # A shared zero line: download grows up, upload down. Dots mark missing samples.
+        for i in range(40):
+            x = 16 + i*(w-32)/39
+            color(cr, muted, .48)
+            cr.arc(x, mid, 1.4, 0, math.tau); cr.fill()
+        for col, (key, name, shade, sign) in enumerate((('rx','DOWNLOAD',accent,-1), ('tx','UPLOAD',fg,1))):
+            x = 14 + col*w/2
+            cr.save(); cr.translate(x+10, 19); cr.scale(1, -sign)
+            color(cr, shade); cr.set_line_width(3)
+            cr.move_to(0,-7); cr.line_to(0,7)
+            cr.move_to(-6,1); cr.line_to(0,7); cr.line_to(6,1); cr.stroke(); cr.restore()
+            text(cr, name, x+28, 23, 11, muted)
+            rate = data.get(key)
+            fitted_text(cr, format_rate(rate) if rate is not None else '—', x, 55, 27, shade, w/2-26)
+            samples = history.get(key, [])[-40:]
+            for i, rate in enumerate(samples, 40-len(samples)):
+                if rate is None:
+                    continue
+                px = 16 + i*(w-32)/39
+                length = 1 + 44*rate/peak
+                color(cr, shade, .3+.7*i/39)
+                cr.set_line_width(5.5)
+                cr.move_to(px, mid+sign*6); cr.line_to(px, mid+sign*(6+length)); cr.stroke()
+        text(cr, 'NETWORK  /  ALL INTERFACES', 14, h-10, 10, muted)
+        text(cr, '40 SAMPLES' if history else 'WAITING', w-83, h-10, 10, accent)
+        cr.restore()
+
     def draw_information(self,cr,w,h,kind):
         import calendar
         from widget_feeds import FAMILIES, number
@@ -420,6 +700,12 @@ class Surface:
         accent,fg,muted=self.app.colors[3:6]
         feed=getattr(self.app,'feeds',None)
         data=feed.data.get(FAMILIES.get(kind),{}) if feed else {}
+        if kind == 'music_player':
+            return self.draw_music_player(cr, w, h, data)
+        if kind == 'system_uptime':
+            return self.draw_system_uptime(cr, w, h, data)
+        if kind == 'network_graph':
+            return self.draw_network_graph(cr, w, h, data)
         title=layouts.SPECS[kind][0]
         fitted_text(cr,title.upper(),14,23,11,muted,w-28)
         if kind=='calendar':
@@ -446,23 +732,31 @@ class Surface:
             return
         if kind == 'app_activity':
             from app_activity import duration
-            text(cr, duration(data['total']), 14, 64, 34, accent)
-            text(cr, 'Today' if data['enabled'] else 'Paused', w-72, 60, 13, muted)
-            peak = max(data['bars']) or 1
+            from activity_apps import pixbuf
+            from activity_chart import hour_column
+            text(cr, duration(data['total']), 14, 70, 40, accent)
+            text(cr, 'Today' if data['enabled'] else 'Paused', w-72, 64, 15, muted)
+            step = (w-28)/24
             for i, seconds in enumerate(data['bars']):
-                height = 5+seconds/peak*40
-                color(cr, accent, .9 if seconds else .18)
-                rounded(cr, 14+i*13, 125-height, 9, height, 4); cr.fill()
-            for i in (0,6,12,18):
-                text(cr, f'{i:02}:00', 14+i*13, 141, 10, muted)
+                hour_column(cr, 14+i*step, 200, step, seconds, accent)
+                if not i % 3:
+                    text(cr, f'{i:02}:00', 14+i*step, 216, 12, muted)
             if not data['apps']:
-                fitted_text(cr, 'No focus time yet' if data['enabled'] else 'Resume in Settings → App activity', 14, 185, 13, fg, w-28)
-            for i, (name, amount) in enumerate(data['apps'][:4]):
-                y = 172 + i*26
-                fitted_text(cr, name, 14, y, 13, fg, 142)
-                color(cr, accent, .22); rounded(cr, 166, y-9, 87, 8, 4); cr.fill()
-                color(cr, accent); rounded(cr, 166, y-9, max(8,87*amount/data['total']), 8, 4); cr.fill()
-                text(cr, duration(amount), 266, y, 12, muted)
+                fitted_text(cr, 'No focus time yet' if data['enabled'] else 'Resume in Settings → App activity', 14, 258, 16, fg, w-28)
+            for i, (raw, amount) in enumerate(data['apps'][:4]):
+                name, icon = data.get('metadata', {}).get(raw, (raw, None))
+                image = pixbuf(icon, 48) if icon else None
+                y = 252 + i*37
+                if image:
+                    cr.save()
+                    cr.translate(14, y-18)
+                    cr.scale(26/image.get_width(), 26/image.get_height())
+                    Gdk.cairo_set_source_pixbuf(cr, image, 0, 0); cr.paint()
+                    cr.restore()
+                fitted_text(cr, name, 50, y, 16, fg, 164)
+                color(cr, accent, .22); rounded(cr, 224, y-10, 155, 9, 4); cr.fill()
+                color(cr, accent); rounded(cr, 224, y-10, max(5,155*amount/data['total']), 9, 4); cr.fill()
+                text(cr, duration(amount), 394, y, 15, muted)
             return
         if kind == 'github_streak':
             fitted_text(cr,'@'+data['username'],14,49,17,fg,w-28)
@@ -613,7 +907,7 @@ class Widgets(Gtk.Application):
     def __init__(self):
         super().__init__(application_id='local.homelet.DesktopWidgets',flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
         self.views={};self.editor=None;self.chooser=None;self.layout={};self.monitors={};self.monitor_scales={};self.prepare_timer=None;self.monitor_watches={};self.monitor_refresh=None
-        self.weather_data={};self.weather_offline=False;self.fetching=False;self.weather_updated=0
+        self.weather_data={};self.weather_offline=False;self.fetching=False;self.weather_due=0;self.weather_retry=0
         self.feeds=Feeds(GLib.idle_add,self.redraw)
         self.colors=palettes.PALETTES[palettes.selected()]
         self.audio=Spectrum(self.redraw_audio);self.minute=None
@@ -768,11 +1062,11 @@ class Widgets(Gtk.Application):
                 data=self.metrics.sample(wanted)
                 GLib.idle_add(self.got_metrics,data)
             threading.Thread(target=sample,daemon=True).start()
-        if 'weather' in kinds and not self.fetching and time.time()-self.weather_updated>600:
+        if 'weather' in kinds and not self.fetching and time.monotonic()>=self.weather_due:
             self.fetching=True
             def fetch():
                 try:result=weather.weather(details=True);error=False
-                except (OSError,ValueError,KeyError,TypeError):result=None;error=True
+                except weather.ERRORS:result=None;error=True
                 GLib.idle_add(self.got_weather,result,error)
             threading.Thread(target=fetch,daemon=True).start()
 
@@ -806,7 +1100,9 @@ class Widgets(Gtk.Application):
         return active
 
     def got_weather(self,result,error):
-        self.fetching=False;self.weather_updated=time.time();self.weather_offline=error
+        self.fetching=False;self.weather_offline=error
+        self.weather_retry=weather.retry_delay(self.weather_retry) if error else 0
+        self.weather_due=time.monotonic()+(self.weather_retry or 600)
         if result:self.weather_data=result
         self.redraw();return False
 

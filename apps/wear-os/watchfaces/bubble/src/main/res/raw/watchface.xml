@@ -1,12 +1,12 @@
 <?xml version='1.0' encoding='utf-8'?>
 <WatchFace width="450" height="450">
   <Scene backgroundColor="#000000">
-    <Group name="bubble_clock" x="109" y="97" width="232" height="256">
+    <Group name="bubble_clock" x="99" y="86" width="252" height="278">
       <Variant mode="AMBIENT" target="alpha" value="130" />
-      <Group name="hour_tens" x="0" y="0" width="128" height="150" angle="7">
-        <PartText x="0" y="0" width="128" height="150">
+      <Group name="hour_tens" x="0" y="0" width="140" height="164" angle="7">
+        <PartText x="0" y="0" width="140" height="164">
           <Text align="CENTER" maxLines="1">
-            <Font family="homelet_bubble" size="172" color="#CBCBCB">
+            <Font family="homelet_bubble" size="186" color="#CBCBCB">
               <Outline color="#000000" width="5">
                 <Template>%d<Parameter expression="floor(([IS_24_HOUR_MODE] ? [HOUR_0_23] : [HOUR_1_12]) / 10)" />
                 </Template>
@@ -14,19 +14,19 @@
             </Font>
           </Text>
         </PartText>
-        <PartText x="0" y="0" width="128" height="150">
+        <PartText x="0" y="0" width="140" height="164">
           <Text align="CENTER" maxLines="1">
-            <Font family="homelet_bubble" size="172" color="#CBCBCB">
+            <Font family="homelet_bubble" size="186" color="#CBCBCB">
               <Template>%d<Parameter expression="floor(([IS_24_HOUR_MODE] ? [HOUR_0_23] : [HOUR_1_12]) / 10)" />
               </Template>
             </Font>
           </Text>
         </PartText>
       </Group>
-      <Group name="hour_units" x="104" y="0" width="128" height="150" angle="7">
-        <PartText x="0" y="0" width="128" height="150">
+      <Group name="hour_units" x="112" y="0" width="140" height="164" angle="7">
+        <PartText x="0" y="0" width="140" height="164">
           <Text align="CENTER" maxLines="1">
-            <Font family="homelet_bubble" size="172" color="#DDDDDD">
+            <Font family="homelet_bubble" size="186" color="#DDDDDD">
               <Outline color="#000000" width="5">
                 <Template>%d<Parameter expression="([IS_24_HOUR_MODE] ? [HOUR_0_23] : [HOUR_1_12]) % 10" />
                 </Template>
@@ -34,19 +34,19 @@
             </Font>
           </Text>
         </PartText>
-        <PartText x="0" y="0" width="128" height="150">
+        <PartText x="0" y="0" width="140" height="164">
           <Text align="CENTER" maxLines="1">
-            <Font family="homelet_bubble" size="172" color="#DDDDDD">
+            <Font family="homelet_bubble" size="186" color="#DDDDDD">
               <Template>%d<Parameter expression="([IS_24_HOUR_MODE] ? [HOUR_0_23] : [HOUR_1_12]) % 10" />
               </Template>
             </Font>
           </Text>
         </PartText>
       </Group>
-      <Group name="minute_tens" x="0" y="106" width="128" height="150" angle="0">
-        <PartText x="0" y="0" width="128" height="150">
+      <Group name="minute_tens" x="0" y="114" width="140" height="164" angle="0">
+        <PartText x="0" y="0" width="140" height="164">
           <Text align="CENTER" maxLines="1">
-            <Font family="homelet_bubble" size="172" color="#F2F2F2">
+            <Font family="homelet_bubble" size="186" color="#F2F2F2">
               <Outline color="#000000" width="5">
                 <Template>%d<Parameter expression="floor([MINUTE] / 10)" />
                 </Template>
@@ -54,19 +54,19 @@
             </Font>
           </Text>
         </PartText>
-        <PartText x="0" y="0" width="128" height="150">
+        <PartText x="0" y="0" width="140" height="164">
           <Text align="CENTER" maxLines="1">
-            <Font family="homelet_bubble" size="172" color="#F2F2F2">
+            <Font family="homelet_bubble" size="186" color="#F2F2F2">
               <Template>%d<Parameter expression="floor([MINUTE] / 10)" />
               </Template>
             </Font>
           </Text>
         </PartText>
       </Group>
-      <Group name="minute_units" x="104" y="106" width="128" height="150" angle="-7">
-        <PartText x="0" y="0" width="128" height="150">
+      <Group name="minute_units" x="112" y="114" width="140" height="164" angle="-7">
+        <PartText x="0" y="0" width="140" height="164">
           <Text align="CENTER" maxLines="1">
-            <Font family="homelet_bubble" size="172" color="#999999">
+            <Font family="homelet_bubble" size="186" color="#999999">
               <Outline color="#000000" width="5">
                 <Template>%d<Parameter expression="[MINUTE] % 10" />
                 </Template>
@@ -74,9 +74,9 @@
             </Font>
           </Text>
         </PartText>
-        <PartText x="0" y="0" width="128" height="150">
+        <PartText x="0" y="0" width="140" height="164">
           <Text align="CENTER" maxLines="1">
-            <Font family="homelet_bubble" size="172" color="#999999">
+            <Font family="homelet_bubble" size="186" color="#999999">
               <Template>%d<Parameter expression="[MINUTE] % 10" />
               </Template>
             </Font>
@@ -84,82 +84,80 @@
         </PartText>
       </Group>
     </Group>
-    <PartImage x="22" y="97" width="84" height="84" name="slot_background_1">
+    <PartDraw name="arc_1" x="0" y="0" width="220" height="196">
       <Variant mode="AMBIENT" target="alpha" value="0" />
-      <Image resource="pixel_shape_1" />
-    </PartImage>
-    <PartImage x="22" y="97" width="84" height="84" name="slot_outline_1" alpha="0">
-      <Variant mode="AMBIENT" target="alpha" value="200" />
-      <Image resource="pixel_outline_1" />
-    </PartImage>
-    <ComplicationSlot x="22" y="97" width="84" height="84" slotId="1" displayName="@string/slot_1" supportedTypes="SHORT_TEXT RANGED_VALUE MONOCHROMATIC_IMAGE EMPTY" isCustomizable="TRUE">
+      <Arc centerX="225" centerY="225" width="400" height="400" startAngle="315" endAngle="352">
+        <Stroke color="#646875" thickness="8" cap="ROUND" />
+      </Arc>
+      <Ellipse x="81" y="81" width="5" height="5">
+        <Fill color="#15171D" />
+      </Ellipse>
+    </PartDraw>
+    <PartDraw name="rim_1" x="0" y="0" width="220" height="196" alpha="0">
+      <Variant mode="AMBIENT" target="alpha" value="150" />
+      <Arc centerX="225" centerY="225" width="400" height="400" startAngle="315" endAngle="352">
+        <Stroke color="#909093" thickness="2" cap="ROUND" />
+      </Arc>
+    </PartDraw>
+    <ComplicationSlot x="0" y="0" width="220" height="196" slotId="1" displayName="@string/slot_1" supportedTypes="SHORT_TEXT RANGED_VALUE MONOCHROMATIC_IMAGE EMPTY" isCustomizable="TRUE">
       <Variant mode="AMBIENT" target="alpha" value="155" />
-      <BoundingOval x="0" y="0" width="84" height="84" />
+      <BoundingArc centerX="225" centerY="225" width="442" height="442" startAngle="289" endAngle="352" thickness="42" isRoundEdge="TRUE" />
       <DefaultProviderPolicy defaultSystemProvider="WATCH_BATTERY" defaultSystemProviderType="SHORT_TEXT" />
       <Complication type="SHORT_TEXT">
-        <PartImage x="31" y="8" width="22" height="22">
+        <PartImage x="25" y="153" width="20" height="20" angle="-72">
           <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
         </PartImage>
-        <PartText x="4" y="32" width="76" height="27">
+        <PartText x="21" y="103" width="72" height="30" angle="-57.5">
           <Text align="CENTER" ellipsis="TRUE" maxLines="1">
-            <Font family="SYNC_TO_DEVICE" size="22" color="#D5D5D5">
+            <Font family="SYNC_TO_DEVICE" size="19" color="#F2F2F5">
               <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-              </Template>
-            </Font>
-          </Text>
-        </PartText>
-        <PartText x="4" y="52" width="76" height="18">
-          <Text align="CENTER" ellipsis="TRUE" maxLines="1">
-            <Font family="SYNC_TO_DEVICE" size="11" color="#A8A8A8">
-              <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
               </Template>
             </Font>
           </Text>
         </PartText>
       </Complication>
       <Complication type="RANGED_VALUE">
-        <PartImage x="31" y="8" width="22" height="22">
+        <PartImage x="25" y="153" width="20" height="20" angle="-72">
           <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
         </PartImage>
-        <PartText x="4" y="32" width="76" height="27">
+        <PartText x="21" y="103" width="72" height="30" angle="-57.5">
           <Text align="CENTER" ellipsis="TRUE" maxLines="1">
-            <Font family="SYNC_TO_DEVICE" size="22" color="#D5D5D5">
+            <Font family="SYNC_TO_DEVICE" size="19" color="#F2F2F5">
               <Template>%s<Parameter expression="[COMPLICATION.TEXT] != &quot;&quot; ? [COMPLICATION.TEXT] : [COMPLICATION.RANGED_VALUE_VALUE]" />
               </Template>
             </Font>
           </Text>
         </PartText>
-        <PartText x="4" y="52" width="76" height="18">
-          <Text align="CENTER" ellipsis="TRUE" maxLines="1">
-            <Font family="SYNC_TO_DEVICE" size="11" color="#A8A8A8">
-              <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
-              </Template>
-            </Font>
-          </Text>
-        </PartText>
+        <PartDraw x="0" y="0" width="220" height="196">
+          <Variant mode="AMBIENT" target="alpha" value="0" />
+          <Arc centerX="225" centerY="225" width="400" height="400" startAngle="315" endAngle="352">
+            <Stroke color="#E1E3F0" thickness="8" cap="ROUND" />
+            <Transform target="endAngle" value="([COMPLICATION.RANGED_VALUE_MAX] &lt;= [COMPLICATION.RANGED_VALUE_MIN] || [COMPLICATION.RANGED_VALUE_VALUE] &lt;= [COMPLICATION.RANGED_VALUE_MIN]) ? 315.01 : ([COMPLICATION.RANGED_VALUE_VALUE] &gt;= [COMPLICATION.RANGED_VALUE_MAX] ? 352 : 315 + 37 * ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]))" />
+          </Arc>
+        </PartDraw>
       </Complication>
       <Complication type="MONOCHROMATIC_IMAGE">
-        <PartImage x="22" y="22" width="40" height="40">
+        <PartImage x="35" y="118" width="26" height="26" angle="-62">
           <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
         </PartImage>
       </Complication>
       <Complication type="EMPTY">
-        <PartText x="4" y="28" width="76" height="30">
-          <Text align="CENTER">
-            <Font family="SYNC_TO_DEVICE" size="20" color="#A8A8A8">—</Font>
+        <PartText x="21" y="103" width="72" height="30" angle="-57.5">
+          <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+            <Font family="SYNC_TO_DEVICE" size="19" color="#F2F2F5">—</Font>
           </Text>
         </PartText>
       </Complication>
     </ComplicationSlot>
-    <PartImage x="14" y="183" width="84" height="84" name="slot_background_2">
+    <PartImage x="8" y="183" width="84" height="84" name="slot_background_2">
       <Variant mode="AMBIENT" target="alpha" value="0" />
       <Image resource="pixel_shape_2" />
     </PartImage>
-    <PartImage x="14" y="183" width="84" height="84" name="slot_outline_2" alpha="0">
+    <PartImage x="8" y="183" width="84" height="84" name="slot_outline_2" alpha="0">
       <Variant mode="AMBIENT" target="alpha" value="200" />
       <Image resource="pixel_outline_2" />
     </PartImage>
-    <ComplicationSlot x="14" y="183" width="84" height="84" slotId="2" displayName="@string/slot_2" supportedTypes="SHORT_TEXT RANGED_VALUE MONOCHROMATIC_IMAGE EMPTY" isCustomizable="TRUE">
+    <ComplicationSlot x="8" y="183" width="84" height="84" slotId="2" displayName="@string/slot_2" supportedTypes="SHORT_TEXT RANGED_VALUE MONOCHROMATIC_IMAGE EMPTY" isCustomizable="TRUE">
       <Variant mode="AMBIENT" target="alpha" value="155" />
       <BoundingOval x="0" y="0" width="84" height="84" />
       <DefaultProviderPolicy defaultSystemProvider="STEP_COUNT" defaultSystemProviderType="SHORT_TEXT" />
@@ -218,149 +216,145 @@
         </PartText>
       </Complication>
     </ComplicationSlot>
-    <PartImage x="22" y="269" width="84" height="84" name="slot_background_3">
+    <PartDraw name="arc_3" x="0" y="254" width="220" height="196">
       <Variant mode="AMBIENT" target="alpha" value="0" />
-      <Image resource="pixel_shape_3" />
-    </PartImage>
-    <PartImage x="22" y="269" width="84" height="84" name="slot_outline_3" alpha="0">
-      <Variant mode="AMBIENT" target="alpha" value="200" />
-      <Image resource="pixel_outline_3" />
-    </PartImage>
-    <ComplicationSlot x="22" y="269" width="84" height="84" slotId="3" displayName="@string/slot_3" supportedTypes="SHORT_TEXT RANGED_VALUE MONOCHROMATIC_IMAGE EMPTY" isCustomizable="TRUE">
+      <Arc centerX="225" centerY="-29" width="400" height="400" startAngle="215" endAngle="252">
+        <Stroke color="#646875" thickness="8" cap="ROUND" />
+      </Arc>
+      <Ellipse x="108" y="132" width="5" height="5">
+        <Fill color="#15171D" />
+      </Ellipse>
+    </PartDraw>
+    <PartDraw name="rim_3" x="0" y="254" width="220" height="196" alpha="0">
+      <Variant mode="AMBIENT" target="alpha" value="150" />
+      <Arc centerX="225" centerY="-29" width="400" height="400" startAngle="215" endAngle="252">
+        <Stroke color="#909093" thickness="2" cap="ROUND" />
+      </Arc>
+    </PartDraw>
+    <ComplicationSlot x="0" y="254" width="220" height="196" slotId="3" displayName="@string/slot_3" supportedTypes="SHORT_TEXT RANGED_VALUE MONOCHROMATIC_IMAGE EMPTY" isCustomizable="TRUE">
       <Variant mode="AMBIENT" target="alpha" value="155" />
-      <BoundingOval x="0" y="0" width="84" height="84" />
+      <BoundingArc centerX="225" centerY="-29" width="442" height="442" startAngle="188" endAngle="252" thickness="42" isRoundEdge="TRUE" />
       <DefaultProviderPolicy defaultSystemProvider="DATE" defaultSystemProviderType="SHORT_TEXT" />
       <Complication type="SHORT_TEXT">
-        <PartImage x="31" y="8" width="22" height="22">
+        <PartImage x="187" y="159" width="20" height="20" angle="8">
           <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
         </PartImage>
-        <PartText x="4" y="32" width="76" height="27">
+        <PartText x="113" y="140" width="72" height="30" angle="22.5">
           <Text align="CENTER" ellipsis="TRUE" maxLines="1">
-            <Font family="SYNC_TO_DEVICE" size="22" color="#D5D5D5">
+            <Font family="SYNC_TO_DEVICE" size="19" color="#F2F2F5">
               <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-              </Template>
-            </Font>
-          </Text>
-        </PartText>
-        <PartText x="4" y="52" width="76" height="18">
-          <Text align="CENTER" ellipsis="TRUE" maxLines="1">
-            <Font family="SYNC_TO_DEVICE" size="11" color="#A8A8A8">
-              <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
               </Template>
             </Font>
           </Text>
         </PartText>
       </Complication>
       <Complication type="RANGED_VALUE">
-        <PartImage x="31" y="8" width="22" height="22">
+        <PartImage x="187" y="159" width="20" height="20" angle="8">
           <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
         </PartImage>
-        <PartText x="4" y="32" width="76" height="27">
+        <PartText x="113" y="140" width="72" height="30" angle="22.5">
           <Text align="CENTER" ellipsis="TRUE" maxLines="1">
-            <Font family="SYNC_TO_DEVICE" size="22" color="#D5D5D5">
+            <Font family="SYNC_TO_DEVICE" size="19" color="#F2F2F5">
               <Template>%s<Parameter expression="[COMPLICATION.TEXT] != &quot;&quot; ? [COMPLICATION.TEXT] : [COMPLICATION.RANGED_VALUE_VALUE]" />
               </Template>
             </Font>
           </Text>
         </PartText>
-        <PartText x="4" y="52" width="76" height="18">
-          <Text align="CENTER" ellipsis="TRUE" maxLines="1">
-            <Font family="SYNC_TO_DEVICE" size="11" color="#A8A8A8">
-              <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
-              </Template>
-            </Font>
-          </Text>
-        </PartText>
+        <PartDraw x="0" y="0" width="220" height="196">
+          <Variant mode="AMBIENT" target="alpha" value="0" />
+          <Arc centerX="225" centerY="-29" width="400" height="400" startAngle="215" endAngle="252">
+            <Stroke color="#E1E3F0" thickness="8" cap="ROUND" />
+            <Transform target="endAngle" value="([COMPLICATION.RANGED_VALUE_MAX] &lt;= [COMPLICATION.RANGED_VALUE_MIN] || [COMPLICATION.RANGED_VALUE_VALUE] &lt;= [COMPLICATION.RANGED_VALUE_MIN]) ? 215.01 : ([COMPLICATION.RANGED_VALUE_VALUE] &gt;= [COMPLICATION.RANGED_VALUE_MAX] ? 252 : 215 + 37 * ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]))" />
+          </Arc>
+        </PartDraw>
       </Complication>
       <Complication type="MONOCHROMATIC_IMAGE">
-        <PartImage x="22" y="22" width="40" height="40">
+        <PartImage x="150" y="148" width="26" height="26" angle="18">
           <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
         </PartImage>
       </Complication>
       <Complication type="EMPTY">
-        <PartText x="4" y="28" width="76" height="30">
-          <Text align="CENTER">
-            <Font family="SYNC_TO_DEVICE" size="20" color="#A8A8A8">—</Font>
+        <PartText x="113" y="140" width="72" height="30" angle="22.5">
+          <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+            <Font family="SYNC_TO_DEVICE" size="19" color="#F2F2F5">—</Font>
           </Text>
         </PartText>
       </Complication>
     </ComplicationSlot>
-    <PartImage x="344" y="97" width="84" height="84" name="slot_background_4">
+    <PartDraw name="arc_4" x="230" y="0" width="220" height="196">
       <Variant mode="AMBIENT" target="alpha" value="0" />
-      <Image resource="pixel_shape_4" />
-    </PartImage>
-    <PartImage x="344" y="97" width="84" height="84" name="slot_outline_4" alpha="0">
-      <Variant mode="AMBIENT" target="alpha" value="200" />
-      <Image resource="pixel_outline_4" />
-    </PartImage>
-    <ComplicationSlot x="344" y="97" width="84" height="84" slotId="4" displayName="@string/slot_4" supportedTypes="SHORT_TEXT RANGED_VALUE MONOCHROMATIC_IMAGE EMPTY" isCustomizable="TRUE">
+      <Arc centerX="-5" centerY="225" width="400" height="400" startAngle="35" endAngle="72">
+        <Stroke color="#646875" thickness="8" cap="ROUND" />
+      </Arc>
+      <Ellipse x="107" y="59" width="5" height="5">
+        <Fill color="#15171D" />
+      </Ellipse>
+    </PartDraw>
+    <PartDraw name="rim_4" x="230" y="0" width="220" height="196" alpha="0">
+      <Variant mode="AMBIENT" target="alpha" value="150" />
+      <Arc centerX="-5" centerY="225" width="400" height="400" startAngle="35" endAngle="72">
+        <Stroke color="#909093" thickness="2" cap="ROUND" />
+      </Arc>
+    </PartDraw>
+    <ComplicationSlot x="230" y="0" width="220" height="196" slotId="4" displayName="@string/slot_4" supportedTypes="SHORT_TEXT RANGED_VALUE MONOCHROMATIC_IMAGE EMPTY" isCustomizable="TRUE">
       <Variant mode="AMBIENT" target="alpha" value="155" />
-      <BoundingOval x="0" y="0" width="84" height="84" />
+      <BoundingArc centerX="-5" centerY="225" width="442" height="442" startAngle="8" endAngle="72" thickness="42" isRoundEdge="TRUE" />
       <DefaultProviderPolicy defaultSystemProvider="HEART_RATE" defaultSystemProviderType="SHORT_TEXT" />
       <Complication type="SHORT_TEXT">
-        <PartImage x="31" y="8" width="22" height="22">
+        <PartImage x="13" y="17" width="20" height="20" angle="8">
           <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
         </PartImage>
-        <PartText x="4" y="32" width="76" height="27">
+        <PartText x="35" y="26" width="72" height="30" angle="22.5">
           <Text align="CENTER" ellipsis="TRUE" maxLines="1">
-            <Font family="SYNC_TO_DEVICE" size="22" color="#D5D5D5">
+            <Font family="SYNC_TO_DEVICE" size="19" color="#F2F2F5">
               <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-              </Template>
-            </Font>
-          </Text>
-        </PartText>
-        <PartText x="4" y="52" width="76" height="18">
-          <Text align="CENTER" ellipsis="TRUE" maxLines="1">
-            <Font family="SYNC_TO_DEVICE" size="11" color="#A8A8A8">
-              <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
               </Template>
             </Font>
           </Text>
         </PartText>
       </Complication>
       <Complication type="RANGED_VALUE">
-        <PartImage x="31" y="8" width="22" height="22">
+        <PartImage x="13" y="17" width="20" height="20" angle="8">
           <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
         </PartImage>
-        <PartText x="4" y="32" width="76" height="27">
+        <PartText x="35" y="26" width="72" height="30" angle="22.5">
           <Text align="CENTER" ellipsis="TRUE" maxLines="1">
-            <Font family="SYNC_TO_DEVICE" size="22" color="#D5D5D5">
+            <Font family="SYNC_TO_DEVICE" size="19" color="#F2F2F5">
               <Template>%s<Parameter expression="[COMPLICATION.TEXT] != &quot;&quot; ? [COMPLICATION.TEXT] : [COMPLICATION.RANGED_VALUE_VALUE]" />
               </Template>
             </Font>
           </Text>
         </PartText>
-        <PartText x="4" y="52" width="76" height="18">
-          <Text align="CENTER" ellipsis="TRUE" maxLines="1">
-            <Font family="SYNC_TO_DEVICE" size="11" color="#A8A8A8">
-              <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
-              </Template>
-            </Font>
-          </Text>
-        </PartText>
+        <PartDraw x="0" y="0" width="220" height="196">
+          <Variant mode="AMBIENT" target="alpha" value="0" />
+          <Arc centerX="-5" centerY="225" width="400" height="400" startAngle="35" endAngle="72">
+            <Stroke color="#E1E3F0" thickness="8" cap="ROUND" />
+            <Transform target="endAngle" value="([COMPLICATION.RANGED_VALUE_MAX] &lt;= [COMPLICATION.RANGED_VALUE_MIN] || [COMPLICATION.RANGED_VALUE_VALUE] &lt;= [COMPLICATION.RANGED_VALUE_MIN]) ? 35.01 : ([COMPLICATION.RANGED_VALUE_VALUE] &gt;= [COMPLICATION.RANGED_VALUE_MAX] ? 72 : 35 + 37 * ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]))" />
+          </Arc>
+        </PartDraw>
       </Complication>
       <Complication type="MONOCHROMATIC_IMAGE">
-        <PartImage x="22" y="22" width="40" height="40">
+        <PartImage x="44" y="22" width="26" height="26" angle="18">
           <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
         </PartImage>
       </Complication>
       <Complication type="EMPTY">
-        <PartText x="4" y="28" width="76" height="30">
-          <Text align="CENTER">
-            <Font family="SYNC_TO_DEVICE" size="20" color="#A8A8A8">—</Font>
+        <PartText x="35" y="26" width="72" height="30" angle="22.5">
+          <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+            <Font family="SYNC_TO_DEVICE" size="19" color="#F2F2F5">—</Font>
           </Text>
         </PartText>
       </Complication>
     </ComplicationSlot>
-    <PartImage x="352" y="183" width="84" height="84" name="slot_background_5">
+    <PartImage x="358" y="183" width="84" height="84" name="slot_background_5">
       <Variant mode="AMBIENT" target="alpha" value="0" />
       <Image resource="pixel_shape_5" />
     </PartImage>
-    <PartImage x="352" y="183" width="84" height="84" name="slot_outline_5" alpha="0">
+    <PartImage x="358" y="183" width="84" height="84" name="slot_outline_5" alpha="0">
       <Variant mode="AMBIENT" target="alpha" value="200" />
       <Image resource="pixel_outline_5" />
     </PartImage>
-    <ComplicationSlot x="352" y="183" width="84" height="84" slotId="5" displayName="@string/slot_5" supportedTypes="SHORT_TEXT RANGED_VALUE MONOCHROMATIC_IMAGE EMPTY" isCustomizable="TRUE">
+    <ComplicationSlot x="358" y="183" width="84" height="84" slotId="5" displayName="@string/slot_5" supportedTypes="SHORT_TEXT RANGED_VALUE MONOCHROMATIC_IMAGE EMPTY" isCustomizable="TRUE">
       <Variant mode="AMBIENT" target="alpha" value="155" />
       <BoundingOval x="0" y="0" width="84" height="84" />
       <DefaultProviderPolicy defaultSystemProvider="SUNRISE_SUNSET" defaultSystemProviderType="SHORT_TEXT" />
@@ -419,69 +413,67 @@
         </PartText>
       </Complication>
     </ComplicationSlot>
-    <PartImage x="344" y="269" width="84" height="84" name="slot_background_6">
+    <PartDraw name="arc_6" x="230" y="254" width="220" height="196">
       <Variant mode="AMBIENT" target="alpha" value="0" />
-      <Image resource="pixel_shape_6" />
-    </PartImage>
-    <PartImage x="344" y="269" width="84" height="84" name="slot_outline_6" alpha="0">
-      <Variant mode="AMBIENT" target="alpha" value="200" />
-      <Image resource="pixel_outline_6" />
-    </PartImage>
-    <ComplicationSlot x="344" y="269" width="84" height="84" slotId="6" displayName="@string/slot_6" supportedTypes="SHORT_TEXT RANGED_VALUE MONOCHROMATIC_IMAGE EMPTY" isCustomizable="TRUE">
+      <Arc centerX="-5" centerY="-29" width="400" height="400" startAngle="135" endAngle="172">
+        <Stroke color="#646875" thickness="8" cap="ROUND" />
+      </Arc>
+      <Ellipse x="134" y="110" width="5" height="5">
+        <Fill color="#15171D" />
+      </Ellipse>
+    </PartDraw>
+    <PartDraw name="rim_6" x="230" y="254" width="220" height="196" alpha="0">
+      <Variant mode="AMBIENT" target="alpha" value="150" />
+      <Arc centerX="-5" centerY="-29" width="400" height="400" startAngle="135" endAngle="172">
+        <Stroke color="#909093" thickness="2" cap="ROUND" />
+      </Arc>
+    </PartDraw>
+    <ComplicationSlot x="230" y="254" width="220" height="196" slotId="6" displayName="@string/slot_6" supportedTypes="SHORT_TEXT RANGED_VALUE MONOCHROMATIC_IMAGE EMPTY" isCustomizable="TRUE">
       <Variant mode="AMBIENT" target="alpha" value="155" />
-      <BoundingOval x="0" y="0" width="84" height="84" />
+      <BoundingArc centerX="-5" centerY="-29" width="442" height="442" startAngle="109" endAngle="172" thickness="42" isRoundEdge="TRUE" />
       <DefaultProviderPolicy defaultSystemProvider="DAY_OF_WEEK" defaultSystemProviderType="SHORT_TEXT" />
       <Complication type="SHORT_TEXT">
-        <PartImage x="31" y="8" width="22" height="22">
+        <PartImage x="175" y="23" width="20" height="20" angle="-72">
           <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
         </PartImage>
-        <PartText x="4" y="32" width="76" height="27">
+        <PartText x="127" y="63" width="72" height="30" angle="-57.5">
           <Text align="CENTER" ellipsis="TRUE" maxLines="1">
-            <Font family="SYNC_TO_DEVICE" size="22" color="#D5D5D5">
+            <Font family="SYNC_TO_DEVICE" size="19" color="#F2F2F5">
               <Template>%s<Parameter expression="[COMPLICATION.TEXT]" />
-              </Template>
-            </Font>
-          </Text>
-        </PartText>
-        <PartText x="4" y="52" width="76" height="18">
-          <Text align="CENTER" ellipsis="TRUE" maxLines="1">
-            <Font family="SYNC_TO_DEVICE" size="11" color="#A8A8A8">
-              <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
               </Template>
             </Font>
           </Text>
         </PartText>
       </Complication>
       <Complication type="RANGED_VALUE">
-        <PartImage x="31" y="8" width="22" height="22">
+        <PartImage x="175" y="23" width="20" height="20" angle="-72">
           <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
         </PartImage>
-        <PartText x="4" y="32" width="76" height="27">
+        <PartText x="127" y="63" width="72" height="30" angle="-57.5">
           <Text align="CENTER" ellipsis="TRUE" maxLines="1">
-            <Font family="SYNC_TO_DEVICE" size="22" color="#D5D5D5">
+            <Font family="SYNC_TO_DEVICE" size="19" color="#F2F2F5">
               <Template>%s<Parameter expression="[COMPLICATION.TEXT] != &quot;&quot; ? [COMPLICATION.TEXT] : [COMPLICATION.RANGED_VALUE_VALUE]" />
               </Template>
             </Font>
           </Text>
         </PartText>
-        <PartText x="4" y="52" width="76" height="18">
-          <Text align="CENTER" ellipsis="TRUE" maxLines="1">
-            <Font family="SYNC_TO_DEVICE" size="11" color="#A8A8A8">
-              <Template>%s<Parameter expression="[COMPLICATION.TITLE]" />
-              </Template>
-            </Font>
-          </Text>
-        </PartText>
+        <PartDraw x="0" y="0" width="220" height="196">
+          <Variant mode="AMBIENT" target="alpha" value="0" />
+          <Arc centerX="-5" centerY="-29" width="400" height="400" startAngle="135" endAngle="172">
+            <Stroke color="#E1E3F0" thickness="8" cap="ROUND" />
+            <Transform target="endAngle" value="([COMPLICATION.RANGED_VALUE_MAX] &lt;= [COMPLICATION.RANGED_VALUE_MIN] || [COMPLICATION.RANGED_VALUE_VALUE] &lt;= [COMPLICATION.RANGED_VALUE_MIN]) ? 135.01 : ([COMPLICATION.RANGED_VALUE_VALUE] &gt;= [COMPLICATION.RANGED_VALUE_MAX] ? 172 : 135 + 37 * ([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]))" />
+          </Arc>
+        </PartDraw>
       </Complication>
       <Complication type="MONOCHROMATIC_IMAGE">
-        <PartImage x="22" y="22" width="40" height="40">
+        <PartImage x="159" y="52" width="26" height="26" angle="-62">
           <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
         </PartImage>
       </Complication>
       <Complication type="EMPTY">
-        <PartText x="4" y="28" width="76" height="30">
-          <Text align="CENTER">
-            <Font family="SYNC_TO_DEVICE" size="20" color="#A8A8A8">—</Font>
+        <PartText x="127" y="63" width="72" height="30" angle="-57.5">
+          <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+            <Font family="SYNC_TO_DEVICE" size="19" color="#F2F2F5">—</Font>
           </Text>
         </PartText>
       </Complication>

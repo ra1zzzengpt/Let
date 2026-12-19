@@ -1,11 +1,21 @@
 #!/usr/bin/env python3
-"""One bounded request per Waybar interval; output Waybar JSON even offline."""
+"""Open-Meteo readings for widgets and the Waybar JSON stream."""
 import html
+from http.client import HTTPException
 import json
 import math
 from pathlib import Path
+import sys
+import time
 from urllib.parse import urlencode
 from urllib.request import urlopen
+
+ERRORS = (OSError, HTTPException, ValueError, KeyError, TypeError)
+
+
+def retry_delay(previous):
+    # The panel and widgets can start before DNS or Wi-Fi is ready.
+    return min(60, max(5, previous * 2))
 
 
 def weather(details=False):
@@ -45,7 +55,11 @@ def weather(details=False):
             try:
                 temp = float(hourly['temperature_2m'][i])
                 if not math.isfinite(temp): continue
-                forecast.append({'time': stamp, 'temperature': temp,
+                probabilities = hourly.get('precipitation_probability') or []
+                rain = probabilities[i] if i < len(probabilities) else None
+                if not isinstance(rain, (int, float)) or not 0 <= rain <= 100:
+                    rain = None
+                forecast.append({'time': stamp, 'temperature': temp, 'rain': rain,
                                  'code': hourly['weather_code'][i], 'day': hourly['is_day'][i] == 1})
             except (KeyError, IndexError, TypeError, ValueError):
                 continue
@@ -80,10 +94,20 @@ def panel(temperature,code,day,tooltip):
             'class':kind,'tooltip':html.escape(tooltip+'\nClick for forecast')}
 
 
+def run_panel(watch=False):
+    retry = 0
+    while True:
+        try:
+            result = weather()
+            retry = 0
+        except ERRORS:
+            result = {"text": "—°", "class": "offline", "tooltip": "Weather unavailable. Check your connection and waybar/weather.json"}
+            retry = retry_delay(retry)
+        print(json.dumps(result, ensure_ascii=False), flush=True)
+        if not watch:
+            return
+        time.sleep(retry or 1800)
+
 
 if __name__ == "__main__":
-    try:
-        result = weather()
-    except (OSError, ValueError, KeyError, TypeError):
-        result = {"text": "—°", "class": "offline", "tooltip": "Weather unavailable. Check your connection and waybar/weather.json"}
-    print(json.dumps(result, ensure_ascii=False))
+    run_panel(watch="--watch" in sys.argv)

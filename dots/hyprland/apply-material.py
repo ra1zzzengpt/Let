@@ -16,6 +16,7 @@ import time
 ROOT = Path(__file__).resolve().parent
 # Exact shipped revisions accepted without overwriting personal edits.
 LEGACY = {
+    'waybar/weather.py': {'f27e8dbcb86d9cd1267b12dae86b789b9dcad12df6d4f227bcc6fb9d40d36e8d'},
     'hypr/material/bindings.lua': {'a0b8e80ad366a5a37b612d4f184ffde5922dab9f0b873cf3518995b2aa3f1518'},
     'waybar/notification_history.py': {'93b65a4e4ff0f0314a7919e88a7174b3159effbfbdc517dbd82d2f5cc6b9ced3'},
     'waybar/notifications.py': {'96ee49647a8946ae1a5979ce5ca96702c1da14eae91c8ca8a9b034431487a888'},
@@ -96,6 +97,8 @@ LEGACY = {
         '35282cc8820f86a37862892c2b09bb516b33c5a7bb631399de0d15f5704710bc',
     },
     'hypr/material/widgets.py': {
+        'a7abf445dcb823bf4b10c4493530279f6f4e7aa650c405a95169c156f0ea0560',
+        'c327da59586c2486a3cabfc0fd4b36846a1e6be80b540d1cfb9d589ea48c3eef',
         'fedbf798a9da08ff48660e93cb74c592341128ab6333e60f7aa6f9b6705543c5',
         '262a64a838432273eff982e4141c828a5a19f2c8b3b1ab2fd007e16bcf4576b5',
         '36b157cf56aaec5876f49db8b68c729e90fbf6ea27103594f3d0a17c6fc08d7d',
@@ -319,6 +322,15 @@ def changes(config, state, tag=None):
             for key in ('cpu', 'memory', 'backlight', 'hyprland/language', 'custom/weather', 'custom/media-title', 'battery'):
                 if key in current and 'on-click' not in current[key]:
                     current[key]['on-click'] = theme[key]['on-click']
+            # Migrate only the stock 30-minute poll, not custom commands or intervals.
+            weather = current.get('custom/weather', {})
+            stock = theme['custom/weather']
+            if (weather.get('exec') == stock['exec'].removesuffix(' --watch')
+                    and weather.get('interval') == 1800):
+                del weather['interval']
+                weather['exec'] = stock['exec']
+                for key in ('restart-interval', 'exec-on-event'):
+                    weather.setdefault(key, stock[key])
             if 'group/media' not in current:
                 for key in ('group/media','custom/media-title','custom/media-control'):
                     current.setdefault(key,theme[key])
@@ -328,11 +340,16 @@ def changes(config, state, tag=None):
                     for section in ('modules-left','modules-center','modules-right'):
                         if isinstance(current.get(section),list):
                             current[section]=list(dict.fromkeys('group/media' if item=='custom/equalizer' else item for item in current[section]))
+            # Waybar terminates the click process group on reload. Detach only the stock launcher.
+            settings = current.get('custom/settings')
+            old_click = 'python3 "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/material/settings.py"'
             if 'custom/settings' not in current:
                 current['custom/settings'] = theme['custom/settings']
                 left = current.get('modules-left')
                 if isinstance(left,list) and 'custom/settings' not in left:
                     left.insert(left.index('custom/power')+1 if 'custom/power' in left else 0,'custom/settings')
+            elif isinstance(settings, dict) and settings.get('on-click') == old_click:
+                settings['on-click'] = theme['custom/settings']['on-click']
             if 'custom/recording' not in current:
                 current['custom/recording'] = theme['custom/recording']
                 right = current.setdefault('modules-right', [])
@@ -343,6 +360,11 @@ def changes(config, state, tag=None):
                 right = current.setdefault('modules-right', [])
                 if 'custom/activity' not in right:
                     right.insert(right.index('custom/github')+1 if 'custom/github' in right else 0, 'custom/activity')
+            if 'custom/keys' not in current:
+                current['custom/keys'] = theme['custom/keys']
+                right = current.setdefault('modules-right', [])
+                if 'custom/keys' not in right:
+                    right.insert(right.index('custom/activity')+1 if 'custom/activity' in right else 0, 'custom/keys')
             motion = runpy.run_path(str(ROOT/'tools/waybar_motion.py'))
             built = motion['build'](config/'waybar', current)
             if built:

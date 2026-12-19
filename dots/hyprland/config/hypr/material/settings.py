@@ -20,8 +20,8 @@ HERE = Path(__file__).resolve().parent
 
 def install_launcher():
     root = Path(os.getenv('XDG_DATA_HOME', Path.home() / '.local/share')) / 'applications'
-    script = str(backend.CONFIG / 'hypr/material/settings.py')
-    quoted = script.replace('\\', '\\\\').replace('"', '\\"').replace('`', '\\`').replace('$', '\\$')
+    def quoted(relative):
+        return str(backend.CONFIG / relative).replace('\\', '\\\\').replace('"', '\\"').replace('`', '\\`').replace('$', '\\$')
     backend.atomic(
         root / 'homelet-settings.desktop',
         (
@@ -29,13 +29,18 @@ def install_launcher():
             'Type=Application\n'
             'Name=Let Settings\n'
             'Comment=Personalize your desktop, displays and widgets\n'
-            'Exec=python3 "' + quoted + '"\n'
+            'Exec=python3 "' + quoted('hypr/material/settings.py') + '"\n'
             'Icon=preferences-desktop\n'
             'Terminal=false\n'
             'Categories=Settings;DesktopSettings;\n'
             'StartupWMClass=local.homelet.Settings\n'
         ).encode(),
     )
+    backend.atomic(root / 'local.homelet.KeyStats.desktop', (
+        '[Desktop Entry]\nType=Application\nName=Let Key Stats\n'
+        'Comment=Keyboard press counts and activity charts\n'
+        'Exec=python3 "' + quoted('waybar/popups.py') + '" keys\n'
+        'Icon=input-keyboard\nTerminal=false\nCategories=Utility;\n').encode())
 
 
 if '--install-launcher' in sys.argv:
@@ -70,6 +75,18 @@ def draw_vector_icon(cr, kind, size, hex_color, accent_color=None):
         widget.color(cr, accent_color or '#1f1f1f')
         cr.arc(c, c, r * 0.32, 0, math.tau)
         cr.fill()
+    elif kind == 'backups':
+        widget.rounded(cr, c-r, c-r*.55, 2*r, 1.45*r, r*.18)
+        cr.stroke()
+        cr.move_to(c-r, c-r); cr.line_to(c+r, c-r)
+        cr.move_to(c-r*.25, c); cr.line_to(c+r*.25, c)
+        cr.stroke()
+    elif kind == 'update':
+        cr.arc(c, c, r, -1.1, 3.8)
+        cr.stroke()
+        cr.move_to(c, c-r*.55); cr.line_to(c, c+r*.48)
+        cr.move_to(c-r*.4, c+r*.08); cr.line_to(c, c+r*.48); cr.line_to(c+r*.4, c+r*.08)
+        cr.stroke()
     elif kind == 'activity':
         for i, height in enumerate((.34, .64, .48)):
             x = size * (.24 + .26*i)
@@ -783,6 +800,26 @@ class Settings(Gtk.Application):
         preview_inner.pack_start(self.divider(), False, False, 0)
         preview_inner.pack_start(self.setting_row('Wallpaper colors', 'Original, grayscale or palette tint.',
                                                  'appearance', (effect,)), False, False, 0)
+        def choose_video(_):
+            dialog = Gtk.FileChooserNative.new('Video wallpaper', self.window, Gtk.FileChooserAction.OPEN, 'Use video', 'Cancel')
+            formats = Gtk.FileFilter()
+            formats.set_name('Local videos')
+            for ext in wallpapers.VIDEO_EXTENSIONS:
+                formats.add_pattern('*' + ext)
+                formats.add_pattern('*' + ext.upper())
+            dialog.add_filter(formats)
+            if dialog.run() == Gtk.ResponseType.ACCEPT:
+                path = dialog.get_filename()
+                self.work(lambda: wallpapers.set_video(path), 'Video wallpaper selected.')
+            dialog.destroy()
+
+        video = wallpapers.read_settings().get('video')
+        controls = [self.button('Choose video', choose_video)]
+        if video:
+            controls.append(self.button('Stop', lambda _: self.work(wallpapers.set_video, 'Static wallpaper restored.')))
+        preview_inner.pack_start(self.divider(), False, False, 0)
+        summary = (Path(video).name + ' · ' if video else '') + 'Muted loop · requires mpvpaper and ffmpeg. Image above stays on the lock screen.'
+        preview_inner.pack_start(self.setting_row('Video wallpaper', summary, 'wallpaper', controls), False, False, 0)
         self.content.pack_start(preview_card, False, False, 0)
 
     def page_displays(self):
@@ -2058,6 +2095,104 @@ class Settings(Gtk.Application):
         )
         self.content.pack_start(motion_card, False, False, 0)
 
+    def page_backups(self):
+        import desktop_backup as backup
+        self.heading('Backups', 'Save your desktop preferences in a local ZIP archive.')
+        card, inner = self.card()
+        self.content.pack_start(card, False, False, 0)
+
+        def create(_):
+            self.work(lambda: backup.create(backend.CONFIG, backend.STATE), 'Backup created and verified.')
+
+        def browse(path):
+            Gio.AppInfo.launch_default_for_uri(path.as_uri(), None)
+
+        inner.pack_start(self.setting_row('Desktop snapshot', 'Panel, widgets, keybindings, system preferences, '
+                         'colors and still wallpaper.', 'backups', (self.button('Create backup', create, 'primary-btn'),)), False, False, 0)
+        inner.pack_start(self.label('Private · includes your weather location, file paths and custom commands. '
+                         'Excludes service credentials, activity history and video files. Do not share the archive.', 'row-desc'), False, False, 0)
+        archives = backup.snapshots(backend.STATE)
+        folder = backup.folder(backend.STATE)
+        controls = (self.button('Open folder', lambda _: browse(folder)),) if archives else ()
+        inner.pack_start(self.setting_row(f'{len(archives)} saved', str(folder), controls=controls), False, False, 0)
+        if archives:
+            listing = self.titled_card('Recent backups')
+            self.content.pack_start(listing, False, False, 0)
+            for path in archives[:10]:
+                listing.pack_start(self.divider(), False, False, 0)
+                listing.pack_start(self.setting_row(path.name, f'{path.stat().st_size / 1048576:.2f} MiB',
+                    controls=(self.button('Open', lambda _, p=path: browse(p)),)), False, False, 0)
+            inner.pack_start(self.label('To restore, unpack to a temporary folder and copy selected files to '
+                'the corresponding config or state folders. Sign in again to reload.', 'row-desc'), False, False, 0)
+
+    def page_update(self):
+        import package_updates
+        self.heading('Update', 'Available packages · read-only. No downloads of packages or system changes.')
+        search = Gtk.SearchEntry(placeholder_text='Filter packages or versions')
+        self.content.pack_start(search, False, False, 0)
+
+        def section(source):
+            card, inner = self.card()
+            self.content.pack_start(card, False, False, 0)
+            items = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+            status = self.label('', 'row-desc')
+            packages = []
+            limit = 30
+
+            def render(*_):
+                for child in items.get_children():
+                    child.destroy()
+                query = search.get_text().strip().casefold()
+                matches = [row for row in packages if query in ' '.join(row).casefold()]
+                for name, old, new in matches[:limit]:
+                    row = Gtk.Box(spacing=12)
+                    label = self.label(name, 'row-title')
+                    label.set_selectable(True)
+                    row.pack_start(label, True, True, 0)
+                    row.pack_end(self.label(f'{old} → {new}', 'row-desc'), False, False, 0)
+                    items.pack_start(row, False, False, 0)
+                if packages and not matches:
+                    items.pack_start(self.label('No matches', 'muted'), False, False, 0)
+                if len(matches) > limit:
+                    items.pack_start(self.button(f'Show more · {len(matches)-limit} left', more), False, False, 0)
+                items.show_all()
+
+            def more(_):
+                nonlocal limit
+                limit += 30
+                render()
+
+            def done(rows, error):
+                if card.get_parent() is None:
+                    return False
+                packages[:] = rows
+                refresh.set_sensitive(True)
+                status.set_text(error or (f'{len(rows)} available' if rows else 'Up to date'))
+                render()
+                return False
+
+            def query():
+                GLib.idle_add(done, *package_updates.check(source))
+
+            def check(*_):
+                nonlocal limit
+                refresh.set_sensitive(False)
+                status.set_text('Checking…')
+                limit = 30
+                packages.clear()
+                render()
+                threading.Thread(target=query, daemon=True).start()
+
+            refresh = self.button('Refresh', check, 'pill-btn')
+            inner.pack_start(self.setting_row(source, controls=(refresh,)), False, False, 0)
+            inner.pack_start(status, False, False, 0)
+            inner.pack_start(items, False, False, 0)
+            search.connect('search-changed', render)
+            check()
+
+        for source in ('Pacman', 'AUR'):
+            section(source)
+
     def page_about(self):
         self.heading('About', 'Let desktop information and updates.')
         hero, hero_inner = self.card(pad=18, spacing=12)
@@ -2088,6 +2223,8 @@ class Settings(Gtk.Application):
         hero_inner.pack_start(hero_row, False, False, 0)
         self.content.pack_start(hero, False, False, 0)
         self.release_card()
+        import changelog
+        changelog.attach(self)
 
         rows = [
             ('Shortcuts', 'Super + I opens Settings · Super + W wallpapers · Super + Shift + W palette', 'appearance'),

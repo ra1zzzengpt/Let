@@ -1,5 +1,6 @@
 """Ethernet and Wi-Fi overview, traffic and connection controls in the shell's Material style."""
 import threading
+import time
 from gi.repository import Gtk, GLib, Pango
 import wifi_status as wifi
 
@@ -14,14 +15,18 @@ def label(text='', style=None):
 
 
 class WifiPanel:
-    def __init__(self, box):
+    def __init__(self, box, screen=None):
         self.alive = True
         self.busy = False
         self.data = None
-        self.prefer_wifi = False
+        self.prefer_wifi = None
+        self.screen = screen
+        self.traffic = self.map = None
+        self.next_snapshot = 0
         self.previous = None
         self.device = None
         self.list_signature = None
+        self.box = box
         box.set_size_request(480, -1)
         self.toolbar = toolbar = Gtk.Box(spacing=10)
         self.link_type = label('Wireless connections', 'muted')
@@ -33,10 +38,14 @@ class WifiPanel:
         self.toggle.connect('clicked', self.toggle_radio)
         toolbar.pack_end(self.toggle, False, False, 0)
         box.pack_start(toolbar, False, False, 0)
+        self.wireless = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        box.pack_start(self.wireless, True, True, 0)
+        self.loading = label('Loading network…', 'muted')
+        box.pack_start(self.loading, False, False, 8)
         hero = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         hero.get_style_context().add_class('wifi-hero')
         identity = Gtk.Box(spacing=12)
-        self.icon = Gtk.Image.new_from_icon_name('network-wired-symbolic', Gtk.IconSize.LARGE_TOOLBAR)
+        self.icon = Gtk.Image.new_from_icon_name('network-wireless-symbolic', Gtk.IconSize.LARGE_TOOLBAR)
         self.icon.get_style_context().add_class('network-icon')
         identity.pack_start(self.icon, False, False, 0)
         title = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
@@ -45,9 +54,6 @@ class WifiPanel:
         title.pack_start(self.name, False, False, 0)
         title.pack_start(self.summary, False, False, 0)
         identity.pack_start(title, True, True, 0)
-        self.link_speed = label('', 'network-badge')
-        self.link_speed.set_valign(Gtk.Align.CENTER)
-        identity.pack_end(self.link_speed, False, False, 0)
         hero.pack_start(identity, False, False, 0)
         self.signal = Gtk.ProgressBar()
         hero.pack_start(self.signal, False, False, 0)
@@ -59,24 +65,24 @@ class WifiPanel:
         hero.pack_start(traffic, False, False, 0)
         self.connection = label('', 'muted')
         hero.pack_start(self.connection, False, False, 0)
-        box.pack_start(hero, False, False, 0)
+        self.wireless.pack_start(hero, False, False, 0)
         expander = Gtk.Expander(label='Connection details')
         self.details = Gtk.Label(xalign=0, selectable=True, wrap=True)
         self.details.set_max_width_chars(55)
         self.details.set_margin_top(8)
         self.details.set_margin_bottom(8)
         expander.add(self.details)
-        box.pack_start(expander, False, False, 0)
+        self.wireless.pack_start(expander, False, False, 0)
         head = Gtk.Box(spacing=12)
-        self.section = label('', 'notification-title')
+        self.section = label('Nearby networks', 'notification-title')
         head.pack_start(self.section, True, True, 0)
         self.rescan = Gtk.Button(label='↻  Scan')
         self.rescan.connect('clicked', self.refresh)
         head.pack_end(self.rescan, False, False, 0)
-        box.pack_start(head, False, False, 0)
+        self.wireless.pack_start(head, False, False, 0)
         self.search = Gtk.SearchEntry(placeholder_text='Find a network…')
         self.search.connect('search-changed', lambda _: self.render_networks(force=True))
-        box.pack_start(self.search, False, False, 0)
+        self.wireless.pack_start(self.search, False, False, 0)
         self.scroll = scroll = Gtk.ScrolledWindow()
         scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         scroll.set_min_content_height(120)
@@ -84,30 +90,34 @@ class WifiPanel:
         scroll.set_propagate_natural_height(True)
         self.networks = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         scroll.add(self.networks)
-        box.pack_start(scroll, True, True, 0)
+        self.wireless.pack_start(scroll, True, True, 0)
         self.join = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         self.join.set_no_show_all(True)
         self.join.get_style_context().add_class('wifi-hero')
-        box.pack_start(self.join, False, False, 0)
+        self.wireless.pack_start(self.join, False, False, 0)
         self.status = Gtk.Label(xalign=0, wrap=True)
         self.status.set_max_width_chars(55)
         self.status.get_style_context().add_class('wifi-caption')
-        box.pack_start(self.status, False, False, 0)
+        self.wireless.pack_start(self.status, False, False, 0)
+        self.wireless.show_all()
+        self.wireless.hide()
+        self.wireless.set_no_show_all(True)
         self.toolbar.set_no_show_all(True)
         self.rescan.set_sensitive(False)
         box.connect('destroy', self.stop)
         self.work()
-        self.timer = GLib.timeout_add_seconds(5, self.poll)
+        self.timer = GLib.timeout_add(1000, self.poll)
 
     def stop(self, *_):
         self.alive = False
         GLib.source_remove(self.timer)
+        self.traffic = None
 
     def poll(self):
         if not self.alive:
             return False
-        if not self.busy:
-            self.work()
+        if not self.busy and (self.traffic or time.monotonic() >= self.next_snapshot):
+            self.work(quick=bool(self.traffic and time.monotonic() < self.next_snapshot))
         return True
 
     def switch_link(self, *_):
@@ -116,9 +126,7 @@ class WifiPanel:
             self.work()
 
     def refresh(self, *_):
-        if self.data and self.data['wired']:
-            self.work()
-        elif self.data and self.data['adapters'] and self.data['enabled']:
+        if self.data and not self.data['wired'] and self.data['adapters'] and self.data['enabled']:
             self.work(wifi.scan, action=True)
 
     def toggle_radio(self, *_):
@@ -127,11 +135,14 @@ class WifiPanel:
             self.join.hide()
             self.work(lambda: wifi.radio(enabled), action=True)
 
-    def work(self, task=None, action=False):
+    def work(self, task=None, action=False, quick=False):
         if self.busy:
             return
         self.busy = True
         prefer_wifi = self.prefer_wifi
+        previous, traffic = self.data, self.traffic
+        if not quick:
+            self.next_snapshot = time.monotonic()+5
         if action:
             self.status.set_text('Working…')
             for widget in (self.toolbar, self.rescan, self.networks, self.join):
@@ -140,66 +151,82 @@ class WifiPanel:
             try:
                 if task:
                     task()
-                data = wifi.snapshot(prefer_wifi)
-                GLib.idle_add(self.received, data, None, action)
+                data = previous if quick else wifi.snapshot(prefer_wifi)
+                if data['wired']:
+                    from network_flows import Traffic, addresses, tunnel_addresses
+                    reader = traffic or Traffic()
+                    if not quick:
+                        data['tunnels'] = tunnel_addresses(data['device'])
+                    result = reader.sample(data['device'], addresses(data['info']), data['tunnels'])
+                    GLib.idle_add(self.received, data, None, action, reader, result)
+                else:
+                    GLib.idle_add(self.received, data, None, action)
             except (OSError, ValueError, RuntimeError) as error:
                 GLib.idle_add(self.received, None, str(error), action)
         threading.Thread(target=worker, daemon=True).start()
 
-    def received(self, data, error, action=False):
+    def received(self, data, error, action=False, traffic=None, result=None):
         if not self.alive:
             return False
         self.busy = False
         for widget in (self.toolbar, self.networks, self.join):
             widget.set_sensitive(True)
         if error:
-            self.status.set_text(error)
-            if self.data:
-                self.rescan.set_sensitive(self.data['wired'] or self.data['enabled'])
-            if self.data is None:
-                self.name.set_text('Network unavailable')
+            if self.data is None or self.traffic:
+                self.loading.set_text(error)
+                self.loading.show()
+                if self.map:
+                    self.map.stop()
+                    self.map.hide()
+                self.traffic = None
+                self.data = None
             else:
+                self.status.set_text(error)
+                self.rescan.set_sensitive(self.data['enabled'])
                 self.connection.set_text('Update failed · showing last known connection')
             return False
+        self.loading.hide()
         wired = data['wired']
         changed = not self.data or self.data['wired'] != wired or self.device != data['device']
-        if changed:
-            self.join.hide()
-            for child in self.join.get_children():
-                child.destroy()
-            self.scroll.set_min_content_height(184 if wired else 120)
-            self.search.set_text('')
-            self.search.set_placeholder_text('Find an IP or MAC address…' if wired else 'Find a network…')
-            self.status.set_text('')
-        self.data = data
-        active = data['active']
         self.toolbar.set_visible(bool(data['adapters']))
-        self.link_type.set_text('Wired connection' if wired else 'Wireless connections')
+        self.link_type.set_text('Ethernet  ·  Traffic map' if wired else 'Wireless connections')
         self.link_type.show()
         self.other_link.set_label('Show Wi-Fi' if wired else 'Show Ethernet')
         self.other_link.set_visible(bool(data['ethernet']))
         self.toggle.set_visible(not wired)
-        self.toggle.set_label('Turn off' if data['enabled'] else 'Turn on')
-        self.rescan.set_label('↻  Refresh' if wired else '↻  Scan')
-        self.rescan.set_sensitive(wired or (data['enabled'] and bool(data['adapters'])))
-        self.signal.set_visible(not wired and bool(data['adapters']))
-        self.link_speed.set_visible(bool(data['link_speed']))
-        self.link_speed.set_text(data['link_speed'] or '')
-        self.icon.set_from_icon_name('network-wired-symbolic' if wired else 'network-wireless-symbolic',
-                                     Gtk.IconSize.LARGE_TOOLBAR)
+        if changed:
+            self.join.hide()
+            for child in self.join.get_children():
+                child.destroy()
+            self.search.set_text('')
+            self.status.set_text('')
+        self.data, self.device = data, data['device']
+        self.traffic = traffic
         if wired:
-            self.name.set_text('Ethernet')
-            address = data['info'].get('IP4.ADDRESS[1]') or data['info'].get('IP6.ADDRESS[1]')
-            self.summary.set_text(' · '.join(filter(None, (data['device'], address))))
-            self.name.set_tooltip_text(data['info'].get('GENERAL.CONNECTION'))
-        else:
-            self.section.set_text('Nearby networks')
-            self.name.set_text(active['ssid'] if active else ('No Wi-Fi adapter' if not data['adapters'] else 'Not connected' if data['enabled'] else 'Wi-Fi is off'))
-            self.name.set_tooltip_text(active['ssid'] if active else None)
-            self.summary.set_text(f"{active['signal']}% signal · {active['frequency']} · {active['security']}" if active else 'Choose a nearby network to connect')
-            self.signal.set_fraction(active['signal'] / 100 if active else 0)
-        speed = wifi.rates(self.previous, data['counters']) if (wired or active) and not changed else None
-        self.previous, self.device = data['counters'], data['device']
+            if self.map is None:
+                from network_map import NetworkMap
+                self.map = NetworkMap(self.screen)
+                self.box.pack_start(self.map, True, True, 0)
+            if changed:
+                self.wireless.hide()
+                self.map.show_all()
+            self.map.update(traffic, result)
+            return False
+        if changed:
+            if self.map:
+                self.map.destroy()
+                self.map = None
+            self.wireless.show()
+        active = data['active']
+        self.toggle.set_label('Turn off' if data['enabled'] else 'Turn on')
+        self.rescan.set_sensitive(data['enabled'] and bool(data['adapters']))
+        self.signal.set_visible(bool(data['adapters']))
+        self.name.set_text(active['ssid'] if active else ('No Wi-Fi adapter' if not data['adapters'] else 'Not connected' if data['enabled'] else 'Wi-Fi is off'))
+        self.name.set_tooltip_text(active['ssid'] if active else None)
+        self.summary.set_text(f"{active['signal']}% signal · {active['frequency']} · {active['security']}" if active else 'Choose a nearby network to connect')
+        self.signal.set_fraction(active['signal'] / 100 if active else 0)
+        speed = wifi.rates(self.previous, data['counters']) if active and not changed else None
+        self.previous = data['counters']
         self.down.set_text('↓  ' + wifi.speed(speed[0] if speed else None))
         self.up.set_text('↑  ' + wifi.speed(speed[1] if speed else None))
         self.down.set_tooltip_text('Received traffic on this adapter')
@@ -215,9 +242,7 @@ class WifiPanel:
                 title = 'IPv4' if key.startswith('IP4.ADDRESS') else 'IPv6' if key.startswith('IP6.ADDRESS') else 'DNS' if key.startswith('IP4.DNS') else 'Gateway' if key.endswith('.GATEWAY') else 'Profile' if key == 'GENERAL.CONNECTION' else 'State'
                 lines.append(title + '  ' + value)
         self.details.set_text('\n'.join(lines))
-        if wired:
-            self.status.set_text('Known to this PC · updated every 5 seconds\nCached devices may no longer be online.')
-        elif action:
+        if action:
             self.status.set_text('Connection settings updated')
         elif not self.status.get_text():
             self.status.set_text('Traffic updates every 5 seconds · select a network to connect')
@@ -225,11 +250,9 @@ class WifiPanel:
         return False
 
     def render_networks(self, force=False):
-        if not self.data:
+        if not self.data or self.data['wired']:
             return
         query = self.search.get_text().strip().casefold()
-        if self.data['wired']:
-            return self.render_devices(query, force)
         rows = [row for row in self.data['rows'] if query in row['ssid'].casefold()]
         signature = ('wifi', self.data['enabled'], bool(self.data['adapters']), rows)
         if not force and signature == self.list_signature:
@@ -259,41 +282,6 @@ class WifiPanel:
             self.networks.pack_start(button, False, False, 0)
         if not rows:
             empty = 'No matching networks' if query else 'Wi-Fi is off' if not self.data['enabled'] else 'No Wi-Fi adapter found' if not self.data['adapters'] else 'No networks found · try Scan'
-            self.networks.pack_start(label(empty, 'muted'), False, False, 12)
-        self.networks.show_all()
-
-    def render_devices(self, query, force):
-        devices = self.data['devices']
-        rows = [r for r in devices or [] if query in r['mac'] or any(query in ip for ip in r['addresses'])]
-        signature = ('ethernet', devices is None, rows, query)
-        if not force and signature == self.list_signature:
-            return
-        self.list_signature = signature
-        self.section.set_text('Local devices' if devices is None else f'Local devices  ·  {len(rows)}')
-        for child in self.networks.get_children():
-            child.destroy()
-        for row in rows:
-            card = Gtk.Box(spacing=12)
-            card.get_style_context().add_class('network-device')
-            icon = 'network-transmit-receive-symbolic' if row['gateway'] else 'computer-symbolic'
-            image = Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.LARGE_TOOLBAR)
-            image.get_style_context().add_class('network-device-icon')
-            card.pack_start(image, False, False, 0)
-            body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
-            ip = next((ip for ip in row['addresses'] if query in ip), row['addresses'][0])
-            title = label(('Gateway  ·  ' if row['gateway'] else '') + ip, 'notification-title')
-            title.set_max_width_chars(25)
-            body.pack_start(title, False, False, 0)
-            body.pack_start(label(row['mac'].upper(), 'wifi-caption'), False, False, 0)
-            card.pack_start(body, True, True, 0)
-            tag = label('Reachable' if row['reachable'] else 'Cached', 'network-badge' if row['reachable'] else 'muted')
-            tag.set_valign(Gtk.Align.CENTER)
-            card.pack_end(tag, False, False, 0)
-            card.set_tooltip_text('\n'.join(row['addresses']))
-            self.networks.pack_start(card, False, False, 0)
-        if not rows:
-            empty = ('Device cache unavailable' if devices is None else 'No matching devices' if query
-                     else 'No devices in the local cache yet')
             self.networks.pack_start(label(empty, 'muted'), False, False, 12)
         self.networks.show_all()
 

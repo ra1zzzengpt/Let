@@ -10,6 +10,15 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class LoginThemeTest(unittest.TestCase):
+    def test_password_feedback(self):
+        runner = shutil.which('qmltestrunner-qt6') or '/usr/lib/qt6/bin/qmltestrunner'
+        if not Path(runner).is_file():
+            self.skipTest('Qt Quick Test is unavailable')
+        result = subprocess.run([runner, '-input', str(ROOT/'tests/tst_password.qml')],
+                                env=dict(os.environ, QT_QPA_PLATFORM='offscreen', QT_QUICK_BACKEND='software'),
+                                capture_output=True, text=True, timeout=15)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_check_install_and_restore_after_failure(self):
         if not shutil.which('unshare') or subprocess.run(['unshare', '-Ur', 'true'], capture_output=True).returncode:
             self.skipTest('User namespaces unavailable')
@@ -38,6 +47,10 @@ class LoginThemeTest(unittest.TestCase):
             self.assertIn('Current=minimal-hyprland', conf.read_text())
             self.assertTrue(os.access(theme/'Xsetup', os.X_OK))
             self.assertTrue((theme/'homelet_bubble.ttf').is_file())
+            self.assertTrue((theme/'PasswordFeedback.qml').is_file())
+            (theme/'PasswordFeedback.qml').unlink()
+            run('--check', expected=2)
+            run()
             (theme/'Main.qml').write_text('previous')
             run('--check', expected=2)
             installer.write_text(source.replace('mv -fT -- "$new_conf" "$conf"', 'false'))

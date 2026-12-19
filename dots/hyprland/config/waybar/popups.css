@@ -78,9 +78,11 @@ progressbar.corebar { min-width: 0; }
 
 /* Wired and wireless network overview. */
 .network-icon { color: @on_primary; background: @primary; border-radius: 17px; padding: 0 12px; }
-.network-device { border-radius: 17px; background: alpha(@raised, 0.78); padding: 10px 14px; }
-.network-device-icon { color: @primary; background: alpha(@primary, 0.12); border-radius: 14px; padding: 0 10px; }
 .network-badge { color: @primary; background: alpha(@primary, 0.13); border-radius: 15px; padding: 6px 11px; font-size: 12px; font-weight: bold; }
+button.network-larp { min-width: 0; min-height: 0; padding: 2px 5px; border-radius: 7px; background: transparent; opacity: 0.32; }
+button.network-larp label { font-size: 9px; font-weight: bold; color: @muted; }
+button.network-larp:checked { opacity: 0.75; background: alpha(@primary, 0.16); }
+button.network-larp:hover, button.network-larp:focus { opacity: 1; }
 .wifi-hero { background: @raised; border-radius: 20px; padding: 14px; }
 .wifi-name { font-size: 23px; font-weight: bold; color: @primary; }
 .wifi-speed { font-size: 19px; font-weight: 500; padding: 8px 12px; border-radius: 14px; background: alpha(@surface, 0.65); }
@@ -153,6 +155,22 @@ progressbar.corebar { min-width: 0; }
 .dashboard button { padding: 6px 12px; }
 .dashboard .clock-tabs button { padding: 7px 8px; }
 
+/* App activity: two independent reading areas, one shared palette. */
+.activity .clock-tabs { margin: 0; background: alpha(@primary, 0.09); }
+.activity .clock-tabs button:hover { background: alpha(@primary, 0.13); }
+.activity .clock-tabs button.selected:hover { background: @primary; }
+.activity .dash-stat { padding: 14px 6px; }
+.activity .dash-stat:first-child { background: @primary; }
+.activity .dash-stat:first-child label { color: @on_primary; }
+.activity .dash-value { font-size: 26px; }
+.activity-plot { background: @raised; border-radius: 24px; padding: 16px; }
+.activity button.dash-row { padding: 10px 12px; border-radius: 17px; }
+.activity button.dash-row.selected { border-color: @primary; background: alpha(@primary, 0.16); }
+.activity .dash-row progressbar trough, .activity .dash-row progressbar progress { min-height: 5px; }
+.compact-activity .activity-plot { padding: 8px; }
+.compact-activity .dash-stat { padding: 6px; }
+.compact-activity .dash-value { font-size: 20px; }
+.compact-activity button { padding: 6px 9px; }
 /* Notification Center and the fourth clock tab. */
 .notification-count { background: alpha(@primary, 0.15); color: @primary; border-radius: 12px; padding: 3px 9px; }
 .system-drawer expander title { padding: 6px; }

@@ -1,152 +1,117 @@
 <p align="center">
-  <img src="docs/assets/let-hero.svg" alt="Let — Make yourself at home." width="1200">
+  <img src="docs/assets/let-hero.svg" alt="Let v2.0 — Make yourself at home. Arch Linux and Hyprland." width="100%">
+</p>
+
+<h1 align="center">Let · A personal desktop for Hyprland</h1>
+
+<p align="center">
+  Arrange a clock on one screen and a traffic graph on another.<br>
+  Open a week of activity from Waybar. Draw on the result with <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd>.
 </p>
 
 <p align="center">
-  <b>A personal collection of desktop configurations, application themes and small companion apps.</b><br>
-  Dark surfaces, expressive shapes, useful widgets — made for everyday use.
+  <a href="#start-here"><b>Install</b></a>　✦　<a href="changelog.md"><b>What's new in 2.0</b></a>　✦　<a href="dots/hyprland/README.md"><b>Desktop guide</b></a>　✦　<a href="#on-your-phone-and-watch"><b>Android &amp; Wear OS</b></a>
 </p>
 
 <p align="center">
-  <a href="#start-here">Get started</a> ·
-  <a href="#the-desktop">Desktop</a> ·
-  <a href="#explore-the-repository">Explore</a> ·
-  <a href="#on-your-phone-and-watch">Phone &amp; watch</a> ·
-  <a href="CONTRIBUTING.md">Contribute</a>
+  <img src="docs/assets/let-widgets.png" alt="Scalloped analog clock in Lavender, hourly forecast in Ocean, GPU thermometer in Copper and mirrored traffic graph in Lagoon" width="100%">
 </p>
 
----
+<p align="center"><sub>Built with Hyprland, Waybar and GTK. Inspired by Pixel Material You and <a href="https://github.com/ilyamiro/serpantinum"><b>Serpantinum</b></a> by Illia Miroshnichenko.</sub></p>
 
 ## The desktop
 
-Let's Hyprland environment takes inspiration from **Pixel Material You**:
-soft geometry, readable typography, muted colors and a desktop you can arrange
-yourself. Monochrome is the starting point; Sage, Forest, Ocean, Lavender and
-Sand give the same environment a different mood.
+### 01　·　A week in two views
 
-| Make it yours | What you can do |
+<a href="docs/assets/let-activity.png"><img src="docs/assets/let-activity.png" alt="App Activity in Sage: a week of focus time, filterable by application" width="49%"></a>
+<a href="docs/assets/let-keys.png"><img src="docs/assets/let-keys.png" alt="Key Stats in Lavender: a week of keyboard totals, a daily record and a streak" width="49%"></a>
+
+**App Activity** shows where your time went. Pick an app, then follow a bright square down to the hour. **Key Stats** shows how much you typed. The counter keeps hourly totals, never the keys or text. Both panels open in the middle of the screen you clicked. Press <kbd>Esc</kbd> to put them away.
+
+### 02　·　Where the connection goes
+
+<p align="center">
+  <a href="docs/assets/let-network.png"><img src="docs/assets/let-network.png" alt="Ethernet panel: a dotted world map with arcs between the configured home position and estimated destination countries" width="85%"></a>
+</p>
+
+Click **Ethernet** in Waybar. Bright dots follow recent TCP transfers; dim paths mark open connections. Country lookups happen offline. The arcs are estimates, not router traces. Look for the tiny **LARP** switch if you'd rather fill the map with simulated traffic. Wi-Fi still opens the network picker.
+
+### 03　·　Capture, mark up, share
+
+<p align="center">
+  <a href="docs/assets/let-studio.png"><img src="docs/assets/let-studio.png" alt="Screenshot Studio with an arrow and circle highlighting one block of App Activity, inside a lavender gradient frame" width="85%"></a>
+</p>
+
+Press <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd> and drag out a region. **Screenshot Studio** lets you draw, highlight, label, blur, pixelate and crop. Use **Cover** for sensitive details and **Frame** for a rounded border in your palette. Copy with <kbd>Ctrl</kbd> + <kbd>C</kbd> or save a PNG with <kbd>Ctrl</kbd> + <kbd>S</kbd>.
+
+<sub>Gallery: Let panels rendered with sample data. Select an image for the full-size view.</sub>
+
+**Let Clips:** Ctrl+Print records a region, Super+Ctrl+Print records a display. Press again to edit.
+Open the Waybar clock for **Focus**, or click the bell for **Notification Center**.
+
+### 04　·　Make it yours
+
+| Shortcut | Try this first |
 | :--- | :--- |
-| **Let Settings** | Change display scale, choose colors, place widgets and show, hide or reorder Waybar modules while the desktop is running. |
-| **Desktop widgets** | Arrange a Bubble clock, weather, audio visualizer, CPU, GPU, memory, storage and battery widgets per screen. |
-| **Shapes with personality** | Add quiet geometric accents or moving stars, flowers, ribbons, orbits and more. All follow your palette. |
-| **Your lock screen** | Move the clock, labels and password field; add the same widgets in a separate layout. Native Hyprlock handles authentication. |
-| **Wallpaper collection** | Browse local folders with a compact carousel, search and favorites. Keep original colors, go grayscale or match your current scheme. |
-| **Let Clips** | Record a region or display, trim and crop the video, then export MP4 or GIF. Open with `Ctrl + Shift + Print`. |
-| **Focus & notifications** | Start a Pomodoro from the Waybar clock. Click the bell to search notifications grouped by app, or right-click for Do Not Disturb. |
-| **A coherent shell** | Waybar controls, window animations, SDDM styling and a staged lock transition complete the environment. |
+| <kbd>Super</kbd> + <kbd>I</kbd> | **Let Settings** · Arrange Waybar modules, change display scale and lay out widgets per monitor. The lock screen has its own layout. |
+| <kbd>Super</kbd> + <kbd>W</kbd> | **Wallpapers** · Search local folders and save favorites. Choose a muted video in Settings → Appearance. |
+| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>W</kbd> | **Palettes** · Try Sage, Lavender, Lagoon or one of nine other schemes. The panels and widgets change together. |
 
 <details>
-<summary><b>Preview Let Settings · Sage</b></summary>
+<summary><b>Inside Let Settings</b> · Sage</summary>
 
-Preview captured before the rename; the current Settings window is named Let.
+Earlier preview, from before the name changed to Let.
 
-![Settings appearance page in the Sage palette](docs/assets/settings.png)
+![Settings appearance page with color palettes and wallpaper controls](docs/assets/settings.png)
 
 </details>
 
-**Open Settings with `Super + I` or from the power menu.**
-Use `Super + W` for wallpapers and `Super + Shift + W` for quick palette selection.
-
-[Desktop setup, controls and implementation notes →](dots/hyprland/README.md)
-
-## Explore the repository
-
-This repository is more than a dotfiles archive. Each component has its own
-sources, documentation and, where applicable, installable artifacts. Use the
-whole collection or pick the pieces you want.
-
-| Area | Components | Documentation |
-| :--- | :--- | :--- |
-| **Linux desktop** | Hyprland · Waybar · Kitty · Fuzzel · Mako · SDDM · Settings | [Desktop](dots/hyprland/README.md) |
-| **JetBrains themes** | CLion and RustRover themes, with familiar syntax highlighting | [CLion](themes/clion/README.md) · [RustRover](themes/rustrover/README.md) |
-| **JetBrains plugins** | Monochrome file icons, code screenshots, project trees, [typing videos](apps/jetbrains/code-replay/demo/code-replay.mp4), Git replay and commit cards | [Install individual plugins](apps/jetbrains/README.md) |
-| **Browsers & websites** | Zen and Firefox styling, plus themes for frequently used sites | [Zen](themes/zen/README.md) · [Firefox](themes/firefox/README.md) |
-| **Firefox extensions** | Distraction controls for YouTube and a local new-tab dashboard (preview) | [YouTube](apps/firefox/youtube/README.md) · [Startpage](apps/firefox/startpage/README.md) |
-| **Messaging** | Telegram Desktop and Android · Discord via Vencord/Vesktop | [Telegram](themes/telegram/README.md) · [Discord](themes/discord/README.md) |
-| **Music** | Spotify desktop via Spicetify | [Spotify](themes/spotify/README.md) |
-| **Android widgets** | GitHub activity, weather, photos, live clocks and a Code / Life switch | [LetWidgets](apps/android/letwidgets/README.md) |
-| **Wear OS** | Let Bubble, Pixel and Stretch watchfaces | [Watchfaces](apps/wear-os/watchfaces/README.md) |
-| **Developer tools** | Server metrics agent, License Header and Docker Build IDE plugins | [Agent](apps/server/agent/README.md) · [License Header](apps/jetbrains/license-header/README.md) · [Docker Build](apps/jetbrains/docker-build/README.md) |
-| **Installation** | Quick desktop setup, optional advanced mode, backups and restoration | [Let installer](installers/let/README.md) |
-
-```text
-Let/
-├── dots/          Linux desktop and shell configuration
-├── themes/        Application and website themes
-├── apps/          Android, Wear OS, Firefox, JetBrains and server tools
-├── installers/    Guided installation and restoration
-├── scripts/       Repository checks and theme builds
-└── docs/          Project structure and development guides
-```
-
-[Repository map →](docs/REPOSITORY.md) · [Manual installation →](docs/INSTALL.md)
-
 ## Start here
 
-From the downloaded or cloned repository, run as your normal user:
+**Arch Linux · Hyprland with Lua support.** Run the installer as your normal user. `--dry-run` previews the plan without changing your desktop.
 
 ```sh
+git clone https://github.com/ra1zzzengpt/Homelet.git
+cd Homelet
+bash install.sh --dry-run
 bash install.sh
 ```
 
-The installer opens with an ASCII LET banner and a ready-to-apply desktop plan.
-There is one installer confirmation; sudo and package-manager prompts remain.
-Set up GitHub, server and weather later in **Let Settings (Super+I)**.
-Existing configuration is backed up before applying changes.
+The installer backs up existing configuration before applying the plan. Use `bash install.sh --advanced` to choose themes, profiles and services. Set up weather, GitHub or server monitoring later in **Let Settings**.
 
-Use `bash install.sh --dry-run` to preview without changes, or
-`bash install.sh --advanced` to choose additional themes, application profiles
-and services. A fresh quick setup uses official Arch packages; an existing Zen
-installation is detected automatically. Dependency installation supports
-`pacman` and, for optional apps, `yay`.
-
-The desktop targets **Arch Linux and Hyprland with Lua configuration support**.
-Application themes and companion apps have their own requirements; check their
-component guides before installing.
-
-[Installation, dependencies and rollback →](installers/let/README.md)
+**[Installer & rollback](installers/let/README.md)　↗　[Manual installation](docs/INSTALL.md)　↗　[Desktop reference](dots/hyprland/README.md)**
 
 <details>
-<summary><b>Already using these dots?</b></summary>
+<summary><b>Already on v1.0?</b> · Update without reinstalling</summary>
 
-The focused updater applies desktop changes to an existing Let installation
-and makes a backup. It preserves personal configuration and checks for conflicts.
+From a checkout of the new version, review changes first. The desktop updater makes a backup and checks for conflicting local edits. It does not install packages. See the [v2.0 upgrade notes](changelog.md#upgrading-from-v10) for dependencies.
 
 ```sh
 python3 dots/hyprland/apply-material.py --check
 python3 dots/hyprland/apply-material.py
 ```
 
-For the custom password shapes, animated lock transition and faster lock-widget
-refresh, build the local Hyprlock renderer:
-
-```sh
-bash dots/hyprland/tools/build-material-lock.sh
-```
-
-The system Hyprlock remains available as a fallback.
-[Read the desktop guide](dots/hyprland/README.md) for details.
+For custom password shapes, animated lock transitions and faster lock-widget refresh, build the local renderer with `bash dots/hyprland/tools/build-material-lock.sh`. System Hyprlock remains available as a fallback.
 
 </details>
 
 ## On your phone and watch
 
-The source now uses the **Let** name. Bundled signed APKs are earlier releases
-and still display **Homelet** (or **DevWidgets**); new Let builds require the
-original signing keys. Existing application IDs and user data remain compatible.
+<table>
+  <tr>
+    <td width="26%" align="center"><img src="apps/wear-os/watchfaces/bubble/src/main/res/drawable/preview.png" alt="Let Bubble Arcs watch face with four curved and two side complications" width="180"></td>
+    <td>
+      <b>Let Bubble Arcs 1.5　·　Wear OS 4+</b><br>
+      Large tilted digits, four curved complications and two side slots. Fine outlines keep all six visible in always-on mode.<br><br>
+      <a href="apps/wear-os/watchfaces/dist/Let-Bubble-Arcs-1.5.apk"><b>Download APK</b></a>　·　<a href="apps/wear-os/watchfaces/README.md">Watch guide</a>
+    </td>
+  </tr>
+</table>
 
-**LetWidgets 4.8** brings GitHub activity, weather, photos, live clocks and
-server status to your Android home screen in a Pixel-inspired monochrome style.
-Configure your own account, cities and server in the app, then add the widgets.
-The Code / Life switch uses Android's Do Not Disturb access.
+**LetWidgets 4.8　·　Android**<br>
+Bring GitHub activity, server status, weather, photos and clocks to your home screen. Dev / Life uses Android's Do Not Disturb access.
 
-[Download LetWidgets](apps/android/letwidgets/dist/LetWidgets-4.8-standalone.apk) · [App guide](apps/android/letwidgets/README.md)
-
-**Let Bubble 1.2** is a Wear OS 4+ watchface with large sculpted digits, six
-configurable complication slots and outlined shapes in always-on mode. Bubble
-installs as its own application alongside the older Pixel and Stretch variants.
-
-[Download Let Bubble](apps/wear-os/watchfaces/dist/Homelet-Bubble-1.2.apk) · [Preview & build guide](apps/wear-os/watchfaces/README.md)
+[**Download APK**](apps/android/letwidgets/dist/LetWidgets-4.8-standalone.apk)　·　[Android guide](apps/android/letwidgets/README.md)
 
 <a id="на-часы-wear-installer-2"></a>
 <details>
@@ -162,8 +127,8 @@ installs as its own application alongside the older Pixel and Stretch variants.
    space, and wait for pairing to complete.
 5. Return to the watch's main wireless debugging screen. Set the connection port
    shown beside its IP address — this is different from the pairing port.
-6. Choose **Custom APK → Homelet-Bubble-1.2.apk → Install**.
-7. Add **Homelet Bubble** (the bundled release) from the watchface picker, then edit its six complication
+6. Choose **Custom APK → Let-Bubble-Arcs-1.5.apk → Install**.
+7. Add **Let Bubble Arcs** from the watchface picker, then edit its six complication
    slots. You can turn wireless debugging off afterward.
 
 For later updates, check the current IP and connection port. Pairing is usually
@@ -171,22 +136,24 @@ retained. [Wear Installer 2 developer's guide](https://freepoc.org/wear-installe
 
 </details>
 
-## Build, improve, share
+## Explore the repository
 
-Let is a personal project under active development. The aim is a useful,
-consistent daily environment; individual components may be at different stages
-of maturity. Component documentation records their requirements and limitations.
+| Collection | Guides |
+| :--- | :--- |
+| **Desktop** | [Manual setup](docs/INSTALL.md) · [Hyprland & Waybar](dots/hyprland/README.md) · [Installer](installers/let/README.md) · [Write a widget](AGENT.md) |
+| **Themes** | [Zen](themes/zen/README.md) · [Firefox](themes/firefox/README.md) · [Telegram](themes/telegram/README.md) · [CLion](themes/clion/README.md) · [RustRover](themes/rustrover/README.md) |
+| **JetBrains plugins** | [Seven plugins](apps/jetbrains/README.md) · [Code Replay video](apps/jetbrains/code-replay/demo/commit-replay.mp4) |
+| **Firefox extensions** | [YouTube](apps/firefox/youtube/README.md) · [Startpage](apps/firefox/startpage/README.md) |
+| **More themes** | [Discord](themes/discord/README.md) · [Spotify](themes/spotify/README.md) |
+| **Developer tools** | [Server agent](apps/server/agent/README.md) · [License Header](apps/jetbrains/license-header/README.md) · [Docker Build](apps/jetbrains/docker-build/README.md) |
+| **Contribute** | [Repository map](docs/REPOSITORY.md) · [Development](docs/DEVELOPMENT.md) · [Contributing](CONTRIBUTING.md) |
 
-```sh
-python3 scripts/check.py
-python3 scripts/build-themes.py
-python3 -m unittest discover -s installers/let/tests
-```
+## Inspiration & credits
 
-[Development guide](docs/DEVELOPMENT.md) · [Contribution guide](CONTRIBUTING.md) ·
-[Widget authoring guide](AGENT.md)
+**[Serpantinum](https://github.com/ilyamiro/serpantinum)** by **Illia Miroshnichenko** inspired the full weather layout and the day-by-hour view in App Activity. Let adapts those ideas to its own GTK and Cairo panels. The two bundled click sounds come directly from Serpantinum: [original sources and hashes](dots/hyprland/config/waybar/SERPANTINUM-SOURCES.txt) · [AGPL-3.0-or-later](dots/hyprland/config/waybar/SERPANTINUM-LICENSE.md).
 
-Keep signing keys, personal profiles, credentials and build caches out of Git.
-Licensing is component-specific: the desktop retains its [MIT license](dots/hyprland/LICENSE),
-and bundled fonts include their own notices. No single license is declared for
-the entire collection.
+- **Design:** [Material 3](https://m3.material.io/), Pixel and [end-4's Hyprland dots](https://github.com/end-4/dots-hyprland).
+- **Data:** weather from [Open-Meteo](https://open-meteo.com/), IP geolocation by [DB-IP](https://db-ip.com/) and maps made with [Natural Earth](https://www.naturalearthdata.com/). [Network data notices](dots/hyprland/config/waybar/NETWORK-SOURCES.txt).
+- **Licensing:** the [desktop license](dots/hyprland/LICENSE) is MIT. Bundled assets, fonts and other components have their own terms. There is no single license for the whole collection.
+
+<p align="center"><sub>✦　<a href="#the-desktop">Back to the gallery</a>　·　<a href="changelog.md">Release notes</a>　✦</sub></p>

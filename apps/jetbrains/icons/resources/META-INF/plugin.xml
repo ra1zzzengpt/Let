@@ -1,0 +1,10 @@
+<idea-plugin>
+  <id>dev.let.icons</id><name>Let Icons</name><version>1.0.0</version>
+  <vendor>Let</vendor><idea-version since-build="262"/>
+  <description>Monochrome line icons for project files, folders and editor tabs. Adapts to light and dark themes.</description>
+  <depends>com.intellij.modules.platform</depends>
+  <extensions defaultExtensionNs="com.intellij">
+    <fileIconProvider implementation="dev.let.icons.LetIcons" order="first"/>
+    <iconProvider implementation="dev.let.icons.LetIcons" order="first"/>
+  </extensions>
+</idea-plugin>

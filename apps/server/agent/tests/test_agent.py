@@ -213,16 +213,23 @@ class ClientTest(unittest.TestCase):
         self.assertIn("Docker 2 running", result["tooltip"])
         self.assertNotIn("(healthy) (healthy)", result["tooltip"])
 
-    def test_error_fallback_state(self):
-        up = "Status: SSH responding\nTCP connect: 12 ms\nSSH-2.0-OpenSSH"
-        result = client.waybar_error({"host": "srv", "agent_url": "http://srv:8787"}, "timed out", up)
-        self.assertEqual(result["text"], "SSH ok")
-        self.assertEqual(result["class"], "warn")
-        result = client.waybar_error({"host": "srv"}, "agent_url is not configured", up)
-        self.assertEqual(result["class"], "ok")
-        result = client.waybar_error({"host": "srv"}, "timed out", "Status: unreachable\nrefused")
-        self.assertEqual(result["text"], "SSH ?")
+    def test_without_metrics_ssh_details_only_appear_in_tooltip(self):
+        for reason, fallback in (("timed out", "Status: SSH responding"),
+                                 ("agent_url is not configured", "Status: SSH responding"),
+                                 ("timed out", "Status: unreachable")):
+            with self.subTest(reason=reason, fallback=fallback):
+                result = client.waybar_error({"host": "srv"}, reason, fallback)
+                self.assertEqual(result["text"], "")
+                self.assertEqual(result["class"], "offline")
+                self.assertIn(fallback, result["tooltip"])
+                self.assertIn(reason, result["tooltip"])
+
+    def test_stale_metrics_remain_visible_after_failure(self):
+        config = {"host": "srv"}
+        result = client.waybar_error(config, "timed out", cached=SAMPLE_STATUS)
+        self.assertEqual(result["text"], client.waybar(SAMPLE_STATUS, config)["text"])
         self.assertEqual(result["class"], "offline")
+        self.assertIn("data may be stale", result["tooltip"])
 
     def test_warning_classes(self):
         status = json.loads(json.dumps(SAMPLE_STATUS))

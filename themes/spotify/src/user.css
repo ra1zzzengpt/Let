@@ -1,0 +1,99 @@
+/* Let · Monochrome for Spicetify. Keep cover art, lyrics and video in colour. */
+:root {
+  --let-radius: 22px;
+  --let-row: 12px;
+  --let-edge: #ffffff10;
+  --let-glass: #191919f5;
+  --let-shadow: 0 10px 24px #0003;
+}
+body, #main, .Root, .Root__top-container {background-color: var(--spice-sidebar) !important}
+.Root__main-view, .Root__right-sidebar, .main-yourLibraryX-libraryRootlist,
+.main-yourLibraryX-library, .main-nowPlayingView-nowPlayingWidget {
+  border-radius: var(--let-radius) !important;
+  background-color: var(--spice-main) !important;
+  box-shadow: inset 0 0 0 1px var(--let-edge);
+}
+.Root__nav-bar {background: var(--spice-sidebar); border-radius: var(--let-radius)}
+:is(.main-topBar-background, .main-topBar-overlay, .main-home-homeHeader, .main-entityHeader-overlay) {
+  background: linear-gradient(170deg, #292929, var(--spice-main)) !important;
+}
+.main-entityHeader-backgroundColor {background-color: #262626 !important}
+.main-entityHeader-title {letter-spacing: -.04em}
+:is(.main-entityHeader-image, .main-entityHeader-imagePlaceholder, .main-cardImage-imageWrapper,
+    .main-nowPlayingView-coverArt, .main-coverSlotExpanded-container) {
+  border-radius: var(--let-radius) !important;
+  box-shadow: var(--let-shadow);
+}
+:is(.main-cardImage-image, .main-cardImage-imageWrapper img, .main-entityHeader-image img,
+    .main-coverSlotCollapsed-container img, .main-trackList-rowImage, .main-trackList-rowImage img) {
+  border-radius: var(--let-row) !important;
+}
+:is(.main-card-card, [data-encore-id="card"]) {
+  background-color: var(--spice-card) !important;
+  border: 1px solid var(--let-edge);
+  border-radius: var(--let-radius) !important;
+}
+:is(.main-card-card, [data-encore-id="card"]):hover {background-color: var(--spice-highlight) !important}
+:is(.main-trackList-trackListRow, [data-testid="tracklist-row"], .main-yourLibraryX-libraryItemContainer) {
+  border-radius: var(--let-row) !important;
+  border-color: transparent;
+}
+:is(.main-trackList-trackListRow, [data-testid="tracklist-row"]):hover {background-color: #ffffff0b !important}
+:is(.main-trackList-trackListRow, [data-testid="tracklist-row"])[aria-selected="true"] {
+  background-color: var(--spice-highlight-elevated) !important;
+  box-shadow: inset 3px 0 var(--spice-button);
+}
+:is(.main-trackList-trackListRow, [data-testid="tracklist-row"]) [aria-current="true"],
+.main-trackList-active [data-encore-id="text"] {color: var(--spice-button-active) !important}
+.main-trackList-trackListHeader {border-color: var(--let-edge) !important}
+:is(.main-topBar-searchBar, .main-topBar-searchBar input, .main-searchBar-searchInput,
+    [data-testid="search-input"], .main-yourLibraryX-filterArea input) {
+  background: var(--spice-card) !important;
+  color: var(--spice-text) !important;
+  border-radius: 40px !important;
+}
+:is(.main-topBar-searchBar, [data-testid="search-input"]):focus-within {box-shadow: 0 0 0 1px var(--spice-subtext)}
+:is(.main-contextMenu-menu, [data-testid="context-menu"] [role="menu"], .main-userWidget-dropDownMenu) {
+  background: var(--spice-main-elevated) !important;
+  border: 1px solid var(--let-edge);
+  border-radius: 18px !important;
+  padding: 6px;
+  box-shadow: var(--let-shadow);
+}
+.main-contextMenu-menuItemButton {border-radius: 12px !important}
+.main-contextMenu-menuItemButton:hover {background: #ffffff10 !important}
+
+/* A pill-shaped transport bar; leave height and layout to the client. */
+.Root__now-playing-bar {background-color: var(--spice-sidebar) !important}
+:is(.main-nowPlayingBar-nowPlayingBar, [data-testid="now-playing-bar"]) {
+  border-radius: 26px !important;
+  background: linear-gradient(112deg, #202020, var(--spice-player) 54%, #1c1c1c) !important;
+  box-shadow: inset 0 0 0 1px var(--let-edge);
+}
+:is(.main-playPauseButton-button, [data-testid="control-button-playpause"]) {
+  background: var(--spice-button) !important;
+  color: #141414 !important;
+  border-radius: 50% !important;
+}
+[data-testid="control-button-playpause"] svg {fill: currentColor}
+:is(.main-playPauseButton-button, [data-testid="control-button-playpause"]):hover {background: #fff !important}
+:is(.playback-bar, .volume-bar, .progress-bar, .x-progressBar-progressBar) {
+  --is-active-fg-color: var(--spice-button-active) !important;
+  --fg-color: var(--spice-button) !important;
+  --bg-color: #454545 !important;
+  --progress-bar-height: 5px;
+}
+:is([data-testid="control-button-shuffle"], [data-testid="control-button-repeat"], [data-testid="add-button"])[aria-checked="true"] {
+  color: var(--spice-button-active) !important;
+  background-color: var(--spice-highlight-elevated);
+  border-radius: 50%;
+}
+:is(.playback-bar__progress-time, .main-trackList-rowDuration, .main-nowPlayingBar-nowPlayingBar time) {
+  font-variant-numeric: tabular-nums;
+  color: var(--spice-subtext);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.main-trackList-trackListRow, [data-testid="tracklist-row"], .main-card-card, [data-encore-id="card"], .main-contextMenu-menuItemButton) {
+    transition: background-color 160ms ease, box-shadow 160ms ease;
+  }
+}

@@ -1,12 +1,15 @@
 # Let · JetBrains
 
-Плагины для локальных IDE на IntelliJ Platform. Первые пять требуют **2026.2+** (build 262), Docker Build и License Header — **2025.3+** (build 253).
+Плагины для локальных IDE на IntelliJ Platform. Первые восемь требуют **2026.2+** (build 262), Docker Build и License Header — **2025.3+** (build 253).
 Скачай ZIP выбранного плагина из его `dist/`, не распаковывай. В IDE открой
 **Settings → Plugins → ⚙ → Install Plugin from Disk…**, выбери ZIP и перезапусти IDE,
-если она попросит. Отключение и удаление — в Installed. Все семь плагинов устанавливаются независимо.
+если она попросит. Отключение и удаление — в Installed. Все десять плагинов устанавливаются независимо.
 
 | Плагин | Возможности | Готовый ZIP |
 | --- | --- | --- |
+| [Let Project Map](project-map/README.md) | Интерактивная карта связей исходников, переход к файлу и экспорт PNG | [Скачать](project-map/dist/let-project-map-1.0.0.zip) |
+| [Let Code Poster](code-poster/README.md) | Вертикальный постер 2400×3200 из исходников папки или проекта | [Скачать](code-poster/dist/let-code-poster-1.0.0.zip) |
+| [Let File Size](file-size/README.md) | Размеры файлов и папок в Project | [Скачать](file-size/dist/let-file-size-1.0.0.zip) |
 | [Let Icons](icons/README.md) | Штатные иконки файлов и каталогов IDE в оттенках серого | [Скачать](icons/dist/let-icons-2.0.0.zip) |
 | [Let Screenshot](screenshot/README.md) | Выделенный код с подсветкой → PNG или буфер обмена | [Скачать](screenshot/dist/let-screenshot-1.0.0.zip) |
 | [Let Project Tree](project-tree/README.md) | Дерево каталогов в Markdown или тексте | [Скачать](project-tree/dist/let-project-tree-1.0.0.zip) |
@@ -15,20 +18,20 @@
 | [Docker Build](docker-build/README.md) | Сборка и отправка Docker-образов | [Скачать](docker-build/dist/docker-build-1.1.0.zip) |
 | [License Header](license-header/README.md) | Лицензионные заголовки исходников | [Скачать](license-header/dist/license-header-1.0.0.zip) |
 
-Команды доступны в **Tools** или через **Find Action**. Let Icons работает автоматически.
+Команды доступны в **Tools** или через **Find Action**. Let Icons и Let File Size работают автоматически.
 Code Replay экспортирует MP4 через `ffmpeg`. Для истории и Commit Cards нужен локальный `git` в PATH. Друг от друга плагины не зависят.
 
 ## Сборка
 
 Docker Build и License Header — отдельные Gradle-проекты. В каталоге каждого запускай
-`./gradlew buildPlugin` с JDK 21. Сборщик ниже относится к остальным пяти плагинам.
+`./gradlew buildPlugin` с JDK 21. Сборщик ниже относится к остальным восьми плагинам.
 
 ### Сборка без сети
 
 ```sh
 cd apps/jetbrains
 export IDE_HOME=/path/to/CLion  # каталог с lib и jbr, в macOS — Contents
-python3 build.py icons          # или без аргументов для всех пяти плагинов
+python3 build.py icons          # или без аргументов для всех восьми плагинов
 ```
 
 Сборщик использует `javac` из `JAVA_HOME`, `--jdk` или поставки IDE, Java 21+ и Python 3.10+.

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 444" role="img" aria-labelledby="title">
+ <title id="title">Waybar, Let keybinds, Focus, Clips and the server panel · illustration</title>
+ <defs>
+  <linearGradient id="sky" x2="1" y2="1"><stop stop-color="#43415f"/><stop offset="1" stop-color="#b5a8e8"/></linearGradient>
+  <g id="bars" fill="#98d9ce"><rect width="24" height="54" y="16" rx="12"/><rect width="24" height="40" x="32" y="30" rx="12"/><rect width="24" height="68" x="64" y="2" rx="12"/></g>
+ </defs>
+ <g font-family="Arial, sans-serif" fill="#f6f2fe" font-size="23">
+  <rect width="1440" height="444" rx="40" fill="#19181e"/>
+  <rect x="26" y="26" width="1388" height="76" rx="38" fill="#302e38"/>
+  <g text-anchor="middle"><circle cx="75" cy="64" r="24" fill="#d6baff"/><text x="75" y="72" fill="#34204d">1</text><text x="170" y="72" letter-spacing="15">234</text><text x="340" y="72" fill="#e9bee0">♪　Daylight</text>
+   <rect x="624" y="39" width="192" height="50" rx="25" fill="#494453"/><text x="720" y="72">Mon 14　10:24</text>
+   <text x="910" y="72">☀　21°</text><text x="1116" y="72" fill="#ace4d2">G435　72%</text><text x="1306" y="72" fill="#ffb8aa">●　REC</text>
+  </g>
+  <g transform="translate(26 126)"><rect width="398" height="292" rx="34" fill="#2d2938"/>
+   <text x="27" y="48" fill="#d4bcff" font-weight="bold">Shortcuts</text>
+   <g fill="#59496f"><rect x="26" y="77" width="132" height="52" rx="16"/><rect x="170" y="77" width="115" height="52" rx="16"/><rect x="297" y="77" width="73" height="52" rx="16"/></g>
+   <text x="49" y="111">SUPER</text><text x="192" y="111">SHIFT</text><text x="325" y="111">R</text>
+   <rect x="26" y="146" width="344" height="56" rx="20" fill="#41394f"/><text x="44" y="183" font-size="21">Let Clips · Record display　⌄</text>
+   <text x="29" y="254" font-size="20" fill="#bfb6cb">29 Let tools</text><rect x="209" y="222" width="161" height="48" rx="24" fill="#d6baff"/><text x="232" y="253" fill="#35234d" font-size="21">Add keybind</text>
+  </g>
+  <g transform="translate(446 126)" text-anchor="middle"><rect width="264" height="292" rx="34" fill="#302725"/><circle cx="132" cy="137" r="98" stroke="#55433d" stroke-width="13" fill="none"/><circle cx="132" cy="137" r="98" stroke="#ffc1aa" stroke-width="13" stroke-linecap="round" stroke-dasharray="442 616" fill="none" transform="rotate(-90 132 137)"/><text x="132" y="143" font-size="52" font-weight="bold">18:00</text><text x="132" y="176" fill="#ffc1aa">Focus</text><text x="132" y="271" fill="#dbc3ba" font-size="19">25 min  /  5 min</text></g>
+  <g transform="translate(732 126)"><rect width="350" height="292" rx="34" fill="#252530"/><text x="26" y="47" font-weight="bold">Let Clips</text><text x="248" y="47" font-size="19" fill="#c6bfde">00:12</text>
+   <rect x="26" y="70" width="298" height="132" rx="18" fill="url(#sky)"/><circle cx="175" cy="136" r="35" fill="#19181e"/><path fill="#e1d5ff" d="M167 120l24 16-24 16z"/>
+   <path d="M26 245H324" stroke="#514e60" stroke-width="18"/><path d="M71 245H275" stroke="#cfbaff" stroke-width="18"/><path d="M71 226v38m204-38v38" stroke="#f2ebff" stroke-width="8" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(1104 126)"><rect width="310" height="292" rx="34" fill="#202f30"/><text x="27" y="47" font-weight="bold">Server</text><circle cx="264" cy="40" r="9" fill="#98d9ce"/><text x="27" y="95" fill="#98d9ce">CPU　24%　·　8 GiB</text><use href="#bars" x="27" y="128"/><use href="#bars" x="116" y="118"/><use href="#bars" x="205" y="128"/><text x="27" y="254" font-size="21">6 containers up</text></g>
+ </g>
+</svg>

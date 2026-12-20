@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 492" role="img" aria-labelledby="title">
+ <title id="title">Seven monochrome themes · interface studies</title>
+ <defs>
+  <g id="ide"><rect width="324" height="204" rx="25" fill="#181818"/><rect x="12" y="62" width="300" height="129" rx="15" fill="#121212"/><circle cx="37" cy="34" r="10" fill="#aaa"/></g>
+  <g id="tab"><rect width="324" height="204" rx="25" fill="#181818"/><rect x="15" y="57" width="294" height="32" rx="16" fill="#292929"/><circle cx="33" cy="73" r="5" fill="#888"/></g>
+  <g id="chat"><rect width="440" height="202" rx="25" fill="#181818"/><rect x="16" y="64" width="408" height="122" rx="18" fill="#121212"/></g>
+ </defs>
+ <rect width="1400" height="492" rx="36" fill="#090909"/>
+ <g font-size="23" font-weight="bold" font-family="Arial,sans-serif" fill="#ddd">
+  <g transform="translate(22 24)"><use href="#ide"/><text x="62" y="42">CLion</text><g font-size="20" font-family="monospace" font-weight="normal"><text x="32" y="105"><tspan fill="#cd906b">int</tspan> main() {</text><text x="58" y="136"><tspan fill="#cd906b">return</tspan> 0;</text><text x="32" y="166">}</text></g></g>
+  <g transform="translate(366 24)"><use href="#ide"/><text x="62" y="42">RustRover</text><g font-size="20" font-family="monospace" font-weight="normal"><text x="32" y="105"><tspan fill="#cd906b">fn</tspan> main() {</text><text x="58" y="136">println!(<tspan fill="#a4c699">"Let"</tspan>);</text><text x="32" y="166">}</text></g></g>
+  <g transform="translate(710 24)"><use href="#tab"/><text x="25" y="42">Zen</text><rect x="15" y="101" width="92" height="27" rx="11" fill="#404040"/><path d="M25 143H95M25 165H82" stroke="#444" stroke-width="7" stroke-linecap="round"/><rect x="117" y="101" width="192" height="89" rx="16" fill="#121212"/><text x="191" y="155">Let</text></g>
+  <g transform="translate(1054 24)"><use href="#tab"/><text x="25" y="42">Firefox</text><rect x="15" y="101" width="294" height="89" rx="16" fill="#121212"/><rect x="76" y="132" width="172" height="27" rx="14" fill="#282828"/><path d="M188 32h36m20 0h36" stroke="#555" stroke-width="9" stroke-linecap="round"/></g>
+  <g transform="translate(22 264)"><use href="#chat"/><text x="25" y="43">Telegram</text><rect x="36" y="78" width="158" height="40" rx="20" fill="#202020"/><rect x="203" y="131" width="203" height="40" rx="20" fill="#393939"/><text x="55" y="104" font-size="18">Back home?</text><text x="226" y="158" font-size="18">Just in time.　✓</text></g>
+  <g transform="translate(480 264)"><use href="#chat"/><text x="25" y="43">Discord</text><rect x="25" y="84" width="132" height="36" rx="18" fill="#383838"/><text x="37" y="108" font-size="17">#　general</text><text x="37" y="155" font-size="17" fill="#999">#　music</text><circle cx="210" cy="104" r="17" fill="#bbb"/><path d="M246 96h86M246 118h144M246 145h116" stroke="#555" stroke-width="9" stroke-linecap="round"/></g>
+  <g transform="translate(938 264)"><use href="#chat"/><text x="25" y="43">Spotify</text><circle cx="220" cy="111" r="28"/><path d="M214 98l19 13-19 13z" fill="#121212"/><path d="M62 159H378" stroke="#555" stroke-width="7" stroke-linecap="round"/><path d="M62 159H175" stroke="#ddd" stroke-width="7" stroke-linecap="round"/></g>
+ </g>
+</svg>

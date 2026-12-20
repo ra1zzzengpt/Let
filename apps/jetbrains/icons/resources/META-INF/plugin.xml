@@ -1,10 +1,10 @@
 <idea-plugin>
-  <id>dev.let.icons</id><name>Let Icons</name><version>1.0.0</version>
+  <id>dev.let.icons</id><name>Let Icons</name><version>2.0.0</version>
   <vendor>Let</vendor><idea-version since-build="262"/>
-  <description>Monochrome line icons for project files, folders and editor tabs. Adapts to light and dark themes.</description>
+  <description>Show the IDE's own local file and project tree icons in grayscale. No replacement artwork or global theme changes.</description>
   <depends>com.intellij.modules.platform</depends>
   <extensions defaultExtensionNs="com.intellij">
-    <fileIconProvider implementation="dev.let.icons.LetIcons" order="first"/>
-    <iconProvider implementation="dev.let.icons.LetIcons" order="first"/>
+    <fileIconPatcher implementation="dev.let.icons.LetIcons" order="last"/>
+    <projectViewNodeDecorator implementation="dev.let.icons.LetIcons" order="last"/>
   </extensions>
 </idea-plugin>

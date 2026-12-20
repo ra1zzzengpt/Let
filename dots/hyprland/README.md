@@ -129,6 +129,7 @@ by the former standalone installer. It uses their saved manifest under
 | Super+Shift+S | Select a region in Let Screenshot Studio |
 | Print / Super+Print | Region / all displays to clipboard |
 | Shift+Print / Super+Shift+Print | Region / all displays in Satty editor |
+| Super+Shift+R | Record the focused display; press again to stop and open Let Clips |
 | Ctrl+Print / Super+Ctrl+Print | Record a region / the focused display; press again to stop and edit |
 | Ctrl+Shift+Print | Let Clips: open a video or record with optional system sound |
 | Audio, microphone, brightness and media keys | Native controls |
@@ -313,8 +314,8 @@ sensitive by supporting applications; ordinary copied text is retained locally.
 
 ### Let Clips · screen recording and video editor
 
-**Ctrl+Print** selects a region within a single display. **Super+Ctrl+Print**
-records the focused display. Press either shortcut again or click **● REC** in
+**Ctrl+Print** selects a region within a single display. **Super+Shift+R** or **Super+Ctrl+Print**
+records the focused display. Press a recording shortcut again or click **● REC** in
 Waybar to stop and open the editor. Esc during selection cancels capture.
 These shortcuts record without sound. **Ctrl+Shift+Print** opens Let Clips:
 choose an existing local video or enable **Include system sound** before

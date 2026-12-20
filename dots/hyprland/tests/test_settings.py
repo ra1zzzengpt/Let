@@ -92,6 +92,15 @@ class SettingsTest(unittest.TestCase):
         self.assertNotIn('("Widgets", "widgets")',popups)
         self.assertNotIn('("Lock editor", "lock-edit")',popups)
 
+    def test_stock_record_display_shortcut(self):
+        config = Path(__file__).resolve().parents[1]/'config'
+        with patch.object(kb, 'CONFIG', config):
+            stock = kb.stock_binds()
+        record = stock['super + shift + r']['command']
+        self.assertEqual(record, stock['super + ctrl + print']['command'])
+        self.assertTrue(record.endswith('record.py" full'))
+        self.assertEqual(stock['super + r']['command'], 'hyprctl reload')
+
     def test_keybind_validation_and_lua_render(self):
         with patch.object(kb,'STORE',self.root/'keybinds.json'),patch.object(kb,'LUA',self.root/'keybinds.lua'),patch.object(kb,'CONFIG',self.root/'config'):
             for mods,key,command in [([],'G','kitty'),(['SUPER'],'','kitty'),(['SUPER'],'G',''),(['SUPER'],'G H','kitty'),(['SUPER'],'G"; os.exit()','kitty'),(['SUPER'],'G','kitty\nx')]:

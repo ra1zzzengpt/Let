@@ -350,6 +350,12 @@ def changes(config, state, tag=None):
                     left.insert(left.index('custom/power')+1 if 'custom/power' in left else 0,'custom/settings')
             elif isinstance(settings, dict) and settings.get('on-click') == old_click:
                 settings['on-click'] = theme['custom/settings']['on-click']
+            wireless = 'custom/wireless-battery'
+            if wireless not in current:
+                current[wireless] = theme[wireless]
+                right = current.setdefault('modules-right', [])
+                if not any(wireless in current.get(section, []) for section in ('modules-left', 'modules-center', 'modules-right')):
+                    right.insert(right.index('bluetooth') + 1 if 'bluetooth' in right else len(right), wireless)
             if 'custom/recording' not in current:
                 current['custom/recording'] = theme['custom/recording']
                 right = current.setdefault('modules-right', [])

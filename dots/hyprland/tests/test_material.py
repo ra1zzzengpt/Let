@@ -120,6 +120,20 @@ class MaterialTest(unittest.TestCase):
         self.assertEqual(self.bar.read_bytes(),self.original)
         self.assertFalse((self.release/'waybar/popups.css').exists())
 
+    def test_wireless_added_once_and_can_be_hidden(self):
+        key = 'custom/wireless-battery'
+        config = json.loads(self.bar.read_text())
+        del config[key]
+        config['modules-right'].remove(key)
+        self.bar.write_text(json.dumps(config))
+        self.run_update()
+        updated = json.loads(self.bar.read_text())
+        self.assertEqual(updated['modules-right'].count(key), 1)
+        updated['modules-right'].remove(key)
+        self.bar.write_text(json.dumps(updated))
+        self.run_update()
+        self.assertNotIn(key, json.loads(self.bar.read_text())['modules-right'])
+
     def test_recording_button_migrates_once_and_respects_hidden_choice(self):
         data = json.loads(self.bar.read_text())
         data.pop('custom/recording')

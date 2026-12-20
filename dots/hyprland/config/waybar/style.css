@@ -45,7 +45,7 @@ window#waybar { background: transparent; color: @text; }
 #workspaces label:hover { background-color: @raised; color: @text; }
 #workspaces label.active:hover { color: @on_primary; }
 #clock, #language, #cpu, #memory, #network, #bluetooth,
-#custom-weather, #pulseaudio, #backlight, #battery, #custom-power,
+#custom-wireless-battery, #custom-weather, #pulseaudio, #backlight, #battery, #custom-power,
 #custom-keys, #custom-activity, #custom-github, #custom-ssh, #custom-notifications, #custom-session {
     padding: 0 8px;
     margin: 0 1px;
@@ -75,9 +75,10 @@ window#waybar { background: transparent; color: @text; }
     letter-spacing: -1px;
 }
 #custom-equalizer.idle { color: @muted; }
-#battery { color: @sage; background: #353535; }
+#custom-wireless-battery, #battery { color: @sage; background: #353535; }
 #battery.warning { color: #d4d4d4; background: #3d3d3d; }
-#battery.critical, #custom-ssh.critical { color: @error; background: #3b3b3b; }
+#custom-wireless-battery.unknown { color: @muted; }
+#custom-wireless-battery.critical, #battery.critical, #custom-ssh.critical { color: @error; background: #3b3b3b; }
 #custom-power { color: @on_primary; background: @primary; min-width: 16px; border-radius: 12px; }
 #custom-power:hover { background: #dbdbdb; }
 #custom-recording { color: #ffb4ab; background: #522b2a; font-weight: bold; border-radius: 16px; padding: 0 10px; }

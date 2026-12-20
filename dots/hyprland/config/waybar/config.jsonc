@@ -25,6 +25,7 @@
     "custom/vpn",
     "network",
     "bluetooth",
+    "custom/wireless-battery",
     "pulseaudio",
     "backlight",
     "battery",
@@ -78,6 +79,13 @@
     "format": " {percent}%",
     "tooltip-format": "Brightness: {percent}% — click for slider",
     "on-click": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/popups.py\" brightness"
+  },
+  "custom/wireless-battery": {
+    "exec": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/wireless_battery.py\"",
+    "return-type": "json",
+    "interval": 30,
+    "hide-empty-text": true,
+    "on-click": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/connections.py\" bluetooth"
   },
   "bluetooth": {
     "format": " {status}",

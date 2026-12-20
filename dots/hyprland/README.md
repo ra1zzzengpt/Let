@@ -142,6 +142,18 @@ are replaced with the Let controls.
 
 **Super+I → Shortcuts**: choose a Let tool in the new or edited shortcut form, set modifiers and an XKB key, then save. **Custom command or application** still accepts arbitrary commands. The 29 presets are UI choices only: Let writes an ordinary command into the existing shortcut store, with no environment variables or aliases added. Stock compositor actions keep their original dispatcher.
 
+### Wireless batteries
+
+**Settings → Waybar → Wireless batteries** shows the lowest reported peripheral percentage; hover for individual BlueZ and kernel device batteries. The module polls every 30 seconds and disappears when nothing is available. Click to open Bluetooth. Low charge (15% or less) uses the warning color.
+
+**Logitech G435 LIGHTSPEED** uses a separate headset reading. For the USB receiver (`046d:0acb`; `0adf` is experimental upstream), review and install the optional [g435-tray](https://github.com/deddroid/logitech-g435-battery) package:
+
+```sh
+yay -S logitech-g435-battery-bin
+```
+
+Unplug and reinsert the receiver to load the included udev permissions. No standalone tray process is needed. Let invokes `g435-tray --once` only when the headset's playback **and** capture streams are closed. The receiver can briefly interrupt audio when queried. The result is a voltage estimate, less accurate while charging. A session cache shared by monitors lasts 15 minutes; failures retry after two minutes. A dash means unavailable, not 0%. Hover for the reason or sample time. Apps holding a stream open can defer updates indefinitely.
+
 ## Editing and displays
 
 `config/hypr/hyprland.lua` contains startup and monitor defaults;

@@ -112,7 +112,7 @@ by the former standalone installer. It uses their saved manifest under
 | Binding | Action |
 | --- | --- |
 | Super+T / D | Kitty / Let application search |
-| Super+C | Text clipboard history |
+| Super+C | Clipboard history, images and pins |
 | Super+F / E | Existing browser / file manager |
 | Super+Q | Close window |
 | Super+arrows | Focus |
@@ -137,6 +137,10 @@ by the former standalone installer. It uses their saved manifest under
 Three-finger horizontal swipes switch workspaces. The former Super+Space media
 binding conflicted with layout switching and is omitted. Serpantinum widgets
 are replaced with the Let controls.
+
+### Let tool shortcuts
+
+**Super+I → Shortcuts**: choose a Let tool in the new or edited shortcut form, set modifiers and an XKB key, then save. **Custom command or application** still accepts arbitrary commands. The 29 presets are UI choices only: Let writes an ordinary command into the existing shortcut store, with no environment variables or aliases added. Stock compositor actions keep their original dispatcher.
 
 ## Editing and displays
 

@@ -1489,6 +1489,36 @@ class Settings(Gtk.Application):
     def finish_keybind(self):
         self.show_page('keybinds')
 
+    @staticmethod
+    def let_tools():
+        # UI presets only. Store the same ordinary commands as hand-written binds.
+        root = '${XDG_CONFIG_HOME:-$HOME/.config}'
+        def launch(script, args=''):
+            return f'python3 "{root}/{script}.py" {args}'.rstrip()
+
+        tools = {
+            'Let Settings': launch('hypr/material/settings'),
+            'Let Application Search': launch('hypr/material/launcher'),
+            'Let Clipboard': f'bash "{root}/hypr/clipboard.sh" menu',
+            'Let Wallpapers': launch('hypr/material/wallpaper_picker'),
+            'Let Screenshot Studio': launch('hypr/material/screenshot_studio'),
+            'Let Clips': launch('hypr/clips'),
+            'Let Clips · Record display': launch('hypr/record', 'full'),
+            'Let Clips · Record region': launch('hypr/record', 'region'),
+            'Let Development Session': launch('waybar/workspace_session'),
+            'Let Key Stats': launch('waybar/key_stats'),
+            'Let Wi-Fi': launch('waybar/connections', 'wifi'),
+            'Let Bluetooth': launch('waybar/connections', 'bluetooth'),
+            'Let Lock': f'pidof hyprlock || bash "{root}/hypr/material/lock.sh"',
+        }
+        for title, panel in [('Palettes', 'themes'), ('App Activity', 'activity'), ('GitHub', 'github'),
+                             ('Clock & Focus', 'clock'), ('Calendar', 'calendar'), ('Weather', 'weather'),
+                             ('Notifications', 'notifications'), ('Media', 'media'), ('Volume', 'volume'),
+                             ('Brightness', 'brightness'), ('Battery', 'battery'), ('System panel', 'power'),
+                             ('CPU', 'cpu'), ('Memory', 'memory'), ('Server', 'ssh'), ('VPN', 'vpn')]:
+            tools['Let ' + title] = launch('waybar/popups', panel)
+        return tools
+
     def keybind_fields(self, draft=None):
         draft = draft or {}
         action = draft.get('action') or ''
@@ -1525,17 +1555,31 @@ class Settings(Gtk.Application):
             )
             command_entry = None
         else:
-            command_box.pack_start(self.label('Command or application', 'row-desc'), False, False, 0)
+            tools = self.let_tools()
+            picker = Gtk.ComboBoxText()
+            picker.append('custom', 'Custom command or application')
+            selected = 'custom'
+            for name, command in tools.items():
+                picker.append(name, name)
+                if command == draft.get('command'):
+                    selected = name
+            command_box.pack_start(picker, False, False, 0)
             command_entry = Gtk.Entry()
             command_entry.set_placeholder_text('kitty  ·  zen-browser  ·  wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+')
-            command_entry.set_text(draft.get('command') or '')
+            command_entry.set_text((draft.get('command') or '') if selected == 'custom' else '')
+            command_entry.set_no_show_all(True)
+            picker.connect('changed', lambda box: command_entry.set_visible(box.get_active_id() == 'custom'))
+            picker.set_active_id(selected)
             command_box.pack_start(command_entry, False, False, 0)
         fields.pack_start(command_box, False, False, 0)
 
         options = Gtk.Box(spacing=12)
         label_entry = Gtk.Entry()
         label_entry.set_placeholder_text('Label (optional)')
-        label_entry.set_text(draft.get('description') or '')
+        label = draft.get('description') or ''
+        if not action and selected != 'custom' and label in (selected, draft.get('command')):
+            label = ''
+        label_entry.set_text(label)
         repeat = Gtk.CheckButton(label='Repeat while held')
         repeat.set_active(bool(draft.get('repeat')))
         options.pack_start(label_entry, True, True, 0)
@@ -1554,13 +1598,14 @@ class Settings(Gtk.Application):
         )
 
         def read():
+            preset = None if action else picker.get_active_id()
             return {
                 'mods': [name for name, toggle in toggles.items() if toggle.get_active()],
                 'key': key_entry.get_text().strip(),
-                'command': '' if action else command_entry.get_text().strip(),
+                'command': '' if action else tools.get(preset, command_entry.get_text().strip()),
                 'action': action,
                 'source': draft.get('source') or '',
-                'description': label_entry.get_text(),
+                'description': label_entry.get_text().strip() or (preset if preset and preset != 'custom' else ''),
                 'locked': bool(draft.get('locked')),
                 'repeat': repeat.get_active(),
                 'mouse': bool(draft.get('mouse')),
@@ -1641,7 +1686,7 @@ class Settings(Gtk.Application):
     def page_keybinds(self):
         self.heading(
             'Shortcuts',
-            'Create a shortcut that launches an app or runs a command. Changes reload Hyprland immediately.',
+            'Choose a Let tool or enter a custom command. Changes reload Hyprland immediately.',
         )
         form, inner = self.card(pad=16, spacing=12)
         inner.pack_start(self.label('New keybind', 'card-title'), False, False, 0)
@@ -1741,6 +1786,9 @@ class Settings(Gtk.Application):
 
     def keybind_active_card(self):
         active = keybinds.active()
+        names = {command: title for title, command in self.let_tools().items()}
+        for item in active:
+            item['description'] = names.get(item['description'], item['description'])
         custom = {keybinds.combo(bind).casefold(): bind for bind in keybinds.load()}
         stock = keybinds.stock_binds()
         card, inner = self.card(pad=16, spacing=10)

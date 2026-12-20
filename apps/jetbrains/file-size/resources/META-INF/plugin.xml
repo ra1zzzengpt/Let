@@ -1,0 +1,9 @@
+<idea-plugin>
+  <id>dev.let.file-size</id><name>Let File Size</name><version>1.0.0</version>
+  <vendor>Let</vendor><idea-version since-build="262"/>
+  <description>Display saved file sizes and background folder totals in the Project view.</description>
+  <depends>com.intellij.modules.platform</depends>
+  <extensions defaultExtensionNs="com.intellij">
+    <projectViewNodeDecorator implementation="dev.let.size.SizeDecorator"/>
+  </extensions>
+</idea-plugin>

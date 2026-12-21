@@ -404,19 +404,6 @@ class Popup(Gtk.Application):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         box.set_border_width(16 if drawer else 20)
         win.add(box)
-        header = Gtk.Box(spacing=12)
-        title = {"volume": "Volume", "brightness": "Brightness", "power": "System", "notifications": "Notification Center", "calendar": "Calendar", "activity": "App activity", "keys": "Key Stats", "github": "GitHub", "clock": "Clock", "ssh": "Server", "cpu": "Processor", "memory": "Memory", "themes": "Colors", "vpn": "Mullvad VPN", "weather": "Weather", "media": "Now playing", "clipboard": "Clipboard", "wifi": "Network", "bluetooth": "Bluetooth", "battery": "Battery"}[mode]
-        emblem = Gtk.Label(label="✦")
-        emblem.get_style_context().add_class("popup-emblem")
-        header.pack_start(emblem, False, False, 0)
-        heading = Gtk.Label(label=title, xalign=0)
-        heading.get_style_context().add_class("popup-title")
-        header.pack_start(heading, True, True, 0)
-        close = Gtk.Button(label="×")
-        close.get_style_context().add_class("close")
-        close.connect("clicked", lambda _: win.destroy())
-        header.pack_end(close, False, False, 0)
-        box.pack_start(header, False, False, 0)
         status = Gtk.Label(xalign=0, wrap=True)
         status.set_max_width_chars(62)
         self.status = status
@@ -424,8 +411,18 @@ class Popup(Gtk.Application):
             getattr(self, mode)(box)
         except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as error:
             status.set_text(str(error))
+        # Share the status line instead of dedicating a title bar to one control.
+        footer = Gtk.Box(spacing=8)
         if status.get_parent() is None:
-            box.pack_end(status, False, False, 0)
+            footer.pack_start(status, True, True, 0)
+        close = Gtk.Button(label="×")
+        close.get_style_context().add_class("popup-close")
+        close.set_tooltip_text("Close (Esc)")
+        close.get_accessible().set_name("Close")
+        close.set_valign(Gtk.Align.END)
+        close.connect("clicked", lambda _: win.destroy())
+        footer.pack_end(close, False, False, 0)
+        box.pack_end(footer, False, False, 0)
         win.show_all()
         return 0
 

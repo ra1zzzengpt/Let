@@ -28,7 +28,7 @@ class BrightnessTest(unittest.TestCase):
 
     def test_brightness_is_a_command_line_mode(self):
         source=(WAYBAR/'popups.py').read_text()
-        self.assertIn('"brightness": "Brightness"',source)
+        self.assertTrue(callable(popups.Popup.brightness))
         self.assertIn('"volume", "brightness", "power"',source)
 
     def test_backlight_module_opens_the_popup(self):

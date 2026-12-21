@@ -1,0 +1,12 @@
+<idea-plugin>
+  <id>dev.let.build-monitor</id><name>Let Build Monitor</name><version>1.0.0</version>
+  <vendor>Let</vendor><idea-version since-build="262"/>
+  <description>Live build timings, slowest stages and recent build history for this workspace.</description>
+  <depends>com.intellij.modules.platform</depends>
+  <depends>com.intellij.modules.lang</depends>
+  <extensions defaultExtensionNs="com.intellij">
+    <postStartupActivity implementation="dev.let.build.StartMonitor"/>
+    <projectService serviceImplementation="dev.let.build.Monitor"/>
+    <toolWindow id="Let Build Monitor" anchor="bottom" factoryClass="dev.let.build.Dashboard" icon="/icons/timing.svg"/>
+  </extensions>
+</idea-plugin>

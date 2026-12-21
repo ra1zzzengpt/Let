@@ -1,7 +1,7 @@
 <idea-plugin>
-  <id>dev.let.project-map</id><name>Let Project Map</name><version>1.0.0</version>
+  <id>dev.let.project-map</id><name>Let Project Map</name><version>2.0.0</version>
   <vendor>Let</vendor><idea-version since-build="262"/>
-  <description>Explore source files, line counts and probable local imports. Zoom, open files and export PNG.</description>
+  <description>Explore local and global force graphs of source files, imports and Markdown wiki links. Zoom, open files and export PNG.</description>
   <depends>com.intellij.modules.platform</depends>
   <actions>
     <action id="Let.ProjectMap" class="dev.let.map.ProjectMapAction" text="Let Project Map…">

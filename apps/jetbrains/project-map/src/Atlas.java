@@ -6,20 +6,20 @@ import java.awt.geom.*;
 import java.awt.image.BufferedImage;
 import java.util.*;
 import java.util.List;
-import java.util.regex.Pattern;
+
 
 /** A stable spiral of files ordered by path. Links are hints, not a compiler graph. */
 public final class Atlas {
-    public static final int WIDTH = 1200, HEIGHT = 760, LIMIT = 600;
-    private static final int[] INK = {0xb9a6ff, 0x8ae2cc, 0xffbc93, 0x8fc8ff, 0xed9ebe, 0xf2df96, 0xa8bdc8};
+    public static final int WIDTH = 1200, HEIGHT = 760, LIMIT = 6000, LINK_LIMIT = 30000;
+    static final int[] INK = {0xb9a6ff, 0x8ae2cc, 0xffbc93, 0x8fc8ff, 0xed9ebe, 0xf2df96, 0xa8bdc8};
     private static final String[] GROUPS = {"JVM", "Python", "Rust", "C/C++", "Web", "JS/TS", "Other"};
-    private static final Pattern IMPORT = Pattern.compile(
-            "^\\s*(?:#\\s*include\\s*[<\"]|(?:pub\\s+)?(?:use|mod|from|import)\\s+|.*?\\b(?:from\\s*|require\\s*\\(\\s*)['\"])([\\w./:-]+)");
     public record Dot(String path, String name, int lines, int group, double x, double y, double radius) {}
     public record Link(int a, int b) {}
     public final List<Dot> dots = new ArrayList<>();
     public final Set<Link> links = new LinkedHashSet<>();
     public final String title;
+    final List<Set<Integer>> adjacent = new ArrayList<>();
+    final Forces layout;
     private final int total;
     private final int[] counts = new int[GROUPS.length];
 
@@ -34,22 +34,17 @@ public final class Atlas {
             default -> 6;
         };
     }
-    private static String stem(String name) {
-        int dot = name.lastIndexOf('.');
-        return dot > 0 ? name.substring(0, dot) : name;
-    }
     public Atlas(String title, List<Sources.File> files, Runnable check) {
+        this(title, new Index(files.stream().limit(LIMIT).map(Index::describe).toList()), check);
+    }
+    Atlas(String title, Index index, Runnable check) {
         this.title = title;
-        total = files.size();
-        int n = Math.min(LIMIT, total);
-        Map<String,Integer> names = new HashMap<>();
+        int n = index.files.size(); total = n + index.skipped;
         for (int i = 0; i < n; i++) {
             check.run();
-            var file = files.get(i);
-            names.merge(file.name(), i, (a,b) -> -1);
-            String base = stem(file.name());
-            if (!base.equals(file.name())) names.merge(base, i, (a,b) -> -1);
-            int lines = (int)file.code().lines().count();
+            var file = index.files.get(i);
+            adjacent.add(new HashSet<>());
+            int lines = file.lines();
             int group = group(file.name().substring(file.name().lastIndexOf('.') + 1).toLowerCase(Locale.ROOT));
             counts[group]++;
             double angle = 2.39996323 * i, distance = Math.sqrt((double)i / n);
@@ -57,26 +52,36 @@ public final class Atlas {
             dots.add(new Dot(file.path(), file.name(), lines, group, 575 + 483 * distance * Math.cos(angle),
                     377 + 255 * distance * Math.sin(angle), size));
         }
-        for (int i = 0; i < n && links.size() < 5000; i++) {
+        for (int i=0; i<n && links.size()<LINK_LIMIT; i++) {
             check.run();
-            var rows = files.get(i).code().lines().iterator();
-            while (rows.hasNext() && links.size() < 5000) {
-                String row = rows.next();
-                if (row.length() > 512) continue;
-                var match = IMPORT.matcher(row);
-                if (!match.find()) continue;
-                String key = match.group(1);
-                key = key.substring(key.lastIndexOf('/') + 1);
-                int j = names.getOrDefault(key, -1);
-                if (j < 0) {
-                    for (String part : key.split("::|\\.")) {
-                        j = names.getOrDefault(part, -1);
-                        if (j >= 0) break;
-                    }
-                }
-                if (j >= 0 && j != i) links.add(new Link(Math.min(i,j), Math.max(i,j)));
+            var file = index.files.get(i);
+            for (String key : file.hints()) {
+                int j = index.resolve(file.path(),key);
+                if (j<0 || j==i) continue;
+                links.add(new Link(Math.min(i,j), Math.max(i,j)));
+                adjacent.get(i).add(j); adjacent.get(j).add(i);
+                if (links.size()>=LINK_LIMIT) break;
             }
         }
+        layout = new Forces(this);
+        for (int step=0;step<80;step++) { check.run(); layout.step(-1); }
+    }
+    public BitSet neighbours(int start, int depth) {
+        var result = new BitSet(dots.size()); result.set(start);
+        var next = new ArrayDeque<Integer>(); next.add(start);
+        for (int d=0; d<depth; d++) {
+            for (int i=next.size(); i>0; i--) {
+                for (int other : adjacent.get(next.remove())) {
+                    if (!result.get(other)) { result.set(other); next.add(other); }
+                }
+            }
+        }
+        return result;
+    }
+    String summary() {
+        int skipped = total - dots.size();
+        return layout.visible.cardinality() + " / " + dots.size() + " files  ·  " + links.size() + " links" +
+                (links.size()==LINK_LIMIT ? " (limit)" : "") + (skipped==0 ? "" : "  ·  " + skipped + " skipped");
     }
     public int hit(double x, double y) {
         int nearest = -1;

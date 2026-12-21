@@ -1,3 +1,4 @@
 Sources.java
 SourceAction.java
 ImagePreview.java
+GraphCanvas.java

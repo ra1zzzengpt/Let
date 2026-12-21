@@ -18,7 +18,8 @@ public final class Tests {
         assert map.hit(0,0) == -1;
         assert map.image().getWidth() == Atlas.WIDTH*2;
         var large = new Atlas("Large", java.util.Collections.nCopies(700, files.getFirst()), () -> {});
-        assert large.dots.size() == Atlas.LIMIT;
+        assert large.dots.size() == 700;
         assert large.links.isEmpty();
+        dev.let.map.NetworkChecks.run();
     }
 }

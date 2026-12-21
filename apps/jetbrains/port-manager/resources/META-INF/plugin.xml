@@ -1,0 +1,13 @@
+<idea-plugin>
+  <id>dev.let.port-manager</id><name>Let Port Manager</name><version>1.0.0</version>
+  <vendor>Let</vendor><idea-version since-build="262"/>
+  <description>Inspect local Linux listeners, owning processes and project directories beside Run.</description>
+  <depends>com.intellij.modules.platform</depends>
+  <actions>
+    <action id="Let.PortManager" class="dev.let.ports.PortAction" text="Let Port Manager" icon="/icons/ports.svg">
+      <add-to-group group-id="MainToolbarRight" anchor="after" relative-to-action="NewUiRunWidget"/>
+      <add-to-group group-id="ToolbarRunGroup" anchor="last"/>
+      <add-to-group group-id="ToolsMenu" anchor="last"/>
+    </action>
+  </actions>
+</idea-plugin>

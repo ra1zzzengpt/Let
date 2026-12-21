@@ -14,7 +14,7 @@
 
 <a href="dots/hyprland/README.md"><img src="docs/assets/let-widgets.png" width="100%" alt="Lavender clock, Ocean weather, Copper temperature gauge and Lagoon network bars"></a>
 
-<p align="center"><sub>One desktop · 10 independent IDE plugins · 8 Android widgets · 1 watch face · 2 Firefox extensions · 7 themes</sub></p>
+<p align="center"><sub>One desktop · 13 independent IDE plugins · 8 Android widgets · 1 watch face · 2 Firefox extensions · 7 themes</sub></p>
 
 <a id="start-here"></a>
 <a id="install"></a>
@@ -98,12 +98,12 @@ For custom password shapes and animated lock transitions, build the optional ren
 <a id="jetbrains"></a>
 ## 03　·　Inside JetBrains
 
-[Ten independent downloads](apps/jetbrains/README.md)　·　Install the ZIP as-is via **Settings → Plugins → ⚙ → Install Plugin from Disk…**. The eight Let plugins target **2026.2+**. Docker Build and License Header support **2025.3+**.
+[Thirteen independent downloads](apps/jetbrains/README.md)　·　Install the ZIP as-is via **Settings → Plugins → ⚙ → Install Plugin from Disk…**. The eleven Let plugins target **2026.2+**. Docker Build and License Header support **2025.3+**.
 
 <table>
-<tr><td width="65%"><a href="docs/assets/let-map.webp"><img src="docs/assets/let-map.webp" alt="Project Map · 463 Homelet source files linked by inferred imports"></a><br><br>
-<b><a href="apps/jetbrains/project-map/README.md">Let Project Map</a></b>　·　<a href="apps/jetbrains/project-map/dist/let-project-map-1.0.0.zip">ZIP ↓</a><br>
-Zoom into a codebase. Color groups languages; dot size reflects line count. Hover to see likely imports, type a path to highlight matches, click to open a file or save the full map as PNG. Links are estimates, not compiler analysis.
+<tr><td width="65%"><a href="docs/assets/let-network.webp"><img src="docs/assets/let-network.webp" alt="Project Map · global graph of the Let repository"></a><br><br>
+<b><a href="apps/jetbrains/project-map/README.md">Let Project Map</a></b>　·　<a href="apps/jetbrains/project-map/dist/let-project-map-2.0.0.zip">ZIP ↓</a><br>
+Explore up to 6,000 files as a force graph or a spiral. Drag nodes, search by path or focus on a file and its neighbours up to three hops away. Import and wiki links are estimates. Export the graph as PNG.
 </td><td width="35%"><a href="docs/assets/let-poster.webp"><img src="docs/assets/let-poster.webp" alt="Code Poster · excerpts from the JetBrains plugin collection in Lavender"></a><br><br>
 <b><a href="apps/jetbrains/code-poster/README.md">Let Code Poster</a></b>　·　<a href="apps/jetbrains/code-poster/dist/let-code-poster-1.0.0.zip">ZIP ↓</a><br>
 A folder in twelve excerpts or fewer. Choose Lavender, Sage or Paper, review the source text and export a 2400 × 3200 PNG.</td></tr>
@@ -114,6 +114,12 @@ A folder in twelve excerpts or fewer. Choose Lavender, Sage or Paper, review the
 **[Let Code Replay](apps/jetbrains/code-replay/README.md)**　·　Reconstruct typing from a selection, a project or Git changes. Watch lines disappear and new code take their place. Export H.264 with local FFmpeg, without recording your screen or keyboard.
 
 [Typing demo](apps/jetbrains/code-replay/demo/code-replay.mp4)　·　[Project demo](apps/jetbrains/code-replay/demo/project-replay.mp4)　·　[Commit demo](apps/jetbrains/code-replay/demo/commit-replay.mp4)
+
+| More tools | Where to find them |
+| :--- | :--- |
+| **[Let Git Galaxy](apps/jetbrains/git-galaxy/README.md)** · [ZIP ↓](apps/jetbrains/git-galaxy/dist/let-git-galaxy-1.0.0.zip) | Tools → Let Git Galaxy. Search up to 500 local commits, inspect merges and copy a SHA. |
+| **[Let Port Manager](apps/jetbrains/port-manager/README.md)** · [ZIP ↓](apps/jetbrains/port-manager/dist/let-port-manager-1.0.0.zip) | Run toolbar, alongside Docker Build. Inspect local ports, PIDs and working directories on Linux with iproute2. |
+| **[Let Build Monitor](apps/jetbrains/build-monitor/README.md)** · [ZIP ↓](apps/jetbrains/build-monitor/dist/let-build-monitor-1.0.0.zip) | View → Tool Windows. Track IDE Build View durations, warnings and longest stages over the last 100 builds. |
 
 <table>
 <tr><td width="50%"><img src="docs/assets/let-snippet.webp" width="100%" alt="A Rust selection rendered by Let Screenshot"></td><td width="50%"><img src="docs/assets/let-card.webp" width="100%" alt="Commit Cards · a local Homelet commit with file and line counts"></td></tr>

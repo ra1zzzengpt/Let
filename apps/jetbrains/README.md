@@ -1,13 +1,13 @@
 # Let · JetBrains
 
-Плагины для локальных IDE на IntelliJ Platform. Первые восемь требуют **2026.2+** (build 262), Docker Build и License Header — **2025.3+** (build 253).
+Плагины для локальных IDE на IntelliJ Platform. Первые одиннадцать требуют **2026.2+** (build 262), Docker Build и License Header — **2025.3+** (build 253).
 Скачай ZIP выбранного плагина из его `dist/`, не распаковывай. В IDE открой
 **Settings → Plugins → ⚙ → Install Plugin from Disk…**, выбери ZIP и перезапусти IDE,
-если она попросит. Отключение и удаление — в Installed. Все десять плагинов устанавливаются независимо.
+если она попросит. Отключение и удаление — в Installed. Все тринадцать плагинов устанавливаются независимо.
 
 | Плагин | Возможности | Готовый ZIP |
 | --- | --- | --- |
-| [Let Project Map](project-map/README.md) | Интерактивная карта связей исходников, переход к файлу и экспорт PNG | [Скачать](project-map/dist/let-project-map-1.0.0.zip) |
+| [Let Project Map](project-map/README.md) | Глобальный и локальный графы до 6 000 файлов, спираль и PNG | [Скачать](project-map/dist/let-project-map-2.0.0.zip) |
 | [Let Code Poster](code-poster/README.md) | Вертикальный постер 2400×3200 из исходников папки или проекта | [Скачать](code-poster/dist/let-code-poster-1.0.0.zip) |
 | [Let File Size](file-size/README.md) | Размеры файлов и папок в Project | [Скачать](file-size/dist/let-file-size-1.0.0.zip) |
 | [Let Icons](icons/README.md) | Штатные иконки файлов и каталогов IDE в оттенках серого | [Скачать](icons/dist/let-icons-2.0.0.zip) |
@@ -15,11 +15,14 @@
 | [Let Project Tree](project-tree/README.md) | Дерево каталогов в Markdown или тексте | [Скачать](project-tree/dist/let-project-tree-1.0.0.zip) |
 | [Let Code Replay](code-replay/README.md) | MP4 из выделения, всего проекта или истории Git | [Скачать](code-replay/dist/let-code-replay-2.3.0.zip) |
 | [Let Commit Cards](commit-cards/README.md) | Карточка коммита с локальной статистикой | [Скачать](commit-cards/dist/let-commit-cards-1.0.0.zip) |
+| [Let Git Galaxy](git-galaxy/README.md) | Карта истории Git: ветки, слияния, авторы, поиск и копирование SHA | [Скачать](git-galaxy/dist/let-git-galaxy-1.0.0.zip) |
+| [Let Port Manager](port-manager/README.md) | Рядом с Docker Build: локальные порты, PID и каталоги проектов, Linux с iproute2 | [Скачать](port-manager/dist/let-port-manager-1.0.0.zip) |
+| [Let Build Monitor](build-monitor/README.md) | View → Tool Windows: длительность, самый долгий этап и история 100 сборок из Build View | [Скачать](build-monitor/dist/let-build-monitor-1.0.0.zip) |
 | [Docker Build](docker-build/README.md) | Сборка и отправка Docker-образов | [Скачать](docker-build/dist/docker-build-1.1.0.zip) |
 | [License Header](license-header/README.md) | Лицензионные заголовки исходников | [Скачать](license-header/dist/license-header-1.0.0.zip) |
 
 Команды доступны в **Tools** или через **Find Action**. Let Icons и Let File Size работают автоматически.
-Code Replay экспортирует MP4 через `ffmpeg`. Для истории и Commit Cards нужен локальный `git` в PATH. Друг от друга плагины не зависят.
+Code Replay экспортирует MP4 через `ffmpeg`. Для истории, Git Galaxy и Commit Cards нужен локальный `git` в PATH. Друг от друга плагины не зависят.
 
 ## Сборка
 

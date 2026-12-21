@@ -10,7 +10,9 @@ import javax.swing.*;
 
 public final class CodePosterAction extends SourceAction<Poster> {
     public CodePosterAction() { super("Let Code Poster"); }
-    @Override protected Poster prepare(Path root, Sources.Snapshot snapshot, Runnable check) {
+    @Override protected Poster scan(Path root, Runnable check) throws java.io.IOException {
+        var snapshot = Sources.collect(root, p -> check.run());
+        if (snapshot.files().isEmpty()) throw new java.io.IOException("No readable UTF-8 sources here.");
         return new Poster(String.valueOf(root.getFileName()), snapshot.files());
     }
     @Override protected void show(Project project, Path root, Poster result) {

@@ -11,7 +11,7 @@ import java.nio.file.Path;
 public abstract class SourceAction<T> extends DumbAwareAction {
     private final String title;
     protected SourceAction(String title) { this.title = title; }
-    protected abstract T prepare(Path root, Sources.Snapshot sources, Runnable check);
+    protected abstract T scan(Path root, Runnable check) throws IOException;
     protected abstract void show(Project project, Path root, T result);
 
     @Override public ActionUpdateThread getActionUpdateThread() { return ActionUpdateThread.BGT; }
@@ -30,9 +30,7 @@ public abstract class SourceAction<T> extends DumbAwareAction {
             private String error;
             @Override public void run(ProgressIndicator indicator) {
                 try {
-                    var sources = Sources.collect(root, p -> indicator.checkCanceled());
-                    if (sources.files().isEmpty()) error = "No readable UTF-8 sources here.";
-                    else result = prepare(root, sources, indicator::checkCanceled);
+                    result = scan(root, indicator::checkCanceled);
                 } catch (IOException ex) { error = ex.toString(); }
             }
             @Override public void onSuccess() {

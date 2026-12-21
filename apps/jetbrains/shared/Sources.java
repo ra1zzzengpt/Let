@@ -36,7 +36,7 @@ public final class Sources {
     }
 
     // Natural ordering compares numeric runs without integer conversion, e.g. part2 before part10.
-    static int compare(String a, String b) {
+    public static int compare(String a, String b) {
         int i = 0, j = 0;
         while (i < a.length() && j < b.length()) {
             char x = a.charAt(i), y = b.charAt(j);
@@ -61,6 +61,13 @@ public final class Sources {
 
     public static Snapshot collect(Path root, Consumer<Path> progress) throws IOException {
         var files = new ArrayList<File>();
+        int skipped = scan(root, progress, SNAPSHOT_LIMIT, files::add);
+        files.sort(Comparator.comparing(File::path, Sources::compare));
+        return new Snapshot(List.copyOf(files), skipped);
+    }
+
+    /** Stream one source at a time for indexers that discard the full text. */
+    public static int scan(Path root, Consumer<Path> progress, long budget, Consumer<File> accept) throws IOException {
         class Scan extends SimpleFileVisitor<Path> {
             int skipped;
             long total;
@@ -91,9 +98,12 @@ public final class Sources {
                     return FileVisitResult.CONTINUE;
                 }
                 total += bytes.length;
-                if (total > SNAPSHOT_LIMIT) throw new IOException("Over 32 MiB of project sources. Open a smaller project.");
+                if (total > budget) {
+                    if (budget == SNAPSHOT_LIMIT) throw new IOException("Over 32 MiB of project sources. Open a smaller project.");
+                    throw new IOException("Source scan limit exceeded. Choose a smaller directory.");
+                }
                 String path = root.relativize(file).toString().replace(file.getFileSystem().getSeparator(), "/");
-                files.add(new File(name, path, code));
+                accept.accept(new File(name, path, code));
                 return FileVisitResult.CONTINUE;
             }
             @Override public FileVisitResult visitFileFailed(Path file, IOException error) throws IOException {
@@ -104,7 +114,6 @@ public final class Sources {
         }
         var scan = new Scan();
         Files.walkFileTree(root, scan); // no FOLLOW_LINKS
-        files.sort(Comparator.comparing(File::path, Sources::compare));
-        return new Snapshot(List.copyOf(files), scan.skipped);
+        return scan.skipped;
     }
 }

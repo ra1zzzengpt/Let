@@ -7,7 +7,7 @@ from unittest.mock import Mock, patch
 
 import gi
 gi.require_version('Gtk', '3.0')
-from gi.repository import Gtk
+from gi.repository import Gtk, Gdk
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'config/waybar'))
 import quick_settings as quick
@@ -47,6 +47,37 @@ class QuickSettingsTest(unittest.TestCase):
         panel.render()
         self.assertTrue(panel.clear.get_visible())
         self.assertEqual(panel.count.get_text(), '3')
+
+        with patch.object(panel, 'request') as request:
+            panel.clear.clicked()
+            request.assert_called_once_with('remove', (None, {1, 2, 3}))
+            panel.active_only.set_active(True)
+            panel.clear.clicked()
+            request.assert_called_with('remove', (None, {3}))
+
+    @unittest.skipUnless(Gtk.init_check()[0], 'No GTK display')
+    def test_swipe_threshold_direction_and_scroll(self):
+        for dx in (-135, 135):
+            win = Gtk.OffscreenWindow()
+            self.addCleanup(win.destroy)
+            win.set_default_size(360, 120)
+            dismiss = Mock()
+            item = system_panel.SwipeCard(Gtk.Label(label='Test'), dismiss)
+            win.add(item)
+            win.show_all()
+            surface = item.get_window()
+            for x, y in [(10, 0), (12, 72), (dx, 2)]:
+                dismiss.assert_not_called()
+                for kind in (Gdk.EventType.BUTTON_PRESS, Gdk.EventType.MOTION_NOTIFY, Gdk.EventType.BUTTON_RELEASE):
+                    event = Gdk.Event.new(kind)
+                    event.window = surface
+                    event.set_device(surface.get_display().get_default_seat().get_pointer())
+                    event.x, event.y = (160, 30) if kind == Gdk.EventType.BUTTON_PRESS else (160+x, 30+y)
+                    event.state = Gdk.ModifierType.BUTTON1_MASK
+                    if kind != Gdk.EventType.MOTION_NOTIFY:
+                        event.button = 1
+                    item.drag.handle_event(event)
+            dismiss.assert_called_once_with()
 
     def test_radio_actions_only_run_on_explicit_selection(self):
         with patch.object(quick.wifi, 'run', side_effect=[r'wifi:connected:Lab\:east', 'enabled']), \

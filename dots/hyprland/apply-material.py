@@ -18,7 +18,9 @@ ROOT = Path(__file__).resolve().parent
 LEGACY = {
     'waybar/weather.py': {'f27e8dbcb86d9cd1267b12dae86b789b9dcad12df6d4f227bcc6fb9d40d36e8d'},
     'hypr/material/bindings.lua': {'a0b8e80ad366a5a37b612d4f184ffde5922dab9f0b873cf3518995b2aa3f1518'},
-    'waybar/notification_history.py': {'93b65a4e4ff0f0314a7919e88a7174b3159effbfbdc517dbd82d2f5cc6b9ced3'},
+    'waybar/notification_history.py': {
+        '26d17642976f710d4dbc7b03355044f4ed50189dffc6462935b038c431b0e076',
+        '93b65a4e4ff0f0314a7919e88a7174b3159effbfbdc517dbd82d2f5cc6b9ced3'},
     'waybar/notifications.py': {'96ee49647a8946ae1a5979ce5ca96702c1da14eae91c8ca8a9b034431487a888'},
     'waybar/activity_popup.py': {'9fbb0493baa40c62c45c3a5e315b4fd1a783b2fccebe113a6f6a881c3e9e5d4c'},
     'waybar/app_activity.py': {'885882a4c595009deef1915afce469b85147f0c75f0069b455b83984a7275966'},
@@ -31,6 +33,7 @@ LEGACY = {
     'waybar/github_commits.py': {'2a792ae7decf222530fd90a5a3f532f8f578ffcc337d4fa760548fbd99a32a78'},
     'waybar/github_activity.py': {'cab17fc60711b97139a042364b4aef7bb258daa48771dac3f111623d7e040db3'},
     'waybar/system_panel.py': {
+        '8ff09eb142efbcf74ce2530172254879aaec825a6b1b788f348036bd3826aebe',
         '6c913c007a7468de9012d2fce34e218f5837be539c345d8bf823556364b8fec8',
         '92d76ff2fd2cbd8923eb42b199782e3e2c0a984e6207db2063006bf7338ad766',
     },

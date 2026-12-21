@@ -1,4 +1,5 @@
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -25,5 +26,29 @@ class HistoryTest(unittest.TestCase):
             self.assertEqual([c.args for c in run.call_args_list],[('dismiss','-n','3'),('invoke','-n','4','default')])
             with self.assertRaises(ValueError):h.action('open','3;exit')
             with self.assertRaises(ValueError):h.action('clear-history')
+
+    def test_remove_snapshot_across_both_panels(self):
+        recent = {i: {'id': i, 'summary': 'private'} for i in range(1, 36)}
+        current = {36: {'id': 36}}
+        with tempfile.TemporaryDirectory() as tmp, patch.object(h, 'state_file', return_value=Path(tmp)/'hidden'), \
+             patch.object(h, 'owner', return_value=':1.10') as owner, \
+             patch.object(h, 'buffers', side_effect=lambda: (current.copy(), recent.copy())), \
+             patch.object(h.notifications, 'mako', return_value='') as mako:
+            h.action('remove', (':1.10', {32}))
+            before = h.snapshot()
+            self.assertNotIn(32, before['ids'])
+            self.assertEqual(len(before['rows']), 30)
+            self.assertNotIn('private', h.state_file().read_text())
+            current[37] = {'id': 37}
+            mako.reset_mock()
+            h.remove(before['owner'], before['ids'])
+            mako.assert_called_once_with('dismiss', '-h', '-n', '36')
+            recent[36] = current.pop(36)  # expired just as it was dismissed
+            self.assertEqual(h.snapshot()['ids'], {37})
+            owner.return_value = ':1.11'
+            mako.reset_mock()
+            h.remove(':1.10', {37})
+            mako.assert_not_called()
+            self.assertIn(32, h.snapshot()['ids'])
 
 if __name__=='__main__':unittest.main()

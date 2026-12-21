@@ -423,10 +423,15 @@ to `false` only for a self-signed certificate on a trusted network.
 
 Click the **Waybar bell** for the right-hand Notification Center on that monitor.
 Search app names, titles and message text, collapse an app group or switch to
-**Active only**. Active items offer **Dismiss** and **Open** when an app exposes
-a default action. **Dismiss active** affects all active items, so it is hidden
-while searching. Dismissed messages can still appear in the recent list. The
-center reads up to 30 entries directly from Mako; Let saves no message archive.
+**Active only**. In both System and the Notification Center, swipe a card
+left or right (drag or two-finger scroll), or click **×**. Short drags snap
+back. Active items offer **Open** when an app exposes a default action.
+**Clear all** removes active and recent entries in both panels, including
+those beyond the 30-row display limit. It becomes **Clear active** in the
+active filter and hides while searching. Later arrivals are not cleared.
+Mako does not support deleting individual history entries: Let stores only
+hidden IDs and the daemon's bus name under `$XDG_RUNTIME_DIR` until Mako
+restarts. The original history remains available to `makoctl history`.
 
 **Right-click** the bell or use the **Do not disturb** tile to toggle Mako's
 `do-not-disturb` mode. A crossed-out bell indicates manual DND or Focus. The

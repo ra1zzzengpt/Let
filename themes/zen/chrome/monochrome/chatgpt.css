@@ -1,55 +1,93 @@
 /* Monochrome ChatGPT. Site-scoped surface tokens; code highlighting stays native. */
 @-moz-document url-prefix("https://chatgpt.com/"), url-prefix("https://chat.openai.com/") {
-  :root, html.dark, html.light, [data-theme="dark"], [data-theme="light"] {
+  :root {
+    --let-chat-page: #121212;
+    --let-chat-sidebar: #181818;
+    --let-chat-nav: #1d1d1d;
+    --let-chat-elevated: #202020;
+    --let-chat-input: #222222;
+    --let-chat-text: #e0e0e0;
+    --let-chat-muted: #b5b5b5;
+  }
+  :root, [data-theme=""], [data-theme="dark"], [data-theme="light"] {
     color-scheme: dark !important;
-    /* Current app color tokens. */
-    --app-color-background-surface: #121212 !important;
-    --app-color-background-surface-under: #181818 !important;
-    --app-color-background-editor-opaque: #202020 !important;
-    --app-color-background-application-menu: #202020 !important;
+    /* Both the web shell and nested theme scopes redeclare surface tokens. */
+    --codex-base-surface: var(--let-chat-page) !important;
+    --codex-base-ink: var(--let-chat-text) !important;
+    --color-surface: var(--let-chat-page) !important;
+    --color-surface-secondary: var(--let-chat-sidebar) !important;
+    --color-surface-tertiary: var(--let-chat-elevated) !important;
+    --color-surface-elevated: var(--let-chat-elevated) !important;
+    --color-surface-card: var(--let-chat-sidebar) !important;
+    --color-background-composer-surface: var(--let-chat-input) !important;
+    --color-background-composer-primary: #dedede !important;
+    --color-text-composer-primary: var(--let-chat-page) !important;
+    --color-background-user-message: #282828 !important;
+    --color-text-user-message: #ededed !important;
+    --color-text: var(--let-chat-text) !important;
+    --color-text-emphasis: #f0f0f0 !important;
+    --color-text-tertiary: #999999 !important;
+    --color-border: #343434 !important;
+    --color-border-light: #292929 !important;
+    --color-border-heavy: #484848 !important;
+    --app-color-border: #343434 !important;
+    --app-color-border-light: #292929 !important;
+    --app-color-border-heavy: #484848 !important;
+    --app-color-background-button-secondary-hover: #303030 !important;
+    --app-color-background-button-tertiary-hover: #303030 !important;
+    --app-color-background-shell: var(--let-chat-nav) !important;
+    --app-shell-sidebar-docked-background: var(--let-chat-nav) !important;
+    --app-shell-sidebar-popover-background: var(--let-chat-nav) !important;
+    --app-shell-sidebar-divider: #303030 !important;
+    --app-shell-panel-background: var(--let-chat-page) !important;
+    --chat-background-color: var(--let-chat-page) !important;
+    --app-color-background-surface: var(--let-chat-page) !important;
+    --app-color-background-surface-under: var(--let-chat-sidebar) !important;
+    --app-color-background-editor-opaque: var(--let-chat-elevated) !important;
+    --app-color-background-application-menu: var(--let-chat-elevated) !important;
     --app-color-background-control: #292929 !important;
-    --app-color-background-elevated-primary: #202020 !important;
-    --app-color-background-elevated-primary-opaque: #202020 !important;
-    --app-color-background-elevated-secondary: #181818 !important;
-    --app-color-background-elevated-secondary-opaque: #181818 !important;
-    --app-color-background-elevated-tertiary-opaque: #202020 !important;
-    --app-color-background-card: #181818 !important;
-    --app-color-text-foreground: #e0e0e0 !important;
-    --app-color-text-foreground-secondary: #b5b5b5 !important;
+    --app-color-background-elevated-primary: var(--let-chat-elevated) !important;
+    --app-color-background-elevated-primary-opaque: var(--let-chat-elevated) !important;
+    --app-color-background-elevated-secondary: var(--let-chat-sidebar) !important;
+    --app-color-background-elevated-secondary-opaque: var(--let-chat-sidebar) !important;
+    --app-color-background-elevated-tertiary-opaque: var(--let-chat-elevated) !important;
+    --app-color-background-card: var(--let-chat-sidebar) !important;
+    --app-color-text-foreground: var(--let-chat-text) !important;
+    --app-color-text-foreground-secondary: var(--let-chat-muted) !important;
     --app-color-text-foreground-tertiary: #a0a0a0 !important;
-    --app-color-foreground-application-menu: #e0e0e0 !important;
-    --app-color-icon-primary: #e0e0e0 !important;
-    --app-color-icon-secondary: #b5b5b5 !important;
+    --app-color-foreground-application-menu: var(--let-chat-text) !important;
+    --app-color-icon-primary: var(--let-chat-text) !important;
+    --app-color-icon-secondary: var(--let-chat-muted) !important;
     --app-color-icon-tertiary: #a0a0a0 !important;
     --app-color-icon-accent: #d3d3d3 !important;
-    --color-background-panel: #121212 !important;
+    --color-background-panel: var(--let-chat-page) !important;
     --color-background-control-opaque: #292929 !important;
-    --color-background-callout-surface: #202020 !important;
-    --color-background-composer-action-bar: #202020 !important;
-    --color-surface-elevated-secondary: #202020 !important;
-    --color-text-secondary: #a0a0a0 !important;
+    --color-background-callout-surface: var(--let-chat-elevated) !important;
+    --color-background-composer-action-bar: var(--let-chat-elevated) !important;
+    --color-surface-elevated-secondary: var(--let-chat-elevated) !important;
+    --color-text-secondary: var(--let-chat-muted) !important;
     /* Classic/transition layouts. */
-    --main-surface-primary: #121212 !important;
-    --main-surface-secondary: #181818 !important;
-    --main-surface-tertiary: #202020 !important;
-    --sidebar-surface-primary: #181818 !important;
-    --sidebar-surface-secondary: #202020 !important;
+    --main-surface-primary: var(--let-chat-page) !important;
+    --main-surface-secondary: var(--let-chat-sidebar) !important;
+    --main-surface-tertiary: var(--let-chat-elevated) !important;
+    --sidebar-surface-primary: var(--let-chat-nav) !important;
+    --sidebar-surface-secondary: var(--let-chat-elevated) !important;
     --sidebar-surface-tertiary: #292929 !important;
-    --message-surface: #202020 !important;
-    --composer-surface-primary: #202020 !important;
-    --bg-primary: #121212 !important;
-    --bg-secondary: #181818 !important;
-    --bg-tertiary: #202020 !important;
-    --bg-elevated-primary: #202020 !important;
+    --message-surface: var(--let-chat-elevated) !important;
+    --composer-surface-primary: var(--let-chat-elevated) !important;
+    --bg-primary: var(--let-chat-page) !important;
+    --bg-secondary: var(--let-chat-sidebar) !important;
+    --bg-tertiary: var(--let-chat-elevated) !important;
+    --bg-elevated-primary: var(--let-chat-elevated) !important;
     --bg-elevated-secondary: #292929 !important;
-    --text-primary: #e0e0e0 !important;
-    --text-secondary: #b5b5b5 !important;
+    --text-primary: var(--let-chat-text) !important;
+    --text-secondary: var(--let-chat-muted) !important;
     --text-tertiary: #a0a0a0 !important;
     --text-quaternary: #888888 !important;
     --text-placeholder: #999999 !important;
     --text-link: #dedede !important;
-    --icon-primary: #e0e0e0 !important;
-    --icon-secondary: #b5b5b5 !important;
+    --icon-primary: var(--let-chat-text) !important;
+    --icon-secondary: var(--let-chat-muted) !important;
     --icon-tertiary: #a0a0a0 !important;
     --border-light: #292929 !important;
     --border-medium: #3b3b3b !important;
@@ -57,57 +95,110 @@
     --border-default: #303030 !important;
     --interactive-bg-primary-default: #d3d3d3 !important;
     --interactive-bg-primary-hover: #eeeeee !important;
-    --interactive-label-primary-default: #121212 !important;
+    --interactive-label-primary-default: var(--let-chat-page) !important;
   }
   html, body, main, #__next, #root {
-    background-color: #121212 !important;
-    color: #e0e0e0 !important;
-    scrollbar-color: #555555 #121212;
+    background-color: var(--let-chat-page) !important;
+    color: var(--let-chat-text) !important;
+    scrollbar-color: #555555 var(--let-chat-page);
   }
+  /* The new shell paints its own fade with currentColor (sometimes white).
+     Use the chat surface explicitly, leaving header controls and scrolling intact. */
+  [data-app-shell-main-surface], [data-thread-scroll-footer],
+  [data-thread-footer-background], [data-thread-composer-backdrop] {
+    --color-surface: var(--let-chat-page) !important;
+    --app-shell-panel-background: var(--let-chat-page) !important;
+  }
+  [data-app-shell-fade], [class*="bg-[image:var(--app-shell-content-fade"] {
+    background: linear-gradient(to bottom, var(--let-chat-page) 58%, transparent) !important;
+  }
+  /* The two backdrop layers belong to the parent of the scroll footer,
+     not to the composer. Leave the editor, attachments and buttons intact. */
+  .pointer-events-none:has(> [data-thread-scroll-footer="true"])::before,
+  .pointer-events-none:has(> [data-thread-scroll-footer="true"])::after,
+  [data-thread-footer-background] :is(.bg-surface, .bg-panel),
+  [data-thread-footer-opaque] {
+    background: var(--let-chat-page) !important;
+  }
+  /* The scroller fades onto the surrounding navigation frame. Keep the
+     header, profile footer and the frame behind that mask the same tone. */
+  #app-shell-sidebar, [data-sidebar-navigation-root],
+  [data-app-shell-floating-sidebar-header],
+  [data-sidebar-navigation-root] > :is(header, footer, .shrink-0),
+  :is(#app-shell-sidebar, [data-sidebar-navigation-root]) :is(.bg-surface, .bg-surface-elevated-secondary, .bg-panel):not(a, button, [data-sidebar-cycle-item]),
+  #app-shell-sidebar [data-app-action-sidebar-scroll],
+  [data-app-shell-floating-left-panel],
   #stage-slideover-sidebar, #stage-sidebar-tiny-bar,
   [data-testid="sidebar"], #sidebar, .bg-token-sidebar-surface-primary {
-    background-color: #181818 !important;
+    --color-surface: var(--let-chat-nav) !important;
+    --color-surface-elevated-secondary: var(--let-chat-nav) !important;
+    --app-shell-panel-background: var(--let-chat-nav) !important;
+    --app-color-background-surface: var(--let-chat-nav) !important;
+    background: var(--let-chat-nav) !important;
+    scrollbar-color: #555555 var(--let-chat-nav);
     border-color: #303030 !important;
   }
-  #stage-slideover-sidebar a:hover, [data-testid="sidebar"] a:hover,
-  #stage-slideover-sidebar a[aria-current="page"] {
-    background-color: #303030 !important;
+  /* The thread metadata can be on the inner title. Highlight the entire
+     navigation target instead, including its padding and rounded corners. */
+  :is(#app-shell-sidebar, #stage-slideover-sidebar, [data-testid="sidebar"], [data-sidebar-nav-list], #sidebar)
+    :is(a, [data-sidebar-cycle-item]):hover {
+    background-color: #292929 !important;
+    border-radius: 10px !important;
+  }
+  :is(#app-shell-sidebar, #stage-slideover-sidebar, [data-testid="sidebar"], [data-sidebar-nav-list], #sidebar)
+    :is(a, [data-sidebar-cycle-item]):is([aria-current="page"], [data-app-action-sidebar-thread-active="true"],
+      :has([data-app-action-sidebar-thread-active="true"], [data-app-action-sidebar-thread-selected="true"])) {
+    background-color: #343434 !important;
+    border-radius: 10px !important;
+    color: #f4f4f4 !important;
   }
   #page-header, header#header {
-    background-color: #121212 !important;
+    background-color: var(--let-chat-page) !important;
     border-color: #303030 !important;
   }
   [data-testid="conversation-turn"] { background-color: transparent !important; }
+  /* Style the rounded surface, not the full-width transparent input rail. */
+  [data-composer-surface-variant]:not([data-composer-surface-variant="inline"]):not([data-composer-drag-active]) {
+    --composer-layout-surface-background: var(--let-chat-input) !important;
+    --composer-layout-surface-fill: var(--let-chat-input) !important;
+    --composer-layout-surface-shadow: 0 0 0 1px #383838, 0 4px 16px #0003 !important;
+  }
   #composer-background, .bg-token-composer-surface-primary,
-  [data-testid="composer"] {
-    background-color: #202020 !important;
+  [data-testid="composer"]:not(:has([data-composer-surface-variant])) {
+    background-color: var(--let-chat-elevated) !important;
     border-color: #3b3b3b !important;
     box-shadow: 0 0 0 1px #303030 !important;
   }
   #prompt-textarea {
     background-color: transparent !important;
-    color: #e0e0e0 !important;
+    color: var(--let-chat-text) !important;
     caret-color: #eeeeee !important;
   }
   #prompt-textarea::placeholder { color: #999999 !important; }
-  [data-testid="send-button"] {
+  :is([data-testid="send-button"], [data-testid="composer-submit-button"]):enabled {
     background-color: #d3d3d3 !important;
-    color: #121212 !important;
+    color: var(--let-chat-page) !important;
   }
-  [data-testid="send-button"]:disabled { background-color: #555555 !important; color: #a0a0a0 !important; }
+  :is([data-testid="send-button"], [data-testid="composer-submit-button"]):enabled:hover {
+    background-color: #eeeeee !important;
+  }
+  :is([data-testid="send-button"], [data-testid="composer-submit-button"]):disabled {
+    background-color: #555555 !important;
+    color: #a0a0a0 !important;
+  }
   [role="dialog"], [role="menu"], [role="listbox"] {
-    background-color: #202020 !important;
-    color: #e0e0e0 !important;
+    background-color: var(--let-chat-elevated) !important;
+    color: var(--let-chat-text) !important;
     border-color: #3b3b3b !important;
   }
   [role="menuitem"]:hover, [role="option"][aria-selected="true"] {
     background-color: #353535 !important;
   }
-  .markdown pre, .prose pre { background-color: #181818 !important; border-color: #303030 !important; }
+  .markdown pre, .prose pre { background-color: var(--let-chat-sidebar) !important; border-color: #303030 !important; }
   .markdown :not(pre) > code, .prose :not(pre) > code { background-color: #ffffff0c !important; }
   .markdown a, .prose a { color: #dedede !important; text-decoration: underline; }
   .markdown :is(th, td), .prose :is(th, td) { border-color: #3b3b3b !important; }
-  .markdown th, .prose th { background-color: #202020 !important; }
-  button:focus-visible, a:focus-visible, textarea:focus-visible { outline-color: #b5b5b5 !important; }
+  .markdown th, .prose th { background-color: var(--let-chat-elevated) !important; }
+  button:focus-visible, a:focus-visible, textarea:focus-visible { outline-color: var(--let-chat-muted) !important; }
   ::selection { background-color: #454545 !important; color: #ffffff !important; }
 }

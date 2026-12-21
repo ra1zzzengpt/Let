@@ -42,8 +42,6 @@ window#waybar { background: transparent; color: @text; }
     background-repeat: no-repeat;
     font-weight: 800;
 }
-#workspaces label:hover { background-color: @raised; color: @text; }
-#workspaces label.active:hover { color: @on_primary; }
 #clock, #language, #cpu, #memory, #network, #bluetooth,
 #custom-wireless-battery, #custom-weather, #pulseaudio, #backlight, #battery, #custom-power,
 #custom-keys, #custom-activity, #custom-github, #custom-ssh, #custom-notifications, #custom-session {
@@ -51,21 +49,15 @@ window#waybar { background: transparent; color: @text; }
     margin: 0 1px;
     border-radius: 16px;
     color: @text;
-    transition: background-color 160ms ease, color 160ms ease;
 }
 #clock.date { color: @muted; }
 #clock.time { background: #333333; color: #e2e2e2; font-weight: 700; padding: 0 12px; }
-#custom-keys { color: @primary; background: @raised; font-weight: 700; }
+#custom-keys { font-weight: 700; }
 #custom-keys.paused { color: @muted; }
 #custom-weather { color: @sage; }
 #cpu, #memory { color: @muted; padding: 0 5px; font-size: 11px; }
 #language { color: @muted; font-size: 11px; font-weight: 700; }
 #custom-session { background: @raised; color: @primary; border-radius: 16px 8px 16px 8px; }
-#network:hover, #bluetooth:hover, #pulseaudio:hover, #custom-keys:hover, #custom-activity:hover, #custom-github:hover,
-#custom-ssh:hover, #custom-notifications:hover, #clock:hover, #custom-session:hover,
-#backlight:hover, #language:hover {
-    background: #3c3c3c;
-}
 #custom-equalizer {
     color: @primary;
     padding: 0 4px;
@@ -75,12 +67,13 @@ window#waybar { background: transparent; color: @text; }
     letter-spacing: -1px;
 }
 #custom-equalizer.idle { color: @muted; }
-#custom-wireless-battery, #battery { color: @sage; background: #353535; }
+#battery { color: @sage; background: #353535; }
+#custom-wireless-battery.connected, #custom-vpn.connected { color: @sage; background: @raised; }
 #battery.warning { color: #d4d4d4; background: #3d3d3d; }
 #custom-wireless-battery.unknown { color: @muted; }
-#custom-wireless-battery.critical, #battery.critical, #custom-ssh.critical { color: @error; background: #3b3b3b; }
+#custom-wireless-battery.critical { color: @error; }
+#battery.critical, #custom-ssh.critical { color: @error; background: #3b3b3b; }
 #custom-power { color: @on_primary; background: @primary; min-width: 16px; border-radius: 12px; }
-#custom-power:hover { background: #dbdbdb; }
 #custom-recording { color: #ffb4ab; background: #522b2a; font-weight: bold; border-radius: 16px; padding: 0 10px; }
 #custom-notifications.dnd { color: #c6c6c6; background: #373737; }
 #custom-notifications.unavailable, #custom-ssh.offline { color: #8f8f8f; }
@@ -110,7 +103,9 @@ tooltip label { color: @text; padding: 8px 12px; }
 }
 
 /* Material motion without moving text baselines. */
-button, #workspaces label { transition: background-color 180ms ease, color 180ms ease, border-radius 220ms ease; }
+button, window#waybar label, #tray > * {
+    transition: background-color 150ms ease, box-shadow 150ms ease, color 150ms ease, border-radius 220ms ease;
+}
 button:active { border-radius: 10px; }
 
 /* Rotate the background only; workspace numbers stay upright. */
@@ -136,7 +131,6 @@ button:active { border-radius: 10px; }
 #workspaces label.active { animation: workspace-turn 420ms linear 1; }
 
 @import "colors.css";
-#cpu:hover, #memory:hover { background: @raised; }
 
 /* Keep StatusNotifier icons aligned with the system controls. */
 #tray { padding: 0 10px; }
@@ -158,29 +152,44 @@ button:active { border-radius: 10px; }
 #workspaces label.expanded { padding: 0 8px; }
 
 #custom-vpn { padding: 0 10px; margin: 2px; border-radius: 16px; color: @muted; }
-#custom-vpn.connected { background: @raised; color: @sage; }
 #custom-vpn.connecting, #custom-vpn.disconnecting { color: @primary; }
 #custom-vpn.error, #custom-vpn.unavailable, #custom-vpn.blocked { color: @error; }
-#custom-vpn:hover { background: @raised; }
 
 /* Weather face: larger condition glyph, bold temperature and a soft capsule. */
-#custom-keys { color: @primary; background: @raised; font-weight: 700; }
-#custom-keys.paused { color: @muted; }
 #custom-weather { background: @raised; border-radius: 16px; padding: 0 12px; margin: 2px 4px; font-size: 14px; }
-#custom-weather:hover { background: alpha(@primary, 0.22); }
 #custom-weather.offline { color: @muted; }
 
 #custom-settings { min-width: 32px; padding: 0 3px; margin: 0 2px; border-radius: 12px;
     background-image: url("settings-logo.svg"); background-size: 24px 24px;
     background-repeat: no-repeat; background-position: center; }
-#custom-settings:hover { background-color: @raised; }
 
 /* One quiet media capsule: a separate play/pause target and an ellipsized title. */
 #custom-media-control { background: @raised; color: @primary; border-radius: 16px 0 0 16px;
     min-width: 24px; padding: 0 8px; margin-left: 6px; }
-#custom-media-control:hover { background: alpha(@primary, 0.25); }
 #custom-media-title { background: @raised; color: @text; border-radius: 0 16px 16px 0;
     padding: 0 12px 0 3px; margin-right: 4px; font-size: 11px; }
 #custom-media-title.paused { color: @muted; }
 #custom-media-title.idle, #custom-media-control.idle,
 #custom-media-title.unavailable, #custom-media-control.unavailable { padding: 0; margin: 0; min-width: 0; }
+
+/* Waybar 0.16 sets PRELIGHT on the image+label box of custom modules,
+ * older versions and native modules on the label. Target only direct children
+ * so hovering a group never lights up its siblings. Keep SVG backgrounds. */
+window#waybar box:hover > label.module,
+#clock:hover, #custom-weather:hover, #cpu:hover, #memory:hover,
+#custom-settings:hover, #custom-session:hover, #custom-media-control:hover, #custom-media-title:hover,
+#custom-ssh:hover, #custom-github:hover, #custom-activity:hover, #custom-keys:hover,
+#language:hover, #custom-vpn:hover, #network:hover, #bluetooth:hover,
+#custom-wireless-battery:hover, #pulseaudio:hover, #backlight:hover, #battery:hover,
+#custom-notifications:hover, #workspaces label:hover, #tray > *:hover {
+    background-color: mix(@surface, @primary, 0.28);
+    box-shadow: inset 0 0 0 1px alpha(@primary, 0.36);
+}
+#workspaces label.apps.occupied:hover { background-color: mix(@surface, @primary, 0.28); }
+#workspaces label.active:hover, window#waybar #workspaces box:hover > label.active {
+    background-color: shade(@primary, 1.15);
+    color: @on_primary;
+}
+#custom-power:hover, window#waybar box:hover > #custom-power { background-color: shade(@primary, 1.18); }
+#custom-recording:hover, window#waybar box:hover > #custom-recording { background-color: #783e3c; }
+#tray > * { border-radius: 12px; }

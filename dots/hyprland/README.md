@@ -144,7 +144,7 @@ are replaced with the Let controls.
 
 ### Wireless batteries
 
-**Settings → Waybar → Wireless batteries** shows the lowest reported peripheral percentage; hover for individual BlueZ and kernel device batteries. The module polls every 30 seconds and disappears when nothing is available. Click to open Bluetooth. Low charge (15% or less) uses the warning color.
+**Settings → Waybar → Wireless batteries** shows the lowest reported peripheral percentage; hover for individual BlueZ and kernel device batteries. The module polls every 30 seconds and disappears when nothing is available. Click to open Bluetooth. Low charge (15% or less) uses the warning color. The background marks connected Bluetooth headphones or a successful G435 reading, not other peripherals or the USB receiver alone. For G435 this reflects the last safe sample, not a live link check.
 
 **Logitech G435 LIGHTSPEED** uses a separate headset reading. For the USB receiver (`046d:0acb`; `0adf` is experimental upstream), review and install the optional [g435-tray](https://github.com/deddroid/logitech-g435-battery) package:
 
@@ -1059,13 +1059,16 @@ Additional tabs are requested only when opened. Lists use separate ten-minute
 caches, the calendar a six-hour cache; stale results are labeled. No token is
 required; GitHub's unauthenticated rate limits apply.
 
-### Click-only Waybar icons
+### Waybar hover and click feedback
 
 Let compiles `tools/waybar_motion.c` locally with `gcc`, `pkgconf`, GTK 3 and
-JSON-GLib. The optional Waybar CFFI module animates supported icon labels on
-left press for 360 ms, then detaches the draw and frame callbacks. It does not
-poll or start another process. Disable **Click animations** in Waybar settings
-or **Animations** in Sounds & motion. The existing workspace focus rotation
+JSON-GLib. Hover feedback uses CSS alone. The key counter has no idle fill;
+VPN and headphones keep a background only when connected. The optional CFFI
+module gives System a 230 ms press and rebound. Other effects take 420 ms: clock digits cycle
+then settle from left to right, the date rolls and the bell swings. Only the
+rendering changes; Waybar still owns labels, actions and updates. Draw and
+frame callbacks detach at rest, without polling or extra processes. Disable
+**Click animations** in Waybar settings or **Animations** in Sounds & motion. The existing workspace focus rotation
 is separate. Without build dependencies, the standard icons still work.
 
 ### Video wallpapers

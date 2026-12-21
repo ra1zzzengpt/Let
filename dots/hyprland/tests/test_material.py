@@ -161,6 +161,18 @@ class MaterialTest(unittest.TestCase):
         self.run_update()
         self.assertNotIn('custom/vpn',json.loads(self.bar.read_text())['modules-right'])
 
+    def test_activity_upgrades_only_the_stock_icon(self):
+        data = json.loads(self.bar.read_text())
+        data['modules-right'].remove('custom/activity')
+        for old, expected in [('', ''), ('personal', 'personal')]:
+            data['custom/activity'].update({'format': old, 'on-click': 'custom'})
+            self.bar.write_text(json.dumps(data))
+            self.run_update()
+            updated = json.loads(self.bar.read_text())
+            self.assertEqual(updated['custom/activity']['format'], expected)
+            self.assertEqual(updated['custom/activity']['on-click'], 'custom')
+            self.assertNotIn('custom/activity', updated['modules-right'])
+
     def test_weather_poll_migration_respects_personal_settings(self):
         data = json.loads(self.bar.read_text())
         data['group/date-weather']['modules'].remove('custom/weather')

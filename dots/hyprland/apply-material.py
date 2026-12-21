@@ -54,7 +54,9 @@ LEGACY = {
         '248699245bb5e2270f53fa2496abdbf8cea956cfb015da7781930d093611f55d',
     },
     'waybar/WORKSPACE-TURN-LICENSE.txt': {'1f6ad4edae6479aaace3112ede5279a23284ae54b2a34db66357aef5f64df160'},
+    'waybar/wireless_battery.py': {'c5286fbc8e349c83026bf0a6b7dc5eb74da62270d32958bbf985c884a6a1b636'},
     'waybar/style.css': {
+        'eacb2ae4d9f24c6a9b673bf9d44607f1c56ce44156bdb98896a41bfc9ff6fa1f',
         'a64208f96ff49feff358c4c8792fcb711504f03b4d5424fb4a51a42008ea2f78',
         '086bb23cff0046e77200cc0ca93f5f6a857dee2a219a43da5c80757cfc1f025d',
         '3b3ea5950f58bc72eaf1ab57db431d452842aaec72c45e45c0c98d875a3f2d5a',
@@ -369,6 +371,8 @@ def changes(config, state, tag=None):
                 right = current.setdefault('modules-right', [])
                 if 'custom/activity' not in right:
                     right.insert(right.index('custom/github')+1 if 'custom/github' in right else 0, 'custom/activity')
+            elif isinstance(current['custom/activity'], dict) and current['custom/activity'].get('format') == '':
+                current['custom/activity']['format'] = theme['custom/activity']['format']
             if 'custom/keys' not in current:
                 current['custom/keys'] = theme['custom/keys']
                 right = current.setdefault('modules-right', [])

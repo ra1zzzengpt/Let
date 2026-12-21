@@ -16,7 +16,23 @@ class Wireless(unittest.TestCase):
         result = w.render([('Mouse <1>', 12), ('Keys', 100)], (0, 'estimated'))
         self.assertIn('0%', result['text'])
         self.assertIn('&lt;1&gt;', result['tooltip'])
-        self.assertEqual(result['class'], 'critical')
+        self.assertEqual(result['class'], ['critical', 'connected'])
+
+    def test_only_headphones_enable_highlight(self):
+        for headset in (None, (None, 'waiting')):
+            self.assertEqual(w.render([('Mouse', 10)], headset)['class'], 'critical')
+        self.assertEqual(w.render([], (None, 'waiting'))['class'], 'unknown')
+        self.assertEqual(w.render([], (70, 'estimated'))['class'], ['normal', 'connected'])
+        with tempfile.TemporaryDirectory() as tmp, patch.object(w.bluez, 'call') as call:
+            for icon, connected, expected in [('audio-headset', False, False), ('input-mouse', True, False),
+                                               ('audio-headphones', True, True), ('audio-headset', True, True)]:
+                data = {'a': {w.bluez.DEVICE: {'Icon': icon, 'Connected': connected}}}
+                call.return_value.unpack.return_value = [data]
+                devices, headphones = w.peripherals(Path(tmp))
+                self.assertEqual(headphones, expected)
+                row = w.render(devices, None, headphones)
+                self.assertEqual('connected' in row['class'], expected)
+                self.assertEqual(bool(row['text']), expected)
 
     def test_headset_waits_for_audio_and_shares_cache(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(w, 'query', return_value=(42, 'estimate')) as run:
@@ -62,7 +78,7 @@ class Wireless(unittest.TestCase):
                 path.mkdir()
                 (path/'scope').write_text(scope)
                 (path/'capacity').write_text('22')
-            self.assertEqual(w.peripherals(Path(tmp)), [('Mouse', 17), ('Device', 22)])
+            self.assertEqual(w.peripherals(Path(tmp)), ([('Mouse', 17), ('Device', 22)], False))
 
 
 if __name__ == '__main__':

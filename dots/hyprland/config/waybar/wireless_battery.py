@@ -22,10 +22,15 @@ def read(path):
 
 def peripherals(power=Path('/sys/class/power_supply')):
     result = {}
+    headphones = False
     try:
         objects = bluez.call('/', 'org.freedesktop.DBus.ObjectManager', 'GetManagedObjects', timeout=2000).unpack()[0]
         for dev in bluez.unpack_devices(objects)['devices']:
-            if dev['connected'] and dev['battery'] is not None:
+            if not dev['connected']:
+                continue
+            if dev['icon'] in ('audio-headphones', 'audio-headset'):
+                headphones = True
+            if dev['battery'] is not None:
                 result[dev['address'].lower()] = (dev['name'], dev['battery'])
     except GLib.Error:
         pass  # no BlueZ service
@@ -36,7 +41,7 @@ def peripherals(power=Path('/sys/class/power_supply')):
         if re.fullmatch(r'\d{1,3}', level) and int(level) <= 100:
             serial = read(dev/'serial_number') or dev.name
             result.setdefault(serial.lower(), (read(dev/'model_name') or dev.name, int(level)))
-    return list(result.values())
+    return list(result.values()), headphones
 
 
 def query(executable):
@@ -94,7 +99,7 @@ def g435(sound=Path('/proc/asound')):
     return None
 
 
-def render(devices, headset):
+def render(devices, headset, headphones=False):
     lines, labels, values = [], [], []
     if headset is not None:
         level, note = headset
@@ -102,15 +107,22 @@ def render(devices, headset):
         labels.append(' ' + text)
         lines.append(f'G435 · {text} · {note}')
         if level is not None:
+            # Only a successful sample confirms the radio link, not the USB receiver.
+            headphones = True
             values.append(level)
+    elif headphones:
+        labels.append('')
+        lines.append('Bluetooth headphones connected')
     if devices:
         lowest = min(level for _, level in devices)
         labels.append(f' {lowest}%')
         values.append(lowest)
         lines.extend(f'{html.escape(name)} · {level}%' for name, level in devices)
     style = 'unknown' if not values else 'critical' if min(values) <= 15 else 'normal'
-    return dict(text='  '.join(labels), tooltip='\n'.join(lines), **{'class': style})
+    return {'text': '  '.join(labels), 'tooltip': '\n'.join(lines),
+            'class': [style, 'connected'] if headphones else style}
 
 
 if __name__ == '__main__':
-    print(json.dumps(render(peripherals(), g435()), ensure_ascii=False))
+    devices, headphones = peripherals()
+    print(json.dumps(render(devices, g435(), headphones), ensure_ascii=False))

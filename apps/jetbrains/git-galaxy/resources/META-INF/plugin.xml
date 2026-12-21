@@ -1,0 +1,12 @@
+<idea-plugin>
+  <id>dev.let.git-galaxy</id><name>Let Git Galaxy</name><version>1.0.0</version>
+  <vendor>Let</vendor><idea-version since-build="262"/>
+  <description>Explore local Git history as a constellation of commits, merge parents and references.</description>
+  <depends>com.intellij.modules.platform</depends>
+  <actions>
+    <action id="Let.GitGalaxy" class="dev.let.galaxy.GalaxyAction" text="Let Git Galaxy…">
+      <add-to-group group-id="ToolsMenu" anchor="last"/>
+      <add-to-group group-id="ProjectViewPopupMenu" anchor="last"/>
+    </action>
+  </actions>
+</idea-plugin>

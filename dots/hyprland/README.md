@@ -2,27 +2,25 @@
 
 Install with [Let](../../installers/let/README.md) from the repository root: `bash install.sh`. The quick installer shows a desktop plan and asks for one confirmation. Configure GitHub, server, weather and applications afterward with **Super+I**.
 
-A dark Pixel / Material You inspired desktop: near-black surfaces, neutral grey accents, soft surfaces, flower-shaped active workspaces and original geometric
-wallpaper. The panel stays at the top: workspaces and the development launcher
-on the left, date/time/weather in the center, system controls on the right.
-All existing hotkeys, module actions and workspace assignments are retained.
-Configuration uses the official Hyprland Lua API, checked with Hyprland 0.56.2.
+The default Waybar layout has System, Settings, workspaces, Dev and media on the left,
+date, time, weather and metrics in the center, and tray icons and device controls on
+the right. Change the order in **Super+I → Waybar**. The desktop uses Hyprland's Lua API.
+
+**[New in v3.1.0](../../changelog.md#v310)** · [Panel controls](#panel-popups) · [Notifications](#notification-center) · [Hover and animations](#waybar-hover-and-click-feedback) · [Shortcuts](#keys) · [Settings](#let-settings)
 
 ## Material redesign: apply, review and restore
 
-Первый проход сохраняет структуру рабочего стола и меняет оформление Waybar,
-всех шести popup-окон, Fuzzel, Mako, Kitty, рамок окон, Hyprlock и SDDM.
-Палитра пока фиксированная: чёрный, белый и нейтральные оттенки серого.
-Автоматический подбор цветов из произвольных обоев в этот проход не входит.
-Вдохновение: [Material 3](https://m3.material.io/styles/shape/overview-principles)
-и [end-4](https://github.com/end-4/dots-hyprland); здесь остаётся существующий стек
-Waybar / GTK / Hyprlock. Код чужой оболочки не копировался.
+Оформление Waybar, мини-окон, Fuzzel, Mako, Kitty, Hyprlock и SDDM основано на
+[Material 3](https://m3.material.io/styles/shape/overview-principles) и вдохновлено
+[end-4](https://github.com/end-4/dots-hyprland). В **Settings → Appearance** можно
+выбрать одну из 12 палитр и настроить оформление обоев.
 
 Для уже установленной версии:
 
 ```sh
 python3 dots/hyprland/apply-material.py --check
 python3 dots/hyprland/apply-material.py
+# Только если нужно обновить и тему экрана входа:
 sudo bash dots/hyprland/install-sddm.sh
 ```
 
@@ -72,8 +70,8 @@ Hyprlock отрисован в отдельной вложенной сесси�
 Arch Linux or an Arch derivative with pacman, Bash, Git and a working Hyprland
 session. Components: Waybar, Fuzzel, Kitty, Mako, Hyprlock, Hypridle, Grim, Slurp,
 wl-clipboard, brightnessctl, PipeWire/WirePlumber, playerctl, libnotify and
-JetBrains Mono. Clicking WIFI or BT opens a rounded Fuzzel menu at the
-upper right, using nmcli and bluetoothctl. No GNOME settings window or extra
+JetBrains Mono. The network and Bluetooth buttons open GTK panels on the
+corresponding monitor. See the [package list](../../docs/INSTALL.md#hyprland-waybar-kitty-fuzzel-mako) for a manual setup. No GNOME settings window or extra
 applet runs in the background. NetworkManager, BlueZ, portals and the existing
 power manager remain system responsibilities. Hyprpolkitagent supplies prompts.
 Wi-Fi supports saved profiles and personal/open networks; passwords go through
@@ -217,29 +215,23 @@ both the local `waybar/weather.json` and the panel visibility choice on reinstal
 
 ### Panel popups
 
-The center keeps `Date · Time · Weather` in the same order, with time in a pill. Click the date for a month calendar.
-Click `VOL` for a compact 0–100% volume slider; right-click still toggles mute.
-Click the brightness percentage for a matching 1–100% slider with Dim/Normal/Bright
-presets, applied live through `brightnessctl`. The language badge (EN/RU) cycles
-every keyboard through the configured layouts on click. A small seven-bar
-equalizer follows the default audio output and rests flat when nothing plays.
-`PWR` opens lock/reboot/power-off buttons, with confirmation for the last two.
-`GH` shows the public contribution calendar for the username in the ignored
-`config/waybar/github.json` file (`{"username": "your-login"}`). Let creates
-this file from your input. Grey squares show GitHub's contribution levels.
+The date opens the calendar; the time opens the clock, timer, stopwatch and
+[Focus](#analog-clock-timer-stopwatch-and-focus). Click the weather for the
+forecast. The volume icon opens audio controls; right-click toggles mute.
+The brightness slider and Dim/Normal/Bright presets apply live through
+`brightnessctl`. Clicking the language badge cycles the configured layouts.
 
-All popups share one small GTK3 / gtk-layer-shell application using already
-installed libraries. Close with Esc, ×, or the same panel button. No popup process
-stays running after its window closes. Failures are shown inside the window.
+The **power** button opens System with quick settings, notifications and
+power actions. Reboot and shutdown require confirmation. The **bell** opens
+[Notification Center](#notification-center). Use the separate **Let** logo
+or **Super+I** for Settings. The GitHub module opens the [dashboard](#app-activity-and-github-dashboards)
+when configured in Settings.
 
-GitHub data is requested directly from the public GitHub contribution page only
-when opened and cached for six hours under `~/.cache/minimal-hyprland`. No token
-or third-party API is used. An old cache can be shown offline. This HTML endpoint
-is not a stable API; a layout change will show an error instead of inventing data.
-An empty username in Let disables the GitHub button.
-
-Panel menus, popup labels, calendar names and notifications use English. The
-system tray is intentionally omitted; WIFI, BT, VOL and PWR provide direct controls.
+The GTK 3 / gtk-layer-shell mini-apps open without a redundant title or emblem.
+Close a window with **Esc**, the full-size **×** at the upper right, or its
+Waybar button. The smaller **×** on a notification dismisses just that card.
+No popup process stays running after its window closes. The system tray is
+part of the default right-hand group; hide it in **Settings → Waybar**.
 
 Small Nerd Font symbols identify the right-hand indicators; hover
 for English labels. The panel uses Google Sans when installed, with Noto Sans as a fallback.
@@ -430,7 +422,7 @@ back. Active items offer **Open** when an app exposes a default action.
 those beyond the 30-row display limit. It becomes **Clear active** in the
 active filter and hides while searching. Later arrivals are not cleared.
 Mako does not support deleting individual history entries: Let stores only
-hidden IDs and the daemon's bus name under `$XDG_RUNTIME_DIR` until Mako
+hidden IDs and D-Bus session/daemon identifiers under `$XDG_RUNTIME_DIR` until Mako
 restarts. The original history remains available to `makoctl history`.
 
 **Right-click** the bell or use the **Do not disturb** tile to toggle Mako's
@@ -508,10 +500,10 @@ Fastfetch устанавливается вместе с дотсами: пак�
 ## Обновление из Settings
 
 **Super+I → About** показывает установленную версию и при открытии проверяет
-последний стабильный [GitHub Release](https://github.com/ra1zzzengpt/Let/releases).
+последний стабильный [GitHub Release](https://github.com/ra1zzzengpt/Homelet/releases).
 **Check for updates** повторяет проверку. **Update to …** появляется только для
-более новой версии: `1.0`, `v1.0` и `1.0.0` равнозначны. До первого релиза
-доступна только проверка. Для перехода со старой установки без этой страницы
+более новой версии: `3.0`, `v3.0` и `3.0.0` равнозначны. Обновление дотсов не меняет
+плагины IDE, профили браузеров или APK. Для перехода со старой установки без этой страницы
 один раз примени `apply-material.py` из раздела выше и заново открой Settings.
 
 Сохрани правки виджетов. По нажатию Settings скачивает архив выбранного тега и
@@ -537,10 +529,9 @@ Hyprland перечитывает конфигурацию и запускает
 загрузка прежней конфигурации. После успеха Settings заново открывается на
 About. Текущая сессия и активный Hyprlock не завершаются.
 
-Для выпусков используй стабильные теги `1.0`, `1.1`, `v1.2.3` и т. п. Первый
-выпуск — `1.0`. Версия обновления берётся из тега GitHub Release, при установке
-из Git учитывается ближайший тег. Для установки из архива без `.git` перед
-выпуском обнови `dots/hyprland/VERSION`.
+Версия обновления в Settings берётся из тега GitHub Release. При установке
+из архива используется `dots/hyprland/VERSION`, из Git — ближайший числовой
+тег, если он новее этого файла. См. [подготовку релиза](../../docs/RELEASING.md).
 
 ## Отдельная установка и регулярные обновления
 
@@ -737,7 +728,7 @@ lock receive their edited layout on the next lock.
 
 ### Let Settings
 
-Open **Super+I**, **power menu → Settings**, or **Let Settings** in the app
+Use **Super+I**, the **Let** logo next to System, or **Let Settings** in the app
 launcher. The sidebar lists all pages under Desktop, System and Services. **Ctrl+F**
 focuses the search field, **Enter** opens the first result and **Esc** clears the search.
 Search accepts English and Russian keywords.
@@ -798,7 +789,7 @@ and **Sunny** — which rotate slowly on the desktop. Static **Diamond**,
 editor with the ⟲ / ⟳ buttons or the `[` / `]` keys. All shapes also work in the
 lock editor and follow the selected palette.
 
-### Let Settings
+### Services and panel layout
 
 Open **Super+I** and select **GitHub**, **Server**, **Weather** or **Dev session**
 to configure each widget. **Waybar** controls panel modules and their order. Enable their panel modules
@@ -1063,7 +1054,8 @@ required; GitHub's unauthenticated rate limits apply.
 
 Let compiles `tools/waybar_motion.c` locally with `gcc`, `pkgconf`, GTK 3 and
 JSON-GLib. Hover feedback uses CSS alone. The key counter has no idle fill;
-VPN and headphones keep a background only when connected. The optional CFFI
+VPN and headset backgrounds reflect connection status. The [G435](#wireless-batteries)
+uses its last successful idle reading for up to 15 minutes. The optional CFFI
 module gives System a 230 ms press and rebound. Other effects take 420 ms: clock digits cycle
 then settle from left to right, the date rolls and the bell swings. Only the
 rendering changes; Waybar still owns labels, actions and updates. Draw and

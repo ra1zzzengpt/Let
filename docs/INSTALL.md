@@ -2,6 +2,14 @@
 
 Скачай репозиторий целиком. Команды выполняй из его корня; для скриптов нужен Python 3.10+. Браузеры, IDE и Telegram должны быть установлены отдельно. Готовые файлы уже лежат в `dist/`, собирать их не нужно.
 
+## Обновление с v3.0
+
+- **Дотсы:** после публикации используй **Super+I → About → Check for updates** или из каталога v3.1.0 выполни `python3 dots/hyprland/apply-material.py --check`. Если нет конфликтов, повтори без `--check`. Сохрани напечатанный путь к резервной копии. [Откат обновления](../dots/hyprland/README.md#material-redesign-apply-review-and-restore) отличается от отката полной установки.
+- **JetBrains:** в [каталоге 13 плагинов](../apps/jetbrains/README.md) выбери ZIP и установи **без распаковки** через **Settings → Plugins → ⚙ → Install Plugin from Disk…**. Для обновления Project Map выбери ZIP 2.0.0. Он заменяет 1.0 и сохраняет режим Spiral. Для него, Git Galaxy, Port Manager и Build Monitor нужна IDE 2026.2+. Port Manager требует Linux с `iproute2`; Git Galaxy — `git` в PATH.
+- **Zen:** для исправлений ChatGPT повтори [установку темы](#firefox-и-zen) в нужном профиле и полностью перезапусти браузер. Переустанавливать Firefox не нужно.
+
+Обновление дотсов не устанавливает пакеты, плагины или темы браузера. Все компоненты можно обновлять независимо.
+
 ## Дополнения и отдельные темы
 
 - [Плагины JetBrains](../apps/jetbrains/README.md)
@@ -53,13 +61,15 @@
 Для Arch Linux; нужен Hyprland с Lua API (конфиг проверен на 0.56.2). Установи зависимости:
 
 ```sh
-sudo pacman -Syu --needed hyprland waybar fuzzel kitty mako hyprlock hypridle \
+sudo pacman -Syu --needed fastfetch pacman-contrib hyprland waybar fuzzel kitty mako hyprlock hypridle \
   grim slurp satty wf-recorder ffmpeg gst-plugin-gtk gst-libav gst-plugins-base gst-plugins-good gst-python wl-clipboard cliphist brightnessctl wireplumber pipewire \
   pipewire-pulse libpulse xdg-desktop-portal xdg-desktop-portal-hyprland \
   hyprpolkitagent ttf-jetbrains-mono ttf-nerd-fonts-symbols-mono playerctl \
-  libnotify networkmanager bluez bluez-utils python python-gobject \
-  python-cairo python-pillow gtk3 gtk-layer-shell
+  noto-fonts cava libnotify networkmanager iproute2 bluez bluez-utils upower power-profiles-daemon \
+  python python-gobject python-cairo python-pillow gtk3 gtk-layer-shell gcc pkgconf json-glib
 ```
+
+Последние три пакета нужны для локальной сборки [анимаций Waybar](../dots/hyprland/README.md#waybar-hover-and-click-feedback). Простое копирование конфигов не собирает CFFI-модуль. Для автоматической сборки используй [установщик Let](../installers/let/README.md).
 
 Сохрани прежние каталоги `hypr`, `waybar`, `kitty`, `fuzzel`, `mako` из `${XDG_CONFIG_HOME:-$HOME/.config}` в резервную копию и убери их с прежнего места, затем скопируй конфиги:
 
@@ -99,8 +109,8 @@ docker compose pull && docker compose up -d
 ```
 
 Агент слушает порт `AGENT_PORT` (по умолчанию `8787`) и публикует его на хосте.
-Именно этот порт нужно пробросить на роутере; адрес для виджета:
-`http://IP-СЕРВЕРА:8787`. Затем на ноутбуке:
+Используй адрес в доверенной локальной сети или VPN, например
+`http://IP-СЕРВЕРА:8787`. Не открывай HTTP-порт агента в интернет. Затем на ноутбуке:
 
 ```sh
 python3 ~/.config/waybar/server_status.py --pair http://server.example.org:8787

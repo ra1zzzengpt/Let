@@ -299,7 +299,9 @@ requests: missing feeds render an explicit waiting state.
 Waybar's power button opens `homelet-system-panel`, a right-anchored layer surface
 animated by Hyprland. `system_panel.py` reads Mako active/history buffers in a
 worker while open; `notification_history.py` normalizes them without saving
-message bodies. Only user clicks dismiss notifications or invoke their actions.
+message bodies. Only explicit gestures or clicks dismiss notifications.
+Scope hidden history IDs to the current D-Bus session and Mako owner. Keep
+the top-right close button separate from card actions.
 Settings has a separate `custom/settings` button and SVG mini-logo. Power actions
 retain explicit confirmation; cancel returns to the drawer's action tiles.
 

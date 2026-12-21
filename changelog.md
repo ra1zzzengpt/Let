@@ -1,3 +1,40 @@
+<a id="v310"></a>
+# Let v3.1.0 · Project graphs, build history and a quieter panel
+
+Explore the files around a change, trace the merge that introduced it and see how long the next build takes. Let v3.1.0 adds three JetBrains plugins, a new graph in Project Map, and shared notification controls in Waybar.
+
+## JetBrains
+
+- **Project Map 2.0** adds a force-directed graph alongside Spiral. Select a file to explore one, two or three hops, drag nodes apart, filter by path, hide isolated files and export a PNG. The index scans up to 256 MiB and displays up to 6,000 files and 30,000 links. Imports and Markdown wiki links are hints, not a compiler dependency graph.
+- **Git Galaxy** maps up to 500 local commits, with parent edges, merges, branches and tags. Search by author, date, subject or SHA. It needs Git on `PATH` and never fetches or checks out a revision.
+- **Port Manager** sits in the Run toolbar group alongside Docker Build. Inspect local TCP and UDP sockets on Linux, filter by project directory and copy a port. It uses `ss` from `iproute2`; it does not stop processes.
+- **Build Monitor** adds a bottom tool window with a live timer, warnings, errors and the longest completed stage. It retains 100 summaries per project and charts up to 40 runs. Only IDE Build View events are counted, not shell commands.
+
+## Desktop and browser
+
+- **System and Notification Center** share swipe-to-dismiss, a per-card **×** and **Clear all**. Drag horizontally or use a two-finger swipe. Short gestures snap back. Clear all includes recent entries beyond the visible list, but not later arrivals. Recent entries are hidden in Let, not erased from Mako history.
+- **Waybar** now highlights nested controls on hover. Key Stats loses its idle fill, App Activity gets a pulse icon, and the VPN and headset controls distinguish connection state from hover. G435 status uses the last available idle reading.
+- **Mini-apps** drop the redundant title and emblem. The full-size close button stays at the upper right. Click animations now vary by control: the clock cycles digits, the bell swings and the power button rebounds in 230 ms.
+- **Zen** updates the ChatGPT sidebar, active conversation, header and area below the composer. Code highlighting is preserved. The Firefox theme is unchanged.
+
+## Upgrading to v3.1.0
+
+- **Desktop:** after publication, open **Super+I → About → Check for updates**. From the v3.1.0 checkout, the alternative is `python3 dots/hyprland/apply-material.py --check` followed by `python3 dots/hyprland/apply-material.py`. Review local changes first. Keep the printed backup path. The updater does not install packages. Optional click effects require `gcc`, `pkgconf`, GTK 3 and JSON-GLib.
+- **JetBrains:** download the desired ZIP from the [plugin catalog](https://github.com/ra1zzzengpt/Homelet/tree/v3.1.0/apps/jetbrains) and use **Settings → Plugins → Install Plugin from Disk**. The four plugins above require 2026.2+ (build 262). Port Manager does not depend on Docker Build. Build Monitor needs the IDE Language module.
+- **Zen:** close the browser, rerun the [Zen theme installer](https://github.com/ra1zzzengpt/Homelet/tree/v3.1.0/themes/zen) for your profile and restart Zen. Use ChatGPT’s dark appearance. Desktop updates do not change browser profiles.
+
+**Full changelog:** https://github.com/ra1zzzengpt/Homelet/compare/v3.0...v3.1.0
+
+<a id="v30"></a>
+# Let v3.0 · Capture, focus and developer tools
+
+- **Desktop:** Notification Center, Focus sessions and Let Clips joined Waybar. Record the focused display with **Super+Shift+R**, edit a clip and export MP4 or GIF. Settings added 29 shortcut presets. Wireless batteries added BlueZ, kernel and optional idle Logitech G435 readings.
+- **JetBrains:** the collection grew to ten plugins. Project Map introduced the spiral view. Code Replay gained Git history, project and selection videos. Code Poster, Screenshot, Commit Cards and Project Tree added export tools; Icons and File Size extended the Project view.
+- **Browsers and themes:** Let YouTube and Let Startpage arrived as experimental Firefox extensions. Discord and Spotify joined the monochrome collection.
+- **Repository:** Android, Wear OS, server and IDE projects moved into platform directories under `apps/`. See the [directory guide](docs/REPOSITORY.md) for updated paths.
+
+**Full changelog:** https://github.com/ra1zzzengpt/Homelet/compare/v2.0...v3.0
+
 # Let v2.0 · From the panel to the wrist
 
 Press **Super + Shift + S** to annotate a screenshot, click Ethernet to watch connections cross the map, or open a full week of activity from Waybar. Let v2.0 also brings five widgets to the desktop and lock screen, new tools in Settings, and a redesigned Wear OS face.

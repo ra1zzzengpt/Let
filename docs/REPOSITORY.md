@@ -5,7 +5,7 @@
 ├── apps/
 │   ├── android/letwidgets/   # LetWidgets: виджеты телефона, APK и инструменты Android SDK
 │   ├── wear-os/watchfaces/   # Bubble Arcs для Wear OS
-│   ├── jetbrains/            # Десять независимых плагинов IDE и общие модули
+│   ├── jetbrains/            # Тринадцать независимых плагинов IDE и общие модули
 │   ├── firefox/              # WebExtensions YouTube и Startpage
 │   └── server/agent/         # Серверный агент, Docker и JSON API
 ├── dots/hyprland/        # Hyprland, Waybar, Kitty, Fuzzel, Mako, SDDM
@@ -19,13 +19,14 @@
 │   └── firefox/         # Интерфейс браузера и сайты
 ├── installers/let/      # Мастер установки, пример плана и тесты
 ├── scripts/             # Общие команды проверки и сборки тем
-├── docs/                # Документация разработчика
+├── docs/                # Установка, разработка, выпуск и иллюстрации
+├── changelog.md         # Изменения по версиям Let
 ├── .github/             # CI и шаблоны issues/PR
 ├── let.py               # CLI из корня
 └── install.sh           # Основная точка входа
 ```
 
-У каждого компонента собственный README. [Ручная установка](INSTALL.md). Темы держат исходники в `src/` или `chrome/`, а готовые установочные файлы — в `dist/`. LetWidgets использует обычную структуру `app/src/main/` для Android.
+Начни с [обзора Let](../README.md), [каталога плагинов](../apps/jetbrains/README.md) или [инструкции для релиза](RELEASING.md). [Ручная установка](INSTALL.md). Темы держат исходники в `src/` или `chrome/`, а готовые установочные файлы — в `dist/`. LetWidgets использует обычную структуру `app/src/main/` для Android.
 
 ## Что хранится в Git
 
@@ -43,6 +44,7 @@ SDK, `build/`, ключи `signing/`, Python-кэш, настройки реда
 | `zen-monochrome/` | `themes/zen/` |
 | `firefox-monochrome/` | `themes/firefox/` |
 | `hyprland-monocrome/` | `dots/hyprland/` |
+| `apps/docker-build/`, `apps/license-header/` | `apps/jetbrains/docker-build/`, `apps/jetbrains/license-header/` |
 | `devwidgets/` | `apps/android/letwidgets/` |
 | `homelet/` | `installers/let/` |
 

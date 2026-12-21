@@ -159,6 +159,8 @@ Add GitHub streak at 1 × 1 and try Rounded, Capsule, Arch and Pebble. Check 0, 
 
 [The release workflow](../../../.github/workflows/devwidgets-release.yml) runs on **every pushed tag**, including tags with slashes. It runs the Java and release-automation tests, builds a fresh standalone APK, verifies its signature/alignment, creates a draft release with GitHub-generated notes plus a commit list, uploads the APK, source ZIP and `SHA256SUMS`, then publishes it. Failed uploads leave a draft rather than an incomplete public release. Reruns can resume a draft; an already published release is never overwritten.
 
+**Repository releases and app versions are separate.** A repository tag such as `v3.1.0` produces an APK with version name `3.1.0`. It does not replace the checked-in 4.8 standalone APK. Android compares the signing identity and numeric version code, not the display name. See the [release checklist](../../../docs/RELEASING.md) before pushing any tag.
+
 One-time setup: in the repository's **Settings → Secrets and variables → Actions**, create:
 
 | Secret | Value |
@@ -169,18 +171,13 @@ One-time setup: in the repository's **Settings → Secrets and variables → Act
 Using an authenticated GitHub CLI from the repository root (these commands pipe secrets directly, without printing them):
 
 ```sh
-base64 -w0 apps/android/letwidgets/signing/standalone/release.p12 | gh secret set DEVWIDGETS_KEYSTORE_BASE64 --repo ra1zzzengpt/Let
-gh secret set DEVWIDGETS_KEYSTORE_PASSWORD --repo ra1zzzengpt/Let < apps/android/letwidgets/signing/standalone/password.txt
+base64 -w0 apps/android/letwidgets/signing/standalone/release.p12 | gh secret set DEVWIDGETS_KEYSTORE_BASE64 --repo ra1zzzengpt/Homelet
+gh secret set DEVWIDGETS_KEYSTORE_PASSWORD --repo ra1zzzengpt/Homelet < apps/android/letwidgets/signing/standalone/password.txt
 ```
 
 Keep this exact key to preserve compatibility with the standalone APKs already installed. CI refuses to generate a replacement key, stores the restored signing material only in runner temporary storage, and removes it in an `always()` cleanup step. Only the newly built APK, source ZIP and checksums are uploaded; signing files are never release assets.
 
-Commit and push the workflow and app changes first, then push a tag, for example:
-
-```sh
-git tag v4.4.0
-git push origin v4.4.0
-```
+Commit the changes and verify the release commit first. Do not push an example tag to test CI: it would publish a real release.
 
 The APK version name comes from the tag (`v4.4.0` → `4.4.0`); other tag names are converted to safe filenames. Android's version code is `1000 + GITHUB_RUN_NUMBER`, so subsequent workflow runs are installable updates independent of tag spelling. Rerunning the same workflow run preserves its version code. Keep this workflow's run counter continuous; after installing CI builds, local builds also need a higher `--version-code` to upgrade them.
 

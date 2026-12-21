@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/let-hero.svg" alt="Let 2.0 · Make yourself at home. Arch Linux and Hyprland." width="100%">
+  <img src="docs/assets/let-hero.svg" alt="Let 3.1.0 · Make yourself at home. Arch Linux and Hyprland." width="100%">
 </p>
 
 <h1 align="center">Let · A personal desktop for Hyprland</h1>
@@ -16,6 +16,8 @@
 
 <p align="center"><sub>One desktop · 13 independent IDE plugins · 8 Android widgets · 1 watch face · 2 Firefox extensions · 7 themes</sub></p>
 
+**[What's new in v3.1.0](changelog.md#v310)**　·　Explore a file’s neighbours in [Project Map 2.0](apps/jetbrains/project-map/README.md), follow merges in [Git Galaxy](apps/jetbrains/git-galaxy/README.md), inspect [local ports](apps/jetbrains/port-manager/README.md) and [track build times](apps/jetbrains/build-monitor/README.md). On the desktop, swipe notifications away in either drawer.
+
 <a id="start-here"></a>
 <a id="install"></a>
 ## Start here
@@ -31,11 +33,11 @@ bash install.sh
 
 The installer previews the plan and backs up existing configuration. Use `bash install.sh --advanced` to pick profiles, services and themes. After login, open **Let Settings** with <kbd>Super</kbd> + <kbd>I</kbd>.
 
-[Installer & rollback](installers/let/README.md)　·　[Manual setup](docs/INSTALL.md)　·　[What's new in v2.0](changelog.md)　·　[Desktop guide](dots/hyprland/README.md)
+[Installer & rollback](installers/let/README.md)　·　[Manual setup](docs/INSTALL.md)　·　[Upgrade to v3.1.0](changelog.md#upgrading-to-v310)　·　[Desktop guide](dots/hyprland/README.md)
 
 <details><summary><b>Already using Let?</b> Update the desktop without reinstalling</summary>
 
-From an updated checkout, check for local edits first. The second command applies the changes and prints the backup location. The updater does not install packages. See [upgrade dependencies](changelog.md#upgrading-from-v10).
+Open **Let Settings → About → Check for updates** for the latest stable GitHub release. Alternatively, run these commands from the updated repository. Check for local edits first. The second command applies changes and prints the backup location. [Packages, IDE plugins and browser themes](changelog.md#upgrading-to-v310) update separately.
 
 ```sh
 python3 dots/hyprland/apply-material.py --check
@@ -51,6 +53,10 @@ For custom password shapes and animated lock transitions, build the optional ren
 ## 01　·　At your desk
 
 <img src="docs/assets/let-controls.svg" alt="Illustration of Waybar, the shortcut picker, Focus dial, Clips timeline and a server card with sample values" width="100%">
+
+**Notifications.** Click the power button for System or the bell for [Notification Center](dots/hyprland/README.md#notification-center). Drag a card sideways, swipe with two fingers or click its **×**. **Clear all** clears both views without deleting Mako’s stored history. The **×** at the top right closes the panel.
+
+**Waybar.** App Activity has a pulse icon. Key Stats stays unfilled at rest, and the VPN and headset backgrounds reflect connection status. Click the clock to see its digits roll, or turn off [click animations](dots/hyprland/README.md#waybar-hover-and-click-feedback) in Settings.
 
 **Shortcuts.** Pick one of 29 Let tools in **Settings → Shortcuts**. Choose the modifiers and a key, then save. The picker fills in the command for you. Custom commands still work.
 
@@ -119,7 +125,7 @@ A folder in twelve excerpts or fewer. Choose Lavender, Sage or Paper, review the
 | :--- | :--- |
 | **[Let Git Galaxy](apps/jetbrains/git-galaxy/README.md)** · [ZIP ↓](apps/jetbrains/git-galaxy/dist/let-git-galaxy-1.0.0.zip) | Tools → Let Git Galaxy. Search up to 500 local commits, inspect merges and copy a SHA. |
 | **[Let Port Manager](apps/jetbrains/port-manager/README.md)** · [ZIP ↓](apps/jetbrains/port-manager/dist/let-port-manager-1.0.0.zip) | Run toolbar, alongside Docker Build. Inspect local ports, PIDs and working directories on Linux with iproute2. |
-| **[Let Build Monitor](apps/jetbrains/build-monitor/README.md)** · [ZIP ↓](apps/jetbrains/build-monitor/dist/let-build-monitor-1.0.0.zip) | View → Tool Windows. Track IDE Build View durations, warnings and longest stages over the last 100 builds. |
+| **[Let Build Monitor](apps/jetbrains/build-monitor/README.md)** · [ZIP ↓](apps/jetbrains/build-monitor/dist/let-build-monitor-1.0.0.zip) | View → Tool Windows. Track durations, warnings and the longest stage for 100 IDE builds. Terminal commands are not tracked. |
 
 <table>
 <tr><td width="50%"><img src="docs/assets/let-snippet.webp" width="100%" alt="A Rust selection rendered by Let Screenshot"></td><td width="50%"><img src="docs/assets/let-card.webp" width="100%" alt="Commit Cards · a local Homelet commit with file and line counts"></td></tr>
@@ -190,7 +196,7 @@ retained. [Wear Installer 2 developer's guide](https://freepoc.org/wear-installe
 | Collection | What changes |
 | :--- | :--- |
 | [CLion](themes/clion/README.md) · [RustRover](themes/rustrover/README.md) | Graphite Islands surfaces with editor schemes that retain language and diagnostic colors. |
-| [Zen](themes/zen/README.md) · [Firefox](themes/firefox/README.md) | Browser chrome plus separate styles for Google, GitHub, YouTube and ChatGPT. |
+| [Zen](themes/zen/README.md) · [Firefox](themes/firefox/README.md) | Browser chrome plus separate styles for Google, GitHub, YouTube and ChatGPT. Zen’s ChatGPT theme now matches the sidebar, header and composer backgrounds to the rest of the page. |
 | [Telegram](themes/telegram/README.md) · [Discord](themes/discord/README.md) | Desktop and Android chat bubbles for Telegram. A standalone CSS theme for Vencord and Vesktop. |
 | [Spotify](themes/spotify/README.md) | A Spicetify palette with a silver play button and rounded cards. Album artwork stays in color. |
 

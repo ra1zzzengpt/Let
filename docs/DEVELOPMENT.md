@@ -1,6 +1,6 @@
 # Сборка и проверки
 
-Все команды ниже выполняются из корня репозитория. Python 3.10+; для Java-тестов — JDK 17+. Pip-зависимостей нет.
+Все команды ниже выполняются из корня репозитория. Python 3.10+; для тестов LetWidgets — JDK 17+, для плагинов JetBrains — JDK 21+. Перед выпуском пройди [чек-лист релиза](RELEASING.md).
 
 ## Проверки перед PR
 
@@ -10,13 +10,29 @@ python3 scripts/build-themes.py
 python3 installers/let/tests/test_installer.py
 python3 -m unittest discover -s apps/server/agent/tests
 python3 apps/android/letwidgets/tests/run.py
+python3 apps/android/letwidgets/tests/release_test.py
 ```
 
 `check.py` проверяет синтаксис Python, JSON/XML, shell-скрипты, относительные ссылки документации, целостность архивов, контрольные суммы APK и наличие файлов, нужных Let. Команда ничего не устанавливает.
 
-Тесты Let работают в временных каталогах и подменяют установку пакетов. Проверки Lua-конфига выполняются при наличии Hyprland; без него пропускаются. Тесты агента сервера проверяют разбор `/proc`, Docker API через подставной Unix-сокет, клиент Waybar, токен-аутентификацию, чтение токена из файла и запись `ssh.json`/`agent.token` без внешней сети. LetWidgets тестирует календарь, настройки, изоляцию кэша и переключение звука с подставными Android-компонентами, без устройства и сети.
+Тесты Let работают во временных каталогах и подменяют установку пакетов. Проверки Lua-конфига выполняются при наличии Hyprland; без него пропускаются. Тесты агента сервера проверяют разбор `/proc`, Docker API через подставной Unix-сокет, клиент Waybar, токен-аутентификацию, чтение токена из файла и запись `ssh.json`/`agent.token` без внешней сети. LetWidgets тестирует календарь, настройки, изоляцию кэша и переключение звука с подставными Android-компонентами, без устройства и сети.
 
 Эти же команды запускает GitHub Actions на Python 3.10 и 3.14. В CI не устанавливаются дотсы, не запускаются desktop-приложения и не используется релизный ключ Android. Настоящие звуки/DND, Wayland и внешний вид проверяются на устройстве отдельно.
+
+## Дотсы и Waybar
+
+Отдельно от CI проверь обновление дотсов и поведение мини-окон. Нужны системные PyGObject, GTK 3 и gtk-layer-shell. Тесты, которым нужен дисплей, могут быть пропущены без графической сессии.
+
+```sh
+python3 dots/hyprland/tests/test_dots_update.py
+python3 dots/hyprland/tests/test_material.py
+python3 dots/hyprland/tests/test_notification_history.py
+python3 dots/hyprland/tests/test_quick_settings.py
+python3 dots/hyprland/tests/test_popups.py
+python3 dots/hyprland/tests/test_wireless.py
+```
+
+Проверяй жесты и очистку уведомлений на тестовом экземпляре Mako, а не на личной истории. Проверка анимаций Waybar описана в [руководстве по виджетам](../AGENT.md).
 
 ## Темы
 
@@ -36,6 +52,8 @@ python3 themes/zen/build.py
 ```sh
 # SDK установленной IDE 2026.2+, папка с lib и jbr
 IDE_HOME=/path/to/CLion python3 apps/jetbrains/build.py
+# Выборочная сборка плагинов, обновлённых в v3.1.0
+IDE_HOME=/path/to/CLion python3 apps/jetbrains/build.py project-map git-galaxy port-manager build-monitor
 # Проверить кодирование и отмену экспорта, нужны ffmpeg с libx264 и ffprobe
 LET_TEST_VIDEO=1 IDE_HOME=/path/to/CLion python3 apps/jetbrains/build.py code-replay
 # Пересобрать демо MP4 и PNG тем же рендерером, без IDE (JDK 21+)
@@ -45,8 +63,7 @@ python3 apps/firefox/build.py
 python3 apps/firefox/tests/smoke.py
 ```
 
-[JetBrains](../apps/jetbrains/README.md): независимые плагины с локальными тестами,
-проверками XML и ZIP, без Gradle. [Firefox](../apps/firefox/README.md): временная установка,
+[JetBrains](../apps/jetbrains/README.md): 11 из 13 плагинов собираются через `build.py` с локальными тестами, проверками XML, ZIP и генерацией SHA256SUMS. Docker Build и License Header используют Gradle (см. ниже). [Firefox](../apps/firefox/README.md): временная установка,
 изолированный тестовый профиль, локальная HTML-страница вместо подключения к YouTube.
 Плагины и расширения устанавливаются вручную, не через мастер дотсов.
 
@@ -84,7 +101,7 @@ JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew buildPlugin
 ```
 
 Нужен JDK 21; Gradle скачивается через wrapper. Готовый архив —
-`build/distributions/docker-build-1.0.0.zip`. Подробности:
+`build/distributions/docker-build-1.1.0.zip`. Подробности:
 [apps/jetbrains/docker-build](../apps/jetbrains/docker-build/README.md).
 
 ## Установщик

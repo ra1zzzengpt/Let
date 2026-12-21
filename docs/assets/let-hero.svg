@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1440" height="560" viewBox="0 0 1440 560" role="img" aria-labelledby="title desc">
-  <title id="title">Let 2.0 — Make yourself at home.</title>
+  <title id="title">Let 3.1.0 — Make yourself at home.</title>
   <desc id="desc">An ivory Let wordmark next to a lavender scalloped clock, an activity grid, a waveform and an orbital map.</desc>
   <defs>
     <clipPath id="cover"><rect width="1440" height="560" rx="48"/></clipPath>
@@ -17,7 +17,7 @@
     <path d="M510 0H1440V560H595Q780 310 510 0" fill="url(#dots)"/>
     <g font-family="Arial, sans-serif" font-weight="bold">
       <rect x="72" y="63" width="106" height="42" rx="21" fill="#d3bcff"/>
-      <text x="125" y="91" font-size="23" fill="#282037" text-anchor="middle">v2.0</text>
+      <text x="125" y="91" font-size="23" fill="#282037" text-anchor="middle">v3.1.0</text>
       <text x="206" y="91" fill="#cbc6cf" font-size="18" letter-spacing="3">ARCH LINUX   /   HYPRLAND</text>
     </g>
     <!-- Custom wordmark, independent of the viewer's fonts. -->

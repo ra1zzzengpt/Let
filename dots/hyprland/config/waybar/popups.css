@@ -15,9 +15,8 @@ button:disabled { color: #898989; }
 .power-action { padding: 6px 12px; border-radius: 16px; }
 .power-action label { font-size: 14px; font-weight: 500; }
 .power-action:hover { background: #3e3e3e; }
-button.popup-close { background: transparent; padding: 0; min-width: 24px; min-height: 24px; border-radius: 14px; }
-button.popup-close label { color: @muted; font-size: 18px; }
-button.popup-close:hover, button.popup-close:focus { background: @raised; }
+.close { border-radius: 20px; padding: 4px 12px; min-height: 28px; font-size: 22px; }
+.close label { font-size: 22px; }
 scale { padding: 12px 0; }
 scale trough { background: #454545; min-height: 28px; border-radius: 14px; }
 scale highlight { background: @primary; border-radius: 14px; }

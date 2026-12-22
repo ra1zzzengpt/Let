@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.nio.file.Path
 
 class DockerBuildCommandTest {
 
@@ -12,6 +13,34 @@ class DockerBuildCommandTest {
         assertEquals("sudo docker build .", DockerBuildCommand.buildCommand())
         assertEquals("sudo docker build .", DockerBuildCommand.buildCommand(tag = null))
         assertEquals("sudo docker build .", DockerBuildCommand.buildCommand(tag = "  "))
+    }
+
+    @Test
+    fun `project root build uses the selected Dockerfile and keeps the root as context`() {
+        val root = Path.of("project")
+        val file = Dockerfile(root.resolve("services/api/Dockerfile"), root)
+        val context = file.buildContext(fromProjectRoot = true)
+        assertEquals(root, context.directory)
+        assertEquals(
+            "docker build -f services/api/Dockerfile -t api:dev . && docker push api:dev",
+            DockerBuildCommand.buildCommand("api:dev", push = true, useSudo = false, dockerfile = context.dockerfile),
+        )
+    }
+
+    @Test
+    fun `Dockerfile above the working directory gets a relative path`() {
+        val context = Dockerfile(Path.of("repo/Dockerfile"), Path.of("repo/app")).buildContext(true)
+        assertEquals(Path.of("repo/app"), context.directory)
+        assertEquals("sudo docker build -f ../Dockerfile .", DockerBuildCommand.buildCommand(dockerfile = context.dockerfile))
+    }
+
+    @Test
+    fun `Dockerfile path with spaces quotes and shell syntax is one argument`() {
+        val file = Path.of("team's api/$(test);foo/Dockerfile")
+        assertEquals(
+            "sudo docker build -f 'team'\\''s api/$(test);foo/Dockerfile' .",
+            DockerBuildCommand.buildCommand(dockerfile = file),
+        )
     }
 
     @Test

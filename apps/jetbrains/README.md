@@ -18,7 +18,7 @@
 | [Let Git Galaxy](git-galaxy/README.md) | Карта истории Git: ветки, слияния, авторы, поиск и копирование SHA | [Скачать](git-galaxy/dist/let-git-galaxy-1.0.0.zip) |
 | [Let Port Manager](port-manager/README.md) | Рядом с Docker Build: локальные порты, PID и каталоги проектов, Linux с iproute2 | [Скачать](port-manager/dist/let-port-manager-1.0.0.zip) |
 | [Let Build Monitor](build-monitor/README.md) | View → Tool Windows: длительность, самый долгий этап и история 100 сборок из Build View | [Скачать](build-monitor/dist/let-build-monitor-1.0.0.zip) |
-| [Docker Build](docker-build/README.md) | Сборка и отправка Docker-образов | [Скачать](docker-build/dist/docker-build-1.1.0.zip) |
+| [Docker Build](docker-build/README.md) | Выбор Dockerfile в проекте, сборка и отправка образа | [Скачать](docker-build/dist/docker-build-1.3.0.zip) |
 | [License Header](license-header/README.md) | Лицензионные заголовки исходников | [Скачать](license-header/dist/license-header-1.0.0.zip) |
 
 **В Let v3.1.0:** для обновления Project Map установи ZIP 2.0.0 поверх прежней версии. Переключатель **Graph / Spiral** возвращает прежнюю раскладку. Git Galaxy открывается из **Tools**, Port Manager — из группы **Run** или **Tools** (Docker Build не требуется). **View → Tool Windows → Let Build Monitor** показывает события IDE, но не команды обычного терминала. Нужен модуль Language.

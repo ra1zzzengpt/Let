@@ -23,13 +23,13 @@ class DockerBuildActionTest {
         assertFalse(presentation.isVisible)
         assertFalse(presentation.isEnabled)
         assertEquals(
-            "Requires a Dockerfile in the project root",
+            "Requires a Dockerfile in the project",
             presentation.description,
         )
     }
 
     @Test
-    fun `action is visible but disabled when project has no root Dockerfile`() {
+    fun `action is visible but disabled when project has no Dockerfile`() {
         val presentation = Presentation()
 
         DockerBuildAction.applyPresentation(presentation, hasProject = true, hasDockerfile = false)
@@ -37,13 +37,13 @@ class DockerBuildActionTest {
         assertTrue(presentation.isVisible)
         assertFalse(presentation.isEnabled)
         assertEquals(
-            "Requires a Dockerfile in the project root",
+            "Requires a Dockerfile in the project",
             presentation.description,
         )
     }
 
     @Test
-    fun `action is visible and enabled when project has root Dockerfile`() {
+    fun `action is visible and enabled when project has a Dockerfile`() {
         val presentation = Presentation()
 
         DockerBuildAction.applyPresentation(presentation, hasProject = true, hasDockerfile = true)

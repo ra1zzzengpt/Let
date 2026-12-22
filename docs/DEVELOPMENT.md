@@ -101,7 +101,7 @@ JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew buildPlugin
 ```
 
 Нужен JDK 21; Gradle скачивается через wrapper. Готовый архив —
-`build/distributions/docker-build-1.1.0.zip`. Подробности:
+`build/distributions/docker-build-1.3.0.zip`. Подробности:
 [apps/jetbrains/docker-build](../apps/jetbrains/docker-build/README.md).
 
 ## Установщик

@@ -136,7 +136,7 @@ A folder in twelve excerpts or fewer. Choose Lavender, Sage or Paper, review the
 
 | In the project view | In the toolbar |
 | :--- | :--- |
-| **[Let File Size](apps/jetbrains/file-size/README.md)** · [ZIP ↓](apps/jetbrains/file-size/dist/let-file-size-1.0.0.zip)　Saved file sizes and background folder totals next to names. | **[Docker Build](apps/jetbrains/docker-build/README.md)**　Build a root Dockerfile in the IDE terminal. Choose a tag and optionally push the image. |
+| **[Let File Size](apps/jetbrains/file-size/README.md)** · [ZIP ↓](apps/jetbrains/file-size/dist/let-file-size-1.0.0.zip)　Saved file sizes and background folder totals next to names. | **[Docker Build](apps/jetbrains/docker-build/README.md)**　Choose a Dockerfile anywhere in the project, build in its directory and optionally push the image. |
 | **[Let Icons](apps/jetbrains/icons/README.md)**　The IDE’s own file and folder icons in grayscale, with their original shapes.<br>**[Let Project Tree](apps/jetbrains/project-tree/README.md)**　Copy a folder hierarchy as text or Markdown. | **[License Header](apps/jetbrains/license-header/README.md)**　Preview a license, fill placeholders and apply headers to one file or a project with undo. |
 
 <a id="mobile"></a>

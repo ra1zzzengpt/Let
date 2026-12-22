@@ -85,7 +85,7 @@
     "return-type": "json",
     "interval": 30,
     "hide-empty-text": true,
-    "on-click": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/connections.py\" bluetooth"
+    "on-click": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/popups.py\" wireless"
   },
   "bluetooth": {
     "format": " {status}",

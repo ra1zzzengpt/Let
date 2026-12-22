@@ -142,7 +142,7 @@ are replaced with the Let controls.
 
 ### Wireless batteries
 
-**Settings → Waybar → Wireless batteries** shows the lowest reported peripheral percentage; hover for individual BlueZ and kernel device batteries. The module polls every 30 seconds and disappears when nothing is available. Click to open Bluetooth. Low charge (15% or less) uses the warning color. The background marks connected Bluetooth headphones or a successful G435 reading, not other peripherals or the USB receiver alone. For G435 this reflects the last safe sample, not a live link check.
+**Settings → Waybar → Wireless batteries** shows the lowest reported peripheral percentage; hover for individual BlueZ and kernel device batteries. The module polls every 30 seconds and disappears when nothing is available. With a G435 receiver plugged in, click for a 3D render and a charge ring showing the last safe estimate. Click the card or press Esc to dismiss. The card only reads the shared cache; it never queries the receiver. Without a G435 receiver, clicking opens Bluetooth. Low charge (15% or less) uses the warning color. The background marks connected Bluetooth headphones or a successful G435 reading, not other peripherals or the USB receiver alone. For G435 this reflects the last safe sample, not a live link check.
 
 **Logitech G435 LIGHTSPEED** uses a separate headset reading. For the USB receiver (`046d:0acb`; `0adf` is experimental upstream), review and install the optional [g435-tray](https://github.com/deddroid/logitech-g435-battery) package:
 

@@ -120,6 +120,20 @@ class MaterialTest(unittest.TestCase):
         self.assertEqual(self.bar.read_bytes(),self.original)
         self.assertFalse((self.release/'waybar/popups.css').exists())
 
+    def test_wireless_click_migrates_only_stock_bluetooth_action(self):
+        key = 'custom/wireless-battery'
+        data = json.loads(self.bar.read_text())
+        old_click = data['bluetooth']['on-click']
+        for before, after in [(old_click, data[key]['on-click']), ('personal-command', 'personal-command')]:
+            data[key]['on-click'] = before
+            self.bar.write_text(json.dumps(data))
+            self.run_update()
+            updated = json.loads(self.bar.read_text())
+            self.assertEqual(updated[key]['on-click'], after)
+            self.assertEqual(updated['bluetooth']['on-click'], old_click)
+            visible = [key for key in updated['modules-right'] if key != 'cffi/let-motion']
+            self.assertEqual(visible, data['modules-right'])
+
     def test_wireless_added_once_and_can_be_hidden(self):
         key = 'custom/wireless-battery'
         config = json.loads(self.bar.read_text())
@@ -271,8 +285,9 @@ class MaterialTest(unittest.TestCase):
         bell = current['custom/notifications']
         self.assertTrue(bell['on-click'].endswith('popups.py" notifications'))
         self.assertTrue(bell['on-click-right'].endswith('notifications.py" toggle'))
+        self.assertTrue(current['custom/wireless-battery']['on-click'].endswith('popups.py" wireless'))
         for key,value in baseline.items():
-            if key == 'custom/notifications':
+            if key in ('custom/notifications', 'custom/wireless-battery'):
                 continue
             if isinstance(value,dict):
                 for action in ('on-click','on-click-right','on-scroll-up','on-scroll-down','modules'):

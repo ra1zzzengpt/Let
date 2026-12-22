@@ -56,7 +56,10 @@ LEGACY = {
         '248699245bb5e2270f53fa2496abdbf8cea956cfb015da7781930d093611f55d',
     },
     'waybar/WORKSPACE-TURN-LICENSE.txt': {'1f6ad4edae6479aaace3112ede5279a23284ae54b2a34db66357aef5f64df160'},
-    'waybar/wireless_battery.py': {'c5286fbc8e349c83026bf0a6b7dc5eb74da62270d32958bbf985c884a6a1b636'},
+    'waybar/wireless_battery.py': {
+        'c5286fbc8e349c83026bf0a6b7dc5eb74da62270d32958bbf985c884a6a1b636',
+        'f483181fd266451b65a502194b66966e0e775f2ac11debef7c6891e62b80cb2f',
+    },
     'waybar/style.css': {
         'eacb2ae4d9f24c6a9b673bf9d44607f1c56ce44156bdb98896a41bfc9ff6fa1f',
         'a64208f96ff49feff358c4c8792fcb711504f03b4d5424fb4a51a42008ea2f78',
@@ -82,6 +85,7 @@ LEGACY = {
     },
     'waybar/server_status.py': {'be10720f43e8b1e2e0b435975e2cd015a5591210e30c3acf561c8433ce8b6171', '1acb1ff1653e189e70abb9649b81817a2cbd6fe9765c9a86b1da294001b1ffba'},
     'waybar/popups.py': {
+        'e38e33ba05a1ea441958a3ce27367def095330822b088b1ed01d073d239c4e4f',
         '811e380e3dd3b6b214353993ab7c559ef6bf82aec15da1d83faa321b4baa8677',
         'c9ee2400c186c4cc6126f17e918f2a1533a8d65b5089f3b087317df11090b7c3',
         '55bd41330051222910d526dfd658c6623187abf6de6e4481a1882c266e457f85',
@@ -365,6 +369,8 @@ def changes(config, state, tag=None):
                 right = current.setdefault('modules-right', [])
                 if not any(wireless in current.get(section, []) for section in ('modules-left', 'modules-center', 'modules-right')):
                     right.insert(right.index('bluetooth') + 1 if 'bluetooth' in right else len(right), wireless)
+            elif isinstance(current[wireless], dict) and current[wireless].get('on-click') == theme['bluetooth']['on-click']:
+                current[wireless]['on-click'] = theme[wireless]['on-click']
             if 'custom/recording' not in current:
                 current['custom/recording'] = theme['custom/recording']
                 right = current.setdefault('modules-right', [])

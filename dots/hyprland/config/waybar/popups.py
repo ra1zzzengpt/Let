@@ -360,7 +360,7 @@ class Popup(Gtk.Application):
         return self.open_popup(invocation.get_arguments()[-1])
 
     def open_popup(self, mode):
-        if mode not in ("volume", "brightness", "power", "notifications", "calendar", "activity", "keys", "github", "clock", "ssh", "cpu", "memory", "themes", "vpn", "weather", "media", "clipboard", "wifi", "bluetooth", "battery"):
+        if mode not in ("volume", "brightness", "power", "notifications", "calendar", "activity", "keys", "github", "clock", "ssh", "cpu", "memory", "themes", "vpn", "weather", "media", "clipboard", "wifi", "bluetooth", "battery", "g435"):
             return 2
         origin = popup_position.capture()
         monitor = popup_position.resolve_monitor(origin)
@@ -377,7 +377,6 @@ class Popup(Gtk.Application):
         if visual:
             win.set_visual(visual)
         win.set_app_paintable(True)
-        win.connect("draw", self.draw_surface)
         win.set_resizable(False)
         Layer.init_for_window(win)
         drawer = mode in ("power", "notifications")
@@ -400,6 +399,12 @@ class Popup(Gtk.Application):
             popup_position.attach(win, origin)
         win.connect("key-press-event", lambda w, e: w.destroy() if e.keyval == Gdk.KEY_Escape else False)
         win.connect("destroy", self.closed)
+        if mode == "g435":
+            from headset_popup import HeadsetCard
+            HeadsetCard(win)
+            win.show_all()
+            return 0
+        win.connect("draw", self.draw_surface)
         typing_sound.attach_window(win)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         box.set_border_width(16 if drawer else 20)
@@ -938,6 +943,9 @@ class Popup(Gtk.Application):
 
 
 def main(argv):
+    if argv[-1] == "wireless":
+        from wireless_battery import g435_card
+        argv = [*argv[:-1], "g435" if g435_card() else "bluetooth"]
     css = Gtk.CssProvider()
     css.load_from_data(CSS)
     display = Gdk.Screen.get_default()

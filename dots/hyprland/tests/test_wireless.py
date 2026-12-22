@@ -1,3 +1,4 @@
+import json
 import sys
 import tempfile
 import unittest
@@ -67,6 +68,27 @@ class Wireless(unittest.TestCase):
             self.assertEqual(run.call_args.args[0], ['g435-tray', '--once'])
             (card/'usbid').write_text('0000:0000')
             self.assertIsNone(w.g435(sound))
+
+    def test_popup_only_reads_current_receiver_cache(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(w.os.environ, XDG_RUNTIME_DIR=tmp), \
+                patch.object(w.shutil, 'which', return_value='g435-tray'), \
+                patch.object(w.time, 'time', return_value=2000), patch.object(w, 'query') as query:
+            sound = Path(tmp)
+            card = sound/'card1'
+            card.mkdir()
+            (card/'usbid').write_text('046d:0adf')
+            cache = sound/'let-g435.json'
+            self.assertIsNone(w.g435(sound, cache_only=True)[0])
+            self.assertFalse(cache.exists())
+            for level, stamp, expected in [(0, 1101, 0), (91, 1100, None), (100, 1999, 100),
+                                           (True, 1999, None), (101, 1999, None), (45, 2001, None)]:
+                cache.write_text(json.dumps(dict(level=level, stamp=stamp, note='estimate')))
+                self.assertEqual(w.g435(sound, cache_only=True)[0], expected)
+            cache.write_text('{')
+            self.assertIsNone(w.g435(sound, cache_only=True)[0])
+            (card/'usbid').unlink()
+            self.assertIsNone(w.g435(sound, cache_only=True))
+            query.assert_not_called()
 
     def test_no_laptop_or_disconnected_device(self):
         data = {'a': {w.bluez.DEVICE: {'Connected': True, 'Alias': 'Mouse'}, 'org.bluez.Battery1': {'Percentage': 17}},

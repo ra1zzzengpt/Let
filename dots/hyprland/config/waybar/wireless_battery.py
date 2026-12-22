@@ -57,20 +57,27 @@ def query(executable):
     return None, 'No reading · check power and receiver permissions'
 
 
+def cached_sample(stream, now):
+    try:
+        saved = json.load(stream)
+        level, age = saved['level'], now - int(saved['stamp'])
+        if level is not None and (type(level) is not int or not 0 <= level <= 100):
+            return None
+        if 0 <= age < (900 if level is not None else 120):
+            return level, str(saved['note'])
+    except (ValueError, TypeError, KeyError, OverflowError):
+        pass
+    return None
+
+
 def sample(card, cache, executable, now):
     # Multiple Waybar outputs share the same lock and last attempt, even on failure.
     with cache.open('a+') as stream:
         fcntl.flock(stream, fcntl.LOCK_EX)
         stream.seek(0)
-        try:
-            saved = json.load(stream)
-            level, stamp = saved['level'], int(saved['stamp'])
-            if (level is not None and (type(level) is not int or not 0 <= level <= 100)) or not 0 <= now-stamp < 900:
-                raise ValueError
-            if level is not None or now-stamp < 120:
-                return level, str(saved['note'])
-        except (ValueError, TypeError, KeyError):
-            pass
+        saved = cached_sample(stream, now)
+        if saved is not None:
+            return saved
         # The Realtek bridge briefly interrupts both audio directions on query.
         status = list(card.glob('pcm*/sub*/status'))
         if not status or any(read(s) != 'closed' for s in status):
@@ -84,19 +91,30 @@ def sample(card, cache, executable, now):
         return level, note
 
 
-def g435(sound=Path('/proc/asound')):
+def g435_card(sound=Path('/proc/asound')):
     for usb in sound.glob('card*/usbid'):
-        if read(usb).lower() not in ('046d:0acb', '046d:0adf'):
-            continue
-        tool = shutil.which('g435-tray')
-        if not tool:
-            return None, 'Install logitech-g435-battery-bin (AUR) and reconnect receiver'
-        try:
-            cache = Path(os.environ['XDG_RUNTIME_DIR']) / 'let-g435.json'
-            return sample(usb.parent, cache, tool, int(time.time()))
-        except (OSError, KeyError):
-            return None, 'Runtime cache unavailable'
+        if read(usb).lower() in ('046d:0acb', '046d:0adf'):
+            return usb.parent
     return None
+
+
+def g435(sound=Path('/proc/asound'), *, cache_only=False):
+    card = g435_card(sound)
+    if card is None:
+        return None
+    tool = shutil.which('g435-tray')
+    if not tool:
+        return None, 'Install logitech-g435-battery-bin (AUR) and reconnect receiver'
+    try:
+        cache = Path(os.environ['XDG_RUNTIME_DIR']) / 'let-g435.json'
+        if cache_only:
+            # Opening the card must never initiate an audio-interrupting USB query.
+            with cache.open() as stream:
+                fcntl.flock(stream, fcntl.LOCK_SH)
+                return cached_sample(stream, int(time.time())) or (None, 'No recent reading')
+        return sample(card, cache, tool, int(time.time()))
+    except (OSError, KeyError):
+        return None, 'Runtime cache unavailable'
 
 
 def render(devices, headset, headphones=False):

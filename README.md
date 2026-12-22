@@ -125,7 +125,7 @@ A folder in twelve excerpts or fewer. Choose Lavender, Sage or Paper, review the
 | :--- | :--- |
 | **[Let Git Galaxy](apps/jetbrains/git-galaxy/README.md)** · [ZIP ↓](apps/jetbrains/git-galaxy/dist/let-git-galaxy-1.0.0.zip) | Tools → Let Git Galaxy. Search up to 500 local commits, inspect merges and copy a SHA. |
 | **[Let Port Manager](apps/jetbrains/port-manager/README.md)** · [ZIP ↓](apps/jetbrains/port-manager/dist/let-port-manager-1.0.0.zip) | Run toolbar, alongside Docker Build. Inspect local ports, PIDs and working directories on Linux with iproute2. |
-| **[Let Build Monitor](apps/jetbrains/build-monitor/README.md)** · [ZIP ↓](apps/jetbrains/build-monitor/dist/let-build-monitor-1.0.0.zip) | View → Tool Windows. Track durations, warnings and the longest stage for 100 IDE builds. Terminal commands are not tracked. |
+| **[Let Build Monitor](apps/jetbrains/build-monitor/README.md)** · [ZIP ↓](apps/jetbrains/build-monitor/dist/let-build-monitor-1.0.2.zip) | View → Tool Windows. Track durations, warnings and the longest stage for the last 100 IDE builds and syncs. Terminal commands are not tracked. |
 
 <table>
 <tr><td width="50%"><img src="docs/assets/let-snippet.webp" width="100%" alt="A Rust selection rendered by Let Screenshot"></td><td width="50%"><img src="docs/assets/let-card.webp" width="100%" alt="Commit Cards · a local Homelet commit with file and line counts"></td></tr>

@@ -28,7 +28,7 @@ public final class Dashboard implements ToolWindowFactory, DumbAware {
             var b = entries.get(r);
             return switch (c) {
                 case 0 -> CLOCK.format(Instant.ofEpochMilli(b.started));
-                case 1 -> b.title;
+                case 1 -> b.sync ? "Sync · " + b.title : b.title;
                 case 2 -> b.result;
                 case 3 -> elapsed(b.duration);
                 case 4 -> b.errors;
@@ -59,7 +59,7 @@ public final class Dashboard implements ToolWindowFactory, DumbAware {
         var times = project.getService(Monitor.class).timings;
         var model = new Rows();
         var table = new JBTable(model);
-        table.getEmptyText().setText("Run a build that reports to the IDE Build view");
+        table.getEmptyText().setText("Build or sync the project in the IDE to see timings");
         table.getColumnModel().getColumn(1).setPreferredWidth(210);
         table.getColumnModel().getColumn(6).setPreferredWidth(260);
         var label = new JLabel();
@@ -77,12 +77,14 @@ public final class Dashboard implements ToolWindowFactory, DumbAware {
                 if (rev == last && model.entries.stream().noneMatch(b -> b.result.equals("Running"))) return;
                 last = rev;
                 model.entries = times.snapshot(System.currentTimeMillis()); model.fireTableDataChanged();
-                graph.data = model.entries; graph.repaint();
                 var done = model.entries.stream().filter(b -> !b.result.equals("Running")).toList();
-                var stats = done.stream().mapToLong(b -> b.duration).summaryStatistics();
+                graph.data = model.entries.stream().filter(b -> !b.sync).toList(); graph.repaint();
+                var stats = done.stream().filter(b -> !b.sync).mapToLong(b -> b.duration).summaryStatistics();
+                long syncs = done.size() - stats.getCount();
                 clear.setEnabled(!done.isEmpty());
-                label.setText(done.isEmpty() ? "Waiting for completed builds" : done.size() + " builds   ·   avg "
-                        + elapsed((long)stats.getAverage()) + "   ·   max " + elapsed(stats.getMax()));
+                String summary = stats.getCount() == 0 ? "No completed builds" : stats.getCount() + " builds   ·   avg "
+                        + elapsed((long)stats.getAverage()) + "   ·   max " + elapsed(stats.getMax());
+                label.setText(syncs == 0 ? summary : summary + "   ·   " + syncs + (syncs == 1 ? " sync" : " syncs"));
             }
         };
         var timer = new Timer(500, e -> refresh.run());

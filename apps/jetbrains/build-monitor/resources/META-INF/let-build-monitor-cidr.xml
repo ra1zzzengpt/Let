@@ -1,0 +1,5 @@
+<idea-plugin>
+  <projectListeners>
+    <listener topic="com.jetbrains.cidr.execution.build.CidrBuildListener" class="dev.let.build.NativeBuilds"/>
+  </projectListeners>
+</idea-plugin>

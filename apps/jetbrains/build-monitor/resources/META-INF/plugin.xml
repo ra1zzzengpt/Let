@@ -1,11 +1,12 @@
 <idea-plugin>
-  <id>dev.let.build-monitor</id><name>Let Build Monitor</name><version>1.0.0</version>
+  <id>dev.let.build-monitor</id><name>Let Build Monitor</name><version>1.0.2</version>
   <vendor>Let</vendor><idea-version since-build="262"/>
-  <description>Live build timings, slowest stages and recent build history for this workspace.</description>
+  <description>Live build and sync timings, slowest stages and recent build history for this workspace.</description>
   <depends>com.intellij.modules.platform</depends>
   <depends>com.intellij.modules.lang</depends>
+  <depends optional="true" config-file="let-build-monitor-cidr.xml">com.intellij.nativeDebug</depends>
   <extensions defaultExtensionNs="com.intellij">
-    <postStartupActivity implementation="dev.let.build.StartMonitor"/>
+    <postStartupActivity order="first" implementation="dev.let.build.StartMonitor"/>
     <projectService serviceImplementation="dev.let.build.Monitor"/>
     <toolWindow id="Let Build Monitor" anchor="bottom" factoryClass="dev.let.build.Dashboard" icon="/icons/timing.svg"/>
   </extensions>

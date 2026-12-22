@@ -17,11 +17,11 @@
 | [Let Commit Cards](commit-cards/README.md) | Карточка коммита с локальной статистикой | [Скачать](commit-cards/dist/let-commit-cards-1.0.0.zip) |
 | [Let Git Galaxy](git-galaxy/README.md) | Карта истории Git: ветки, слияния, авторы, поиск и копирование SHA | [Скачать](git-galaxy/dist/let-git-galaxy-1.0.0.zip) |
 | [Let Port Manager](port-manager/README.md) | Рядом с Docker Build: локальные порты, PID и каталоги проектов, Linux с iproute2 | [Скачать](port-manager/dist/let-port-manager-1.0.0.zip) |
-| [Let Build Monitor](build-monitor/README.md) | View → Tool Windows: длительность, самый долгий этап и история 100 сборок из Build View | [Скачать](build-monitor/dist/let-build-monitor-1.0.0.zip) |
+| [Let Build Monitor](build-monitor/README.md) | View → Tool Windows: длительность, самый долгий этап и история 100 сборок и синхронизаций IDE | [Скачать](build-monitor/dist/let-build-monitor-1.0.2.zip) |
 | [Docker Build](docker-build/README.md) | Выбор Dockerfile в проекте, сборка и отправка образа | [Скачать](docker-build/dist/docker-build-1.3.0.zip) |
 | [License Header](license-header/README.md) | Лицензионные заголовки исходников | [Скачать](license-header/dist/license-header-1.0.0.zip) |
 
-**В Let v3.1.0:** для обновления Project Map установи ZIP 2.0.0 поверх прежней версии. Переключатель **Graph / Spiral** возвращает прежнюю раскладку. Git Galaxy открывается из **Tools**, Port Manager — из группы **Run** или **Tools** (Docker Build не требуется). **View → Tool Windows → Let Build Monitor** показывает события IDE, но не команды обычного терминала. Нужен модуль Language.
+**В Let v3.1.0:** для обновления Project Map установи ZIP 2.0.0 поверх прежней версии. Переключатель **Graph / Spiral** возвращает прежнюю раскладку. Git Galaxy открывается из **Tools**, Port Manager — из группы **Run** или **Tools** (Docker Build не требуется). **View → Tool Windows → Let Build Monitor** показывает события Build, Sync и нативных сборок CLion, но не команды обычного терминала. Нужен модуль Language.
 
 Остальные команды ищи в **Tools** или через **Find Action**. Let Icons и Let File Size работают автоматически.
 Code Replay экспортирует MP4 через `ffmpeg`. Для истории, Git Galaxy и Commit Cards нужен локальный `git` в PATH. Друг от друга плагины не зависят.
@@ -39,6 +39,8 @@ export IDE_HOME=/path/to/CLion  # каталог с lib и jbr, в macOS — Con
 python3 build.py project-map git-galaxy port-manager build-monitor
 python3 build.py                # все 11 плагинов без Gradle
 ```
+
+Для компиляции Build Monitor используй SDK CLion или RustRover с `intellij.cidr.runner` из Native Debugger. Для запуска в других IDE эта зависимость необязательна.
 
 Сборщик использует `javac` из `JAVA_HOME`, `--jdk` или поставки IDE, Java 21+ и Python 3.10+.
 Собирает только исходники плагина и выбранные общие классы, запускает тесты с `-ea`,

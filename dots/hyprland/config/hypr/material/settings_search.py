@@ -13,6 +13,7 @@ GROUPS = {
         ('system', 'Sounds & motion', 'Typing, button sounds and animations', 'система анимация анимации эффекты волна звук звуки печать печати нажатия громкость кнопки кнопок клики sound volume typing click button sfx serpantinum wav custom щелчок свой'),
         ('activity', 'App activity', 'Track time in focused apps and locate the history database', 'статистика активность приложений учёт отслеживание время хранение история папка путь данные tracking database path screen time usage privacy'),
         ('input', 'Keyboard & touchpad', 'Input languages, layout switching, taps and scrolling', 'клавиатура раскладка язык языки ввод тачпад прокрутка touchpad keyboard'),
+        ('mouse', 'Mouse', 'Pointer, scrolling and button shortcuts', 'мышь мышка мыши ускорение чувствительность кнопки колесо бинды attack shark r5 ultra mouse speed sensitivity acceleration'),
         ('keybinds', 'Shortcuts', 'Add and edit keyboard shortcuts', 'клавиши клавиш сочетания бинды горячие shortcuts keyboard keybinds keychron q11'),
     ],
     'Services': [

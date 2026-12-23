@@ -773,6 +773,14 @@ Waybar. The current Settings panel supports Let's single-bar, JSON-formatted
 and reported as unsupported. Hiding the power menu does not remove access to
 Settings: **Super+I** and its app launcher entry remain available.
 
+**Mouse** saves sensitivity, wheel speed, acceleration, natural scrolling and
+left-handed mode by Hyprland device name. **Reset** removes only that pointer's
+profile. These are desktop settings, not firmware DPI or polling rate. With an
+Attack Shark R5 Ultra, drag the model to rotate, scroll to zoom and double-click
+to reset. Hover **Back**, **Forward** or **Middle** to locate the button and
+click to create a shortcut. Shortcuts apply to all mice; only the side buttons
+can be assigned without modifiers. Use the same dialog to bind wheel directions.
+
 **Shortcuts** changes shortcuts without editing the managed configuration. Binds
 are stored in `~/.local/state/homelet/keybinds.json` and rendered to
 `~/.local/state/homelet/keybinds.lua`, which `material/bindings.lua` loads on

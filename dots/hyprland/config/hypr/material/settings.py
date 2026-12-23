@@ -128,6 +128,12 @@ def draw_vector_icon(cr, kind, size, hex_color, accent_color=None):
         cr.stroke()
         widget.rounded(cr, x + size * 0.07, y + size * 0.08, w - size * 0.14, size * 0.10, size * 0.05)
         cr.fill()
+    elif kind == 'mouse':
+        widget.rounded(cr, size*.18, size*.07, size*.64, size*.86, size*.31)
+        cr.stroke()
+        cr.move_to(c, size*.25)
+        cr.line_to(c, size*.41)
+        cr.stroke()
     elif kind == 'input':
         w, h = size * 0.78, size * 0.50
         x, y = (size - w) / 2, (size - h) / 2
@@ -1488,7 +1494,7 @@ class Settings(Gtk.Application):
         select(self.panel_section)
 
     def finish_keybind(self):
-        self.show_page('keybinds')
+        self.show_page('mouse' if self.page == 'mouse' else 'keybinds')
 
     @staticmethod
     def let_tools():
@@ -1520,7 +1526,7 @@ class Settings(Gtk.Application):
             tools['Let ' + title] = launch('waybar/popups', panel)
         return tools
 
-    def keybind_fields(self, draft=None, keyboard=None):
+    def keybind_fields(self, draft=None, keyboard=None, buttons=None):
         draft = draft or {}
         action = draft.get('action') or ''
         fields = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
@@ -1537,11 +1543,17 @@ class Settings(Gtk.Application):
             modifiers.pack_start(toggle, False, False, 0)
         modifiers.pack_start(Gtk.Box(), True, True, 0)
         modifiers.pack_start(self.label('Key', 'row-title'), False, False, 0)
-        key_entry = Gtk.Entry()
-        key_entry.set_width_chars(8)
-        key_entry.set_max_length(24)
-        key_entry.set_placeholder_text('G')
-        key_entry.set_text(draft.get('key') or '')
+        if buttons:
+            key_entry = Gtk.ComboBoxText()
+            for key, title in buttons.items():
+                key_entry.append(key, title)
+            key_entry.set_active_id(draft['key'])
+        else:
+            key_entry = Gtk.Entry()
+            key_entry.set_width_chars(8)
+            key_entry.set_max_length(24)
+            key_entry.set_placeholder_text('G')
+            key_entry.set_text(draft.get('key') or '')
         modifiers.pack_start(key_entry, False, False, 0)
         fields.pack_start(modifiers, False, False, 0)
         if keyboard is not None:
@@ -1592,6 +1604,8 @@ class Settings(Gtk.Application):
             self.label(
                 'The stock action is preserved; change the key, label or repeat flag.'
                 if action else
+                'Mouse shortcuts apply to all mice. Only the side buttons can be used without modifiers.'
+                if buttons else
                 'Modifiers plus an XKB key name (G, Left, F5). Media keys such as XF86AudioMute work without a modifier.',
                 'row-desc',
             ),
@@ -1604,7 +1618,7 @@ class Settings(Gtk.Application):
             preset = None if action else picker.get_active_id()
             return {
                 'mods': [name for name, toggle in toggles.items() if toggle.get_active()],
-                'key': key_entry.get_text().strip(),
+                'key': key_entry.get_active_id() if buttons else key_entry.get_text().strip(),
                 'command': '' if action else tools.get(preset, command_entry.get_text().strip()),
                 'action': action,
                 'source': draft.get('source') or '',
@@ -1616,7 +1630,7 @@ class Settings(Gtk.Application):
 
         return fields, read
 
-    def open_keybind_dialog(self, bind=None):
+    def open_keybind_dialog(self, bind=None, *, buttons=None, initial=None):
         if self.busy or not self.window:
             return
         editing = bind is not None
@@ -1638,7 +1652,7 @@ class Settings(Gtk.Application):
         area.set_margin_end(18)
         area.set_margin_top(12)
         area.set_margin_bottom(6)
-        fields, read = self.keybind_fields(bind)
+        fields, read = self.keybind_fields(bind or initial, buttons=buttons)
         area.pack_start(fields, False, False, 0)
         error = self.label('', 'row-desc')
         area.pack_start(error, False, False, 0)
@@ -2048,6 +2062,10 @@ class Settings(Gtk.Application):
         actions.pack_start(self.button('Open folder', open_folder, 'pill-btn'), False, False, 0)
         inner.pack_start(actions, False, False, 0)
         self.content.pack_start(storage, False, False, 0)
+
+    def page_mouse(self):
+        import mouse_settings
+        mouse_settings.page(self)
 
     def page_input(self):
         self.heading('Keyboard & touchpad', 'Choose input languages and how the touchpad responds.')

@@ -78,7 +78,7 @@ def _normalize(item):
         return None
     if not disabled and not command and not action:
         return None
-    if not mods and not key.upper().startswith('XF86') and key not in ('Print',):
+    if not mods and not key.upper().startswith('XF86') and key not in ('Print', 'mouse:275', 'mouse:276'):
         return None
     description = ' '.join(str(item.get('description') or '').split())[:120]
     return {

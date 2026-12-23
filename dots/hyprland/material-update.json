@@ -11,6 +11,8 @@
   "waybar/headset_view.py": null,
   "waybar/g435.frag": null,
   "waybar/studio.frag": null,
+  "waybar/r5.frag": null,
+  "hypr/material/mouse_settings.py": null,
   "waybar/g435.png": null,
   "waybar/notifications.py": null,
   "waybar/ssh_check.py": null,

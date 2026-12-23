@@ -189,6 +189,20 @@ def draw_vector_icon(cr, kind, size, hex_color, accent_color=None):
                 cr.stroke()
         widget.rounded(cr, size*.29, size*.29, size*.42, size*.42, size*.03)
         cr.stroke()
+    elif kind == 'about_system':
+        s = size * 0.48
+        x, y = c - s / 2, c - s / 2
+        widget.rounded(cr, x, y, s, s, size * 0.08)
+        cr.stroke()
+        inner = s * 0.46
+        widget.rounded(cr, c - inner / 2, c - inner / 2, inner, inner, size * 0.04)
+        cr.fill()
+        for off in (-s * 0.24, s * 0.24):
+            cr.move_to(c + off, y - size * 0.13); cr.line_to(c + off, y)
+            cr.move_to(c + off, y + s); cr.line_to(c + off, y + s + size * 0.13)
+            cr.move_to(x - size * 0.13, c + off); cr.line_to(x, c + off)
+            cr.move_to(x + s, c + off); cr.line_to(x + s + size * 0.13, c + off)
+        cr.stroke()
     elif kind == 'about':
         cr.arc(c, c, r * 1.02, 0, math.tau)
         cr.stroke()
@@ -2265,6 +2279,10 @@ class Settings(Gtk.Application):
 
         for source in ('Pacman', 'AUR'):
             section(source)
+
+    def page_about_system(self):
+        import system_overview
+        system_overview.page(self)
 
     def page_about(self):
         self.heading('About', 'Let desktop information and updates.')

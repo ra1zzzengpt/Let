@@ -22,7 +22,10 @@ GROUPS = {
         ('server', 'Server', 'SSH host, port and monitoring agent', 'сервер подключение хост порт ssh agent monitoring'),
         ('dev', 'Dev session', 'Applications for your development session', 'разработка приложения сессия запуск свои applications commands'),
     ],
-    '': [('about', 'About', 'Let desktop version, updates and configuration files', 'о программе версия информация дотсы обновить обновление обновления релиз изменения changelog commits release dots sddm вход')],
+    '': [
+        ('about_system', 'About System', 'Hardware overview and interactive 3D models', 'о системе система железо характеристики видеокарта процессор память плата накопитель gpu cpu ram ssd hdd nvme motherboard rtx 5060 i5 12400f gigabyte h610m xpg system hardware specs about system'),
+        ('about', 'About', 'Let desktop version, updates and configuration files', 'о программе версия информация дотсы обновить обновление обновления релиз изменения changelog commits release dots sddm вход'),
+    ],
 }
 
 

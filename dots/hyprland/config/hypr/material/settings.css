@@ -496,3 +496,19 @@ flowboxchild {
 .panel-module { border: 1px solid alpha(@text, 0.15); border-radius: 12px; background: @raised; }
 .panel-module:drop(active) { background: alpha(@primary, 0.3); }
 .panel-step { min-width: 22px; min-height: 28px; padding: 2px; border-radius: 8px; }
+
+/* About System progress bars */
+progressbar trough.sys-bar,
+progressbar.sys-bar trough {
+  min-height: 7px;
+  border: none;
+  border-radius: 6px;
+  background: @surface;
+}
+
+progressbar.sys-bar progress {
+  min-height: 7px;
+  border: none;
+  border-radius: 6px;
+  background: @primary;
+}

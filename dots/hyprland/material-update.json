@@ -85,6 +85,7 @@
   "hypr/material/settings_backend.py": null,
   "hypr/material/display_settings.lua": null,
   "hypr/material/keybinds.py": null,
+  "hypr/material/q11.py": null,
   "hypr/material/system_settings.py": null,
   "waybar/workspaces.py": "24d74acccef75c22810a5dbf370c4499653e7379829377a04dbe2c7499f330af",
   "waybar/workspace-turn.ttf": null,

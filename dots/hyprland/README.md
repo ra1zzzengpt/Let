@@ -785,6 +785,13 @@ writes an override in the state file, preserves the stock action when only the
 key changes, and uses `hl.unbind` before rendering the override. The managed Lua
 files stay untouched, and deleting the override restores the stock shortcut.
 
+With a **Keychron Q11 ANSI** connected, opening **Shortcuts** shows an
+interactive, palette-matched keyboard. Use **Split** to change the view. Lit bars
+mark active shortcuts for the selected modifiers. Hover for the action or click
+to fill **New keybind**; nothing is applied until **Add keybind**. The map uses
+the QMK Windows base layer, not a live firmware readout. For remapped keys or
+M1–M5, enter the XKB name your firmware actually sends.
+
 The widget gallery now includes live **Comet**, **Pinwheel** and **Ripple**, plus
 the Pixel Material You cookie family — **Cookie 4 / 6 / 7 / 9 / 12**, **Puffy**
 and **Sunny** — which rotate slowly on the desktop. Static **Diamond**,

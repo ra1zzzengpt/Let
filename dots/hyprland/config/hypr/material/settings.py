@@ -58,6 +58,7 @@ import app_activity
 import palettes
 import typing_sound
 import keybinds
+import q11
 import system_settings as system
 import wallpaper_library as wallpapers
 
@@ -1519,7 +1520,7 @@ class Settings(Gtk.Application):
             tools['Let ' + title] = launch('waybar/popups', panel)
         return tools
 
-    def keybind_fields(self, draft=None):
+    def keybind_fields(self, draft=None, keyboard=None):
         draft = draft or {}
         action = draft.get('action') or ''
         fields = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
@@ -1543,6 +1544,8 @@ class Settings(Gtk.Application):
         key_entry.set_text(draft.get('key') or '')
         modifiers.pack_start(key_entry, False, False, 0)
         fields.pack_start(modifiers, False, False, 0)
+        if keyboard is not None:
+            keyboard.bind(toggles, key_entry)
 
         command_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         if action:
@@ -1688,9 +1691,17 @@ class Settings(Gtk.Application):
             'Shortcuts',
             'Choose a Let tool or enter a custom command. Changes reload Hyprland immediately.',
         )
+        active = keybinds.active()
+        names = {command: title for title, command in self.let_tools().items()}
+        for item in active:
+            item['description'] = names.get(item['description'], item['description'])
+        keyboard = q11.Keyboard(self, active) if q11.connected() else None
+        if keyboard is not None:
+            self.content.pack_start(keyboard.card, False, False, 0)
+
         form, inner = self.card(pad=16, spacing=12)
         inner.pack_start(self.label('New keybind', 'card-title'), False, False, 0)
-        fields, read = self.keybind_fields()
+        fields, read = self.keybind_fields(keyboard=keyboard)
         inner.pack_start(fields, False, False, 0)
 
         def add_bind(*_):
@@ -1713,7 +1724,7 @@ class Settings(Gtk.Application):
         self.content.pack_start(form, False, False, 0)
 
         self.keybind_custom_card()
-        self.keybind_active_card()
+        self.keybind_active_card(active)
 
     def keybind_custom_card(self):
         binds = keybinds.load()
@@ -1784,11 +1795,7 @@ class Settings(Gtk.Application):
             )
         self.content.pack_start(blob, False, False, 0)
 
-    def keybind_active_card(self):
-        active = keybinds.active()
-        names = {command: title for title, command in self.let_tools().items()}
-        for item in active:
-            item['description'] = names.get(item['description'], item['description'])
+    def keybind_active_card(self, active):
         custom = {keybinds.combo(bind).casefold(): bind for bind in keybinds.load()}
         stock = keybinds.stock_binds()
         card, inner = self.card(pad=16, spacing=10)

@@ -142,9 +142,13 @@ are replaced with the Let controls.
 
 ### Wireless batteries
 
-**Settings → Waybar → Wireless batteries** shows the lowest reported peripheral percentage; hover for individual BlueZ and kernel device batteries. The module polls every 30 seconds and disappears when nothing is available. With a G435 receiver plugged in, click for a 3D render and a charge ring showing the last safe estimate. Click the card or press Esc to dismiss. The card only reads the shared cache; it never queries the receiver. Without a G435 receiver, clicking opens Bluetooth. Low charge (15% or less) uses the warning color. The background marks connected Bluetooth headphones or a successful G435 reading, not other peripherals or the USB receiver alone. For G435 this reflects the last safe sample, not a live link check.
+**Settings → Waybar → Wireless batteries** shows the lowest reported peripheral percentage; hover for individual BlueZ and kernel device batteries. The module polls every 30 seconds and disappears when nothing is available. Without a G435 receiver, clicking opens Bluetooth. Low charge (15% or less) uses the warning color. The background marks connected Bluetooth headphones or a successful G435 reading, not other peripherals or the USB receiver alone. For G435 this reflects the last safe sample, not a live link check.
 
-**Logitech G435 LIGHTSPEED** uses a separate headset reading. For the USB receiver (`046d:0acb`; `0adf` is experimental upstream), review and install the optional [g435-tray](https://github.com/deddroid/logitech-g435-battery) package:
+**Logitech G435 LIGHTSPEED.** Click the battery module with the USB receiver plugged in to open a panel centered on the clicked monitor. The left column shows the receiver, output status and audio format. The 3D headset sits inside a battery ring in the middle, with Sound on the right. The model and ring follow the active shell palette. Narrow displays use tabs. Drag the headset to rotate it, scroll to zoom or double-click to reset. With the model focused, use the arrow keys, **+**/**−** and **Home**. The view renders on demand with OpenGL 3.3 and falls back to a still image when unavailable. The battery ring reads the shared cache only. Hover for the estimate time or the reason a reading is missing. Close with **Esc**, **×** or another click on the module.
+
+The mixer controls the **current default output** and individual playback streams, just like Sound. **Use G435** switches to the detected USB output and respects the **Move playing apps** checkbox. Opening the panel doesn't change the output. The mixer and model work without the battery helper.
+
+**Battery estimate.** For the USB receiver (`046d:0acb`; `0adf` is experimental upstream), review and install the optional [g435-tray](https://github.com/deddroid/logitech-g435-battery) package:
 
 ```sh
 yay -S logitech-g435-battery-bin

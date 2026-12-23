@@ -91,6 +91,9 @@ button.network-larp:hover, button.network-larp:focus { opacity: 1; }
 
 .bt-battery { background: alpha(@primary, 0.14); color: @primary; border-radius: 12px; padding: 6px 10px; font-weight: bold; }
 
+.bt-battery image, .bt-battery label { color: @primary; }
+.bt-battery label { font-weight: bold; }
+
 .audio-hero { background: @raised; border-radius: 22px; padding: 16px; }
 .audio-app { background: alpha(@raised, 0.65); border-radius: 18px; padding: 12px; }
 .audio-app-percent { color: @primary; font-weight: bold; }
@@ -175,3 +178,15 @@ button.network-larp:hover, button.network-larp:focus { opacity: 1; }
 .clock-panel .clock-tabs button { padding: 10px 6px; }
 .clock-hero progressbar { margin: 4px 12px 0; }
 .clock-hero progressbar progress { background: @primary; }
+
+/* G435: use the same accent as the turntable and battery dial. */
+.headset-name { color: @primary; font-size: 68px; font-weight: bold; }
+.headset-symbol { color: @primary; background: alpha(@primary, 0.12); border-radius: 22px; padding: 12px; }
+.headset-detail { font-size: 17px; font-weight: 500; }
+.headset-charge { background: @raised; border-radius: 22px; padding: 7px 14px; }
+.headset-charge label, .headset-charge image { color: @primary; font-size: 20px; font-weight: bold; }
+.headset-panel .audio-hero button { background: alpha(@primary, 0.14); }
+.headset-panel .audio-hero button:hover { background: alpha(@primary, 0.24); }
+.headset-panel scale trough { background: alpha(@primary, 0.18); }
+.headset-tabs button { min-width: 74px; padding: 8px 10px; }
+.headset-tabs button:checked { background: alpha(@primary, 0.22); }

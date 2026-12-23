@@ -1,12 +1,13 @@
-"""A responsive output mixer with coalesced, serialized volume writes."""
+"""A responsive audio mixer with coalesced, serialized volume writes."""
 import threading
-from gi.repository import Gtk, GLib
+from gi.repository import Gtk, GLib, Pango
 import audio_mixer as audio
 from wifi_popup import label
 
 
 class AudioPanel:
-    def __init__(self, box, app=None):
+    def __init__(self, box, app=None, *, compact=False):
+        self.compact = compact
         self.app = app
         self.alive = True
         self.busy = False
@@ -17,7 +18,7 @@ class AudioPanel:
         self.rows = {}
         self.topology = None
         self.output_names = None
-        box.set_size_request(490, -1)
+        box.set_size_request(400 if compact else 490, -1)
         hero = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         hero.get_style_context().add_class('audio-hero')
         heading = Gtk.Box(spacing=16)
@@ -38,6 +39,12 @@ class AudioPanel:
         output_row = Gtk.Box(spacing=8)
         self.outputs = Gtk.ComboBoxText()
         self.outputs.set_hexpand(True)
+        if compact:
+            self.output_title.set_max_width_chars(44)
+            self.outputs.connect('changed', lambda combo: combo.set_tooltip_text(combo.get_active_text()))
+            cell = self.outputs.get_cells()[0]
+            cell.set_property('ellipsize', Pango.EllipsizeMode.MIDDLE)
+            cell.set_property('max-width-chars', 34)
         output_row.pack_start(self.outputs, True, True, 0)
         self.use_output = Gtk.Button(label='Use output')
         self.use_output.connect('clicked', self.change_output)
@@ -51,13 +58,13 @@ class AudioPanel:
         self.scroll = scroll
         scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         scroll.set_min_content_height(100)
-        scroll.set_max_content_height(320)
+        scroll.set_max_content_height(190 if compact else 320)
         scroll.set_propagate_natural_height(True)
         self.apps_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         scroll.add(self.apps_box)
         box.pack_start(scroll, True, True, 0)
         self.status = Gtk.Label(xalign=0, wrap=True)
-        self.status.set_max_width_chars(55)
+        self.status.set_max_width_chars(45 if compact else 55)
         self.status.get_style_context().add_class('muted')
         box.pack_start(self.status, False, False, 0)
         self.syncing = False
@@ -116,7 +123,11 @@ class AudioPanel:
             if error:
                 self.status.set_text(error)
             elif data:
-                self.status.set_text('Above 100% amplifies audio' if data['default'] and (data['default']['volume'] or 0) > 100 else 'Only apps with playback streams appear here')
+                amplified = data['default'] and (data['default']['volume'] or 0) > 100
+                self.status.set_text('Above 100% amplifies audio' if amplified else
+                                     '' if self.compact else 'Only apps with playback streams appear here')
+            if self.compact:
+                self.status.set_visible(bool(self.status.get_text()))
             if data:
                 self.render(data)
         # Flush the last slider position even if the popup closed while a write was running.
@@ -173,9 +184,16 @@ class AudioPanel:
         if row:
             self.queue(('mute', ident), lambda: audio.set_mute('sink-input', ident, not row['mute']))
 
+    def output_label(self, row):
+        return row['title']
+
     def render(self, data):
+        previous = self.data and self.data['default']
         self.data = data
-        self.scroll.set_min_content_height(min(300, max(100, len(data['apps']) * 104)))
+        if self.compact:
+            self.scroll.set_min_content_height(90 if data['apps'] else 40)
+        else:
+            self.scroll.set_min_content_height(min(300, max(100, len(data['apps']) * 104)))
         self.syncing = True
         try:
             main = data['default']
@@ -186,10 +204,12 @@ class AudioPanel:
                 self.master.set_value(value or 0)
                 self.percent.set_text(f'{value}%' if value is not None else '—')
             self.output_title.set_text(main['title'] if main else 'No audio output available')
+            self.output_title.set_tooltip_text(self.output_title.get_text())
             muted = main and main['mute']
             self.mute.set_label('Unmute' if muted else 'Mute')
-            self.icon.set_from_icon_name('audio-volume-muted-symbolic' if muted else 'audio-volume-high-symbolic', Gtk.IconSize.DIALOG)
-            names = [(row['name'], row['title']) for row in data['outputs']]
+            prefix = 'audio-volume'
+            self.icon.set_from_icon_name(prefix + ('-muted-symbolic' if muted else '-high-symbolic'), Gtk.IconSize.DIALOG)
+            names = [(row['name'], self.output_label(row)) for row in data['outputs']]
             selected = self.outputs.get_active_id()
             if names != self.output_names:
                 self.output_names = names
@@ -198,6 +218,8 @@ class AudioPanel:
                     self.outputs.append(name, title)
                 if not self.outputs.set_active_id(selected or '') and main:
                     self.outputs.set_active_id(main['name'])
+            if main and (not previous or previous['name'] != main['name']):
+                self.outputs.set_active_id(main['name'])
             self.use_output.set_sensitive(bool(names))
             topology = [(r['index'], r['name'], r['title'], r['icon']) for r in data['apps']]
             if topology != self.topology and not self.dragging:
@@ -211,6 +233,8 @@ class AudioPanel:
                     card.get_style_context().add_class('audio-app')
                     line = Gtk.Box(spacing=10)
                     icon = Gtk.Image.new_from_icon_name(row['icon'], Gtk.IconSize.LARGE_TOOLBAR)
+                    if self.compact:
+                        icon.set_pixel_size(28)
                     line.pack_start(icon, False, False, 0)
                     titles = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
                     name = label(row['name']);name.set_max_width_chars(30)
@@ -230,7 +254,8 @@ class AudioPanel:
                     self.rows[ident] = dict(scale=scale, percent=percent, mute=mute)
                     self.apps_box.pack_start(card, False, False, 0)
                 if not data['apps']:
-                    self.apps_box.pack_start(label('Start music or a video to control its volume here.', 'muted'), False, False, 16)
+                    hint = 'Start music or a video to control its volume here.'
+                    self.apps_box.pack_start(label(hint, 'muted'), False, False, 16)
                 self.apps_box.show_all()
             for row in data['apps']:
                 controls = self.rows.get(row['index'])

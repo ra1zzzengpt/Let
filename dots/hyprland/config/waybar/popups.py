@@ -386,7 +386,7 @@ class Popup(Gtk.Application):
         if drawer:
             popup_position.attach_drawer(win,origin)
             win.get_style_context().add_class('system-drawer')
-        elif mode in ('activity', 'keys'):
+        elif mode in ('activity', 'keys', 'g435'):
             # No edge anchors: center on the clicked output. The minimal-popup
             # namespace keeps the compositor's slide-top motion and motion switch.
             Layer.set_exclusive_zone(win, -1)  # Center on the full output, not the area below Waybar.
@@ -399,11 +399,6 @@ class Popup(Gtk.Application):
             popup_position.attach(win, origin)
         win.connect("key-press-event", lambda w, e: w.destroy() if e.keyval == Gdk.KEY_Escape else False)
         win.connect("destroy", self.closed)
-        if mode == "g435":
-            from headset_popup import HeadsetCard
-            HeadsetCard(win)
-            win.show_all()
-            return 0
         win.connect("draw", self.draw_surface)
         typing_sound.attach_window(win)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
@@ -415,6 +410,11 @@ class Popup(Gtk.Application):
         close.get_accessible().set_name("Close")
         close.set_halign(Gtk.Align.END)
         close.connect("clicked", lambda _: win.destroy())
+        if mode == "g435":
+            from headset_popup import HeadsetCard
+            HeadsetCard(win, box, close, monitor)
+            win.show_all()
+            return 0
         box.pack_start(close, False, False, 0)
         status = Gtk.Label(xalign=0, wrap=True)
         status.set_max_width_chars(62)

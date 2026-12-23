@@ -60,7 +60,7 @@ For custom password shapes and animated lock transitions, build the optional ren
 
 **Shortcuts.** Pick one of 29 Let tools in **Settings → Shortcuts**. Choose the modifiers and a key, then save. The picker fills in the command for you. Custom commands still work.
 
-**Wireless batteries.** Look for the headphones beside Bluetooth. Hover for individual readings, timestamps or a reason for missing data. BlueZ and kernel device batteries work out of the box. For a **Logitech G435 LIGHTSPEED** receiver, install the optional [helper and USB rule](dots/hyprland/README.md#wireless-batteries) and reconnect it. Let waits for playback and microphone streams to close before estimating charge. A dash means unknown, not empty.
+**Wireless batteries.** Look for the headphones beside Bluetooth. Hover for individual readings, timestamps or a reason for missing data. BlueZ and kernel device batteries work out of the box. With a **Logitech G435 LIGHTSPEED** receiver, click for a centered panel with a rotating 3D headset, battery ring, playback mixer and output shortcut. For charge estimates, install the optional [helper and USB rule](dots/hyprland/README.md#wireless-batteries) and reconnect it. Let waits for playback and microphone streams to close before estimating charge. A dash means unknown, not empty.
 
 **Focus.** Open the clock for a 15, 25 or 50 minute session. Mako keeps popups quiet until the break. The same panel has an analog clock, a timer and a stopwatch. The bell opens Notification Center.
 

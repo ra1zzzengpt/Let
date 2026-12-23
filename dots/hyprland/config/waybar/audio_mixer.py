@@ -21,8 +21,15 @@ def volume(channels):
     return round(sum(values) / len(values)) if values else None
 
 
+def usb_id(properties):
+    # PipeWire prefixes the two USB IDs with 0x; PulseAudio does not.
+    return ':'.join(str(properties.get(key, '')).lower().removeprefix('0x')
+                    for key in ('device.vendor.id', 'device.product.id'))
+
+
 def normalize(info, sinks, streams):
     outputs = [dict(index=int(s['index']), name=s['name'], title=s.get('description') or s['name'],
+                    usb_id=usb_id(s.get('properties') or {}), sample_spec=s.get('sample_specification'),
                     volume=volume(s.get('volume')), mute=bool(s.get('mute')), state=s.get('state', 'UNKNOWN')) for s in sinks]
     apps = []
     for stream in streams:

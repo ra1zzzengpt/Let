@@ -91,9 +91,20 @@ def sample(card, cache, executable, now):
         return level, note
 
 
+G435_IDS = ('046d:0acb', '046d:0adf')
+
+
+def g435_output(data):
+    """Only offer the shortcut for a known USB receiver, not a Bluetooth namesake."""
+    outputs = [row for row in data['outputs'] if row.get('usb_id') in G435_IDS]
+    if data['default'] in outputs:
+        return data['default']
+    return outputs[0] if len(outputs) == 1 else None
+
+
 def g435_card(sound=Path('/proc/asound')):
     for usb in sound.glob('card*/usbid'):
-        if read(usb).lower() in ('046d:0acb', '046d:0adf'):
+        if read(usb).lower() in G435_IDS:
             return usb.parent
     return None
 

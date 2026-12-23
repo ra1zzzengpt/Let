@@ -1,4 +1,4 @@
-"""Output and playback-stream controls through PipeWire's PulseAudio API."""
+"""Playback and capture controls through PipeWire's PulseAudio API."""
 import json
 import math
 import os
@@ -27,21 +27,33 @@ def usb_id(properties):
                     for key in ('device.vendor.id', 'device.product.id'))
 
 
-def normalize(info, sinks, streams):
+def normalize(info, sinks, streams, *, capture=False):
+    endpoint = 'source' if capture else 'sink'
+    if capture:
+        sinks = [s for s in sinks if not s['name'].endswith('.monitor') and
+                 (s.get('properties') or {}).get('device.class') != 'monitor']
+
     outputs = [dict(index=int(s['index']), name=s['name'], title=s.get('description') or s['name'],
                     usb_id=usb_id(s.get('properties') or {}), sample_spec=s.get('sample_specification'),
                     volume=volume(s.get('volume')), mute=bool(s.get('mute')), state=s.get('state', 'UNKNOWN')) for s in sinks]
+    if capture:
+        for row, source in zip(outputs, sinks):
+            props = source.get('properties') or {}
+            names = [row['name'], row['title'], props.get('device.product.name'), props.get('device.vendor.name')]
+            row['fifine'] = row['usb_id'] == '3142:a010' or any('fifine' in str(n).casefold() for n in names)
     apps = []
     for stream in streams:
         props = stream.get('properties') or {}
-        apps.append(dict(index=int(stream['index']), sink=int(stream['sink']),
+        if capture and not any(str(row['index']) == str(stream.get('source')) for row in outputs):
+            continue
+        apps.append(dict(index=int(stream['index']), **{endpoint: int(stream[endpoint])},
                          name=props.get('application.name') or props.get('application.process.binary') or stream.get('name') or 'Application',
-                         title=props.get('media.name') or stream.get('name') or 'Playback',
+                         title=props.get('media.name') or stream.get('name') or ('Capture' if capture else 'Playback'),
                          icon=props.get('application.icon_name') or 'audio-x-generic',
                          volume=volume(stream.get('volume')), mute=bool(stream.get('mute')),
                          writable=bool(stream.get('has_volume', True) and stream.get('volume_writable', True))))
     apps.sort(key=lambda row: (row['name'].casefold(), row['index']))
-    default = next((row for row in outputs if row['name'] == info.get('default_sink_name')), None)
+    default = next((row for row in outputs if row['name'] == info.get('default_' + endpoint + '_name')), None)
     return dict(outputs=outputs, apps=apps, default=default)
 
 
@@ -50,14 +62,26 @@ def snapshot():
                      json.loads(run('--format=json', 'list', 'sink-inputs')))
 
 
+def input_snapshot():
+    return normalize(json.loads(run('--format=json', 'info')), json.loads(run('--format=json', 'list', 'sources')),
+                     json.loads(run('--format=json', 'list', 'source-outputs')), capture=True)
+
+
+def set_input(name):
+    if name not in {row['name'] for row in input_snapshot()['outputs']}:
+        raise ValueError('Microphone disconnected. Select another input.')
+    # Do not reroute existing recordings behind the user's back.
+    run('set-default-source', target('source', name))
+
+
 def target(kind, ident):
-    if kind not in ('sink', 'sink-input'):
+    if kind not in ('sink', 'sink-input', 'source', 'source-output'):
         raise ValueError('Unknown audio target')
-    if kind == 'sink-input':
+    if kind in ('sink-input', 'source-output'):
         if isinstance(ident, bool) or not str(ident).isdigit():
-            raise ValueError('Invalid playback stream')
+            raise ValueError('Invalid audio stream')
     elif not ident or str(ident).startswith('-'):
-        raise ValueError('Invalid audio output')
+        raise ValueError('Invalid audio device')
     return str(ident)
 
 

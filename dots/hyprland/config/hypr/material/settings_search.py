@@ -4,7 +4,7 @@ GROUPS = {
         ('appearance', 'Appearance', 'Color palette and wallpaper', 'цвет цвета тема темы обои оформление фон видео video mpvpaper palette wallpaper бордовый бардовый burgundy copper lagoon indigo plum lime'),
         ('widgets', 'Desktop widgets', 'Add, move and resize desktop widgets', 'виджет виджеты рабочий стол календарь часы музыка температура график сети widget desktop analog clock music player network graph system uptime gpu temperature'),
         ('lockscreen', 'Lock screen', 'Idle lock timer and lock screen widgets', 'блокировка блокировки замок сон таймер экран lock timeout widgets'),
-        ('waybar', 'Waybar', 'Panel modules, workspace icons and layout', 'панель вейбар иконки рабочие столы workspaces modules icons'),
+        ('waybar', 'Waybar', 'Panel modules, workspace icons and layout', 'панель вейбар микрофон microphone fifine иконки рабочие столы workspaces modules icons'),
     ],
     'System': [
         ('update', 'Update', 'Available Pacman and AUR packages', 'обновления пакеты arch yay paru checkupdates'),

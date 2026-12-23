@@ -781,6 +781,14 @@ to reset. Hover **Back**, **Forward** or **Middle** to locate the button and
 click to create a shortcut. Shortcuts apply to all mice; only the side buttons
 can be assigned without modifiers. Use the same dialog to bind wheel directions.
 
+**Waybar → Microphone** shows the default input's mute state. Right-click to
+toggle mute or scroll to adjust input volume. Click for input selection, level,
+mute and individual capture streams. Playback monitors are excluded. The panel
+reads PulseAudio metadata without recording audio. A default FIFINE input adds
+an interactive AM8-style model; the ring shows system mute, not hardware status.
+The model is illustrative: some devices report only the brand. Both 3D views
+follow the shell palette and fall back to icons without OpenGL 3.3.
+
 **Shortcuts** changes shortcuts without editing the managed configuration. Binds
 are stored in `~/.local/state/homelet/keybinds.json` and rendered to
 `~/.local/state/homelet/keybinds.lua`, which `material/bindings.lua` loads on

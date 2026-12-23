@@ -6,7 +6,9 @@ from wifi_popup import label
 
 
 class AudioPanel:
-    def __init__(self, box, app=None, *, compact=False):
+    def __init__(self, box, app=None, *, compact=False, capture=False):
+        self.capture = capture
+        self.endpoint, self.stream = ('source', 'source-output') if capture else ('sink', 'sink-input')
         self.compact = compact
         self.app = app
         self.alive = True
@@ -46,14 +48,15 @@ class AudioPanel:
             cell.set_property('ellipsize', Pango.EllipsizeMode.MIDDLE)
             cell.set_property('max-width-chars', 34)
         output_row.pack_start(self.outputs, True, True, 0)
-        self.use_output = Gtk.Button(label='Use output')
+        self.use_output = Gtk.Button(label='Use input' if capture else 'Use output')
         self.use_output.connect('clicked', self.change_output)
         output_row.pack_end(self.use_output, False, False, 0)
         box.pack_start(output_row, False, False, 0)
         self.move_apps = Gtk.CheckButton(label='Move playing apps from the previous output')
         self.move_apps.set_active(True)
-        box.pack_start(self.move_apps, False, False, 0)
-        box.pack_start(label('Applications', 'section'), False, False, 0)
+        if not capture:
+            box.pack_start(self.move_apps, False, False, 0)
+        box.pack_start(label('Microphone streams' if capture else 'Applications', 'section'), False, False, 0)
         scroll = Gtk.ScrolledWindow()
         self.scroll = scroll
         scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
@@ -110,7 +113,8 @@ class AudioPanel:
                 except (ValueError, RuntimeError) as exc:
                     error = str(exc)
             try:
-                data = audio.snapshot() if self.alive else None
+                snapshot = audio.input_snapshot if self.capture else audio.snapshot
+                data = snapshot() if self.alive else None
             except (ValueError, RuntimeError) as exc:
                 data = None
                 error = str(exc)
@@ -159,30 +163,30 @@ class AudioPanel:
         row = self.data['default']
         value = round(scale.get_value())
         self.percent.set_text(f'{value}%')
-        self.queue(('master',), lambda: audio.set_volume('sink', row['name'], value))
+        self.queue(('master',), lambda: audio.set_volume(self.endpoint, row['name'], value))
 
     def toggle_master(self, *_):
         if self.data and self.data['default']:
             row = self.data['default']
-            self.queue(('master-mute',), lambda: audio.set_mute('sink', row['name'], not row['mute']))
+            self.queue(('master-mute',), lambda: audio.set_mute(self.endpoint, row['name'], not row['mute']))
 
     def change_output(self, *_):
         name = self.outputs.get_active_id()
         move = self.move_apps.get_active()
         if name:
-            self.queue(('output',), lambda: audio.set_output(name, move))
+            self.queue(('output',), lambda: audio.set_input(name) if self.capture else audio.set_output(name, move))
 
     def app_changed(self, scale, ident):
         if self.syncing:
             return
         value = round(scale.get_value())
         self.rows[ident]['percent'].set_text(f'{value}%')
-        self.queue(('app', ident), lambda: audio.set_volume('sink-input', ident, value))
+        self.queue(('app', ident), lambda: audio.set_volume(self.stream, ident, value))
 
     def app_mute(self, _, ident):
         row = next((r for r in self.data['apps'] if r['index'] == ident), None)
         if row:
-            self.queue(('mute', ident), lambda: audio.set_mute('sink-input', ident, not row['mute']))
+            self.queue(('mute', ident), lambda: audio.set_mute(self.stream, ident, not row['mute']))
 
     def output_label(self, row):
         return row['title']
@@ -203,11 +207,11 @@ class AudioPanel:
                 value = main['volume'] if main else None
                 self.master.set_value(value or 0)
                 self.percent.set_text(f'{value}%' if value is not None else '—')
-            self.output_title.set_text(main['title'] if main else 'No audio output available')
+            self.output_title.set_text(main['title'] if main else ('No microphone available' if self.capture else 'No audio output available'))
             self.output_title.set_tooltip_text(self.output_title.get_text())
             muted = main and main['mute']
             self.mute.set_label('Unmute' if muted else 'Mute')
-            prefix = 'audio-volume'
+            prefix = 'microphone-sensitivity' if self.capture else 'audio-volume'
             self.icon.set_from_icon_name(prefix + ('-muted-symbolic' if muted else '-high-symbolic'), Gtk.IconSize.DIALOG)
             names = [(row['name'], self.output_label(row)) for row in data['outputs']]
             selected = self.outputs.get_active_id()
@@ -254,7 +258,7 @@ class AudioPanel:
                     self.rows[ident] = dict(scale=scale, percent=percent, mute=mute)
                     self.apps_box.pack_start(card, False, False, 0)
                 if not data['apps']:
-                    hint = 'Start music or a video to control its volume here.'
+                    hint = 'No microphone streams.' if self.capture else 'Start music or a video to control its volume here.'
                     self.apps_box.pack_start(label(hint, 'muted'), False, False, 16)
                 self.apps_box.show_all()
             for row in data['apps']:

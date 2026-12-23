@@ -79,6 +79,8 @@ window#waybar { background: transparent; color: @text; }
 #custom-notifications.unavailable, #custom-ssh.offline { color: #8f8f8f; }
 #custom-ssh.warn { color: #d4d4d4; }
 #pulseaudio.muted, #network.disconnected, #bluetooth.disabled { color: #9e9e9e; }
+#pulseaudio.microphone { color: @primary; }
+#pulseaudio.microphone.source-muted { color: @error; }
 tooltip { background: @surface; border: 1px solid @outline; border-radius: 16px; }
 tooltip label { color: @text; padding: 8px 12px; }
 

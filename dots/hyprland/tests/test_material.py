@@ -134,6 +134,22 @@ class MaterialTest(unittest.TestCase):
             visible = [key for key in updated['modules-right'] if key != 'cffi/let-motion']
             self.assertEqual(visible, data['modules-right'])
 
+    def test_microphone_added_once_and_can_be_hidden(self):
+        key = 'pulseaudio#microphone'
+        config = json.loads(self.bar.read_text())
+        del config[key]
+        config['modules-right'].remove(key)
+        self.bar.write_text(json.dumps(config))
+        self.run_update()
+        updated = json.loads(self.bar.read_text())
+        self.assertEqual(updated['modules-right'].count(key), 1)
+        self.assertEqual(updated[key]['target'], 'source')
+        self.assertEqual(updated['modules-right'].index(key) + 1, updated['modules-right'].index('pulseaudio'))
+        updated['modules-right'].remove(key)
+        self.bar.write_text(json.dumps(updated))
+        self.run_update()
+        self.assertNotIn(key, json.loads(self.bar.read_text())['modules-right'])
+
     def test_wireless_added_once_and_can_be_hidden(self):
         key = 'custom/wireless-battery'
         config = json.loads(self.bar.read_text())

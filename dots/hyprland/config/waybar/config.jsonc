@@ -26,6 +26,7 @@
     "network",
     "bluetooth",
     "custom/wireless-battery",
+    "pulseaudio#microphone",
     "pulseaudio",
     "backlight",
     "battery",
@@ -115,6 +116,18 @@
       "clock#time",
       "custom/weather"
     ]
+  },
+  "pulseaudio#microphone": {
+    "target": "source",
+    "format": "{format_source}",
+    "format-muted": "{format_source}",
+    "format-source": "",
+    "format-source-muted": "",
+    "scroll-step": 2,
+    "max-volume": 100,
+    "on-click": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/popups.py\" microphone",
+    "on-click-right": "pactl set-source-mute @DEFAULT_SOURCE@ toggle",
+    "tooltip-format": "{source_desc} · {source_volume}% — click for controls; right-click to mute"
   },
   "pulseaudio": {
     "format": "{icon} {volume}%",

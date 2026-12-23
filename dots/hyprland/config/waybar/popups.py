@@ -360,7 +360,7 @@ class Popup(Gtk.Application):
         return self.open_popup(invocation.get_arguments()[-1])
 
     def open_popup(self, mode):
-        if mode not in ("volume", "brightness", "power", "notifications", "calendar", "activity", "keys", "github", "clock", "ssh", "cpu", "memory", "themes", "vpn", "weather", "media", "clipboard", "wifi", "bluetooth", "battery", "g435"):
+        if mode not in ("volume", "brightness", "power", "microphone", "notifications", "calendar", "activity", "keys", "github", "clock", "ssh", "cpu", "memory", "themes", "vpn", "weather", "media", "clipboard", "wifi", "bluetooth", "battery", "g435"):
             return 2
         origin = popup_position.capture()
         monitor = popup_position.resolve_monitor(origin)
@@ -386,7 +386,7 @@ class Popup(Gtk.Application):
         if drawer:
             popup_position.attach_drawer(win,origin)
             win.get_style_context().add_class('system-drawer')
-        elif mode in ('activity', 'keys', 'g435'):
+        elif mode in ('activity', 'keys', 'g435', 'microphone'):
             # No edge anchors: center on the clicked output. The minimal-popup
             # namespace keeps the compositor's slide-top motion and motion switch.
             Layer.set_exclusive_zone(win, -1)  # Center on the full output, not the area below Waybar.
@@ -410,6 +410,11 @@ class Popup(Gtk.Application):
         close.get_accessible().set_name("Close")
         close.set_halign(Gtk.Align.END)
         close.connect("clicked", lambda _: win.destroy())
+        if mode == "microphone":
+            from microphone_popup import MicrophonePanel
+            MicrophonePanel(win, box, close, monitor)
+            win.show_all()
+            return 0
         if mode == "g435":
             from headset_popup import HeadsetCard
             HeadsetCard(win, box, close, monitor)

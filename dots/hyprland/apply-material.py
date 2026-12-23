@@ -363,6 +363,13 @@ def changes(config, state, tag=None):
                     left.insert(left.index('custom/power')+1 if 'custom/power' in left else 0,'custom/settings')
             elif isinstance(settings, dict) and settings.get('on-click') == old_click:
                 settings['on-click'] = theme['custom/settings']['on-click']
+            mic = 'pulseaudio#microphone'
+            if mic not in current:
+                current[mic] = theme[mic]
+                sections = [current.get(key, []) for key in ('modules-left', 'modules-center', 'modules-right')]
+                if not any(mic in items for items in sections):
+                    items = next((items for items in sections if 'pulseaudio' in items), current.setdefault('modules-right', []))
+                    items.insert(items.index('pulseaudio') if 'pulseaudio' in items else len(items), mic)
             wireless = 'custom/wireless-battery'
             if wireless not in current:
                 current[wireless] = theme[wireless]

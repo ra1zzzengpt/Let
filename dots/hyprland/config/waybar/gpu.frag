@@ -220,7 +220,7 @@ vec2 model(vec3 p) {
     float hookNotch = box3(c - vec3(.228, -.430, -.092), vec3(.016, .026, .03), .004);
     add(hit, max(tab, -notch), PCB);
     add(hit, max(hook, -hookNotch), PCB);
-    float fingers = max(max(tab, -notch), abs(c.y + .428) - .038);
+    float fingers = max(max(tab - .0025, -notch), abs(c.y + .428) - .038);
     add(hit, max(fingers, abs(c.z + .092) - .0175), GOLD);
 
     // 9. Recessed 8-pin PCIe power header on top edge (2x4 pin sockets + clip latch).
@@ -298,13 +298,16 @@ void finishMaterial(float id, vec3 p, float grain, float gloss, float rim, float
         shine = .58 * gloss + .52 * rim;
     } else if (id == FAN) {
         base = vec3(.10, .106, .118) * (.44 + .82 * light);
-        shine = .44 * gloss + .42 * rim;
+        // Radial tooling lines on the blade faces, concentric polished hub lip.
+        float radius = length(vec2(abs(p.x - .03) - .42, p.y - .02));
+        base *= .9 + .12 * cos(310. * radius);
+        shine = .44 * gloss + .42 * rim + .22 * (1. - smoothstep(.002, .005, abs(radius - .089)));
     } else if (id == HUB) {
         // Brushed concentric metallic cap with subtle MSI shield emblem silhouette.
         vec2 local = vec2(p.x > 0. ? p.x - .45 : p.x + .39, p.y - .02);
         float rad = length(local);
         float spinRing = .5 + .5 * sin(rad * 260.);
-        float shield = smoothstep(.036, .031, abs(local.x) + max(0., -local.y * .7) + max(0., local.y * .4));
+        float shield = 1. - smoothstep(.031, .036, abs(local.x) + max(0., -local.y * .7) + max(0., local.y * .4));
         vec3 cap = mix(vec3(.24, .25, .28), vec3(.66, .68, .72), spinRing * .55);
         base = mix(cap, mix(vec3(.88, .90, .94), accent, .32), shield * .65) * (.48 + .80 * light);
         shine = .82 * gloss + .56 * rim;
@@ -317,7 +320,7 @@ void finishMaterial(float id, vec3 p, float grain, float gloss, float rim, float
         base = vec3(.82, .56, .36) * (.44 + .86 * light + .04 * brush);
         shine = .86 * gloss + .58 * rim;
     } else if (id == GOLD) {
-        float pads = smoothstep(.16, .38, abs(fract(p.x * 54.) - .5));
+        float pads = 1. - smoothstep(.29, .45, abs(fract(p.x * 98.) - .5));
         base = mix(vec3(.10, .14, .10), vec3(.96, .77, .30), pads) * (.50 + .74 * light);
         shine = .76 * gloss + .48 * rim;
     } else if (id == PCB) {
@@ -327,6 +330,16 @@ void finishMaterial(float id, vec3 p, float grain, float gloss, float rim, float
     } else if (id == IO || id == SCREW) {
         base = vec3(.70, .72, .76) * (.46 + .80 * light + .04 * grain);
         shine = .82 * gloss + .54 * rim;
+        // Recessed cross drives, on both the fascia and spring bracket.
+        vec2 screw = abs(p.xy - vec2(.03, .02)) - vec2(.795, .278);
+        if (p.z > 0. && abs(p.x - .03) < .04)
+            screw = vec2(p.x - .03, abs(p.y - .02) - .292);
+        if (p.z < 0.) screw = abs(p.xy + vec2(.22, .02)) - .118;
+        if (id == SCREW && length(screw) < .013) {
+            float cut = smoothstep(.002, .005, min(abs(screw.x), abs(screw.y)));
+            base *= .12 + .88 * cut;
+            shine *= cut;
+        }
     } else if (id == CAP) {
         base = vec3(.58, .42, .24) * (.50 + .72 * light);
         shine = .48 * gloss + .28 * rim;

@@ -3,7 +3,7 @@
 const float crop = .5, offsetY = 0.;
 const float PCB = 1., METAL = 2., SLOT = 3., DIMM = 4., SOCKET = 5.,
             DARK = 6., HEATSINK = 7., GOLD = 8., CAP = 9., AUDIO = 10.,
-            TRACE = 11., USBBLUE = 12., CHOKE = 13., AUDIO_PINK = 14., AUDIO_BLUE = 15.;
+            TRACE = 11., USBBLUE = 12., CHOKE = 13., AUDIO_PINK = 14., AUDIO_BLUE = 15., CONTACTS = 16.;
 
 float box3(vec3 p, vec3 b, float r) {
     vec3 d = abs(p) - b + r;
@@ -17,7 +17,12 @@ float cylZ(vec3 p, float r, float h, float bev) {
 vec2 model(vec3 p) {
     // 1. Compact micro-ATX board footprint (~22.6 x 19.5 cm).
     float board = box3(p + vec3(0., 0., .040), vec3(.745, .790, .022), .014);
-    vec2 hit = vec2(board, PCB);
+    // Drill through the laminate, leaving the annular copper pads intact.
+    vec2 cm = vec2(abs(p.x + .13) - .248, abs(p.y - .29) - .278);
+    vec2 mCorner = vec2(abs(p.x) - .67, abs(p.y) - .705);
+    vec2 mMid = vec2(abs(p.x) - .67, p.y - .04);
+    float bore = min(length(cm) - .013, min(length(mCorner) - .021, length(mMid) - .019));
+    vec2 hit = vec2(max(board, -bore), PCB);
 
     // 2. LGA1700 CPU socket + sculpted stamped-steel ILM load plate + Torx screw + wire lever.
     float sockFrame = box3(p - vec3(-.13, .29, .004), vec3(.222, .252, .026), .012);
@@ -32,13 +37,12 @@ vec2 model(vec3 p) {
     add(hit, cylZ(p - vec3(-.13, .534, .037), .018, .008, .004), GOLD);
     add(hit, box3(p - vec3(-.13, .046, .018), vec3(.062, .024, .016), .005), METAL);
     // Recessed LGA1700 contact pin bed inside the socket opening.
-    add(hit, box3(p - vec3(-.13, .29, -.004), vec3(.132, .162, .010), .004), DARK);
+    add(hit, box3(p - vec3(-.13, .29, -.004), vec3(.132, .162, .010), .004), CONTACTS);
     // Bent stainless tension lever arm + hooked finger handle along +X edge.
     float arm = box3(p - vec3(.096, .29, .018), vec3(.010, .238, .010), .006);
     float armHook = box3(p - vec3(.122, .056, .020), vec3(.034, .012, .010), .005);
     add(hit, min(arm, armHook), METAL);
     // 4x LGA1700 cooler mounting holes with silver tin rings.
-    vec2 cm = vec2(abs(p.x + .13) - .248, abs(p.y - .29) - .278);
     add(hit, max(abs(length(cm) - .022) - .009, abs(p.z + .018) - .007), METAL);
 
     // 3. Two DDR4 DIMM slots with key divider, internal gold contacts & dual latches.
@@ -154,10 +158,8 @@ vec2 model(vec3 p) {
         add(hit, box3(vec3(mod(p.x + .016, .032) - .016, p.y + .715, p.z - .018), vec3(.004, .004, .014), .001), GOLD);
     }
 
-    // 10. 8x brass-ringed standoff mounting holes.
-    vec2 mCorner = vec2(abs(p.x) - .67, abs(p.y) - .705);
+    // Brass rings around the six chassis standoffs.
     add(hit, max(abs(length(mCorner) - .034) - .013, abs(p.z + .018) - .007), GOLD);
-    vec2 mMid = vec2(abs(p.x) - .67, p.y - .04);
     add(hit, max(abs(length(mMid) - .031) - .012, abs(p.z + .018) - .007), GOLD);
 
     hit.x *= .82;
@@ -167,7 +169,7 @@ vec2 model(vec3 p) {
 void finishMaterial(float id, vec3 p, float grain, float gloss, float rim, float light,
                     inout vec3 base, inout float shine) {
     // 1 = CPU socket, 2 = DIMM slots, 3 = PCIe x16 & M.2, 4 = VRM & chipset, 5 = I/O & SATA.
-    bool highlighted = (feature == 1. && id == SOCKET)
+    bool highlighted = (feature == 1. && (id == SOCKET || id == CONTACTS))
                     || (feature == 2. && id == DIMM)
                     || (feature == 3. && ((id == METAL && p.y < -.15 && p.x > -.55) || (id == SLOT && p.y > -.15 && p.x < .4)))
                     || (feature == 4. && (id == HEATSINK || id == CAP || id == CHOKE))
@@ -178,7 +180,13 @@ void finishMaterial(float id, vec3 p, float grain, float gloss, float rim, float
         return;
     }
 
-    if (id == TRACE) {
+    if (id == CONTACTS) {
+        vec2 q = abs(p.xy - vec2(-.13, .29));
+        float land = 1. - smoothstep(.22, .44, length(fract(q * 70.) - .5));
+        float bed = smoothstep(.0, .009, max(q.x - .044, q.y - .052));
+        base = mix(vec3(.09), vec3(.96, .76, .35), land * bed) * (.5 + .72 * light);
+        shine *= land * bed;
+    } else if (id == TRACE) {
         base = mix(accent, vec3(1.), .25) * (.86 + .34 * light);
         shine = .58 * gloss + .64 * rim;
     } else if (id == AUDIO) {
@@ -198,8 +206,8 @@ void finishMaterial(float id, vec3 p, float grain, float gloss, float rim, float
         float busX = smoothstep(.40, .5, abs(fract(p.x * 34.) - .5));
         float busY = smoothstep(.40, .5, abs(fract(p.y * 34.) - .5));
         float diag = smoothstep(.42, .5, abs(fract((p.x + p.y) * 24.) - .5));
-        float silkLine1 = smoothstep(.008, .002, abs((p.x - .15) * .6 + (p.y + .30))) * step(-.45, p.x) * step(p.x, .35);
-        float silkLine2 = smoothstep(.007, .002, abs((p.x - .18) * .6 + (p.y + .36))) * step(-.42, p.x) * step(p.x, .32);
+        float silkLine1 = (1. - smoothstep(.002, .008, abs((p.x - .15) * .6 + (p.y + .30)))) * step(-.45, p.x) * step(p.x, .35);
+        float silkLine2 = (1. - smoothstep(.002, .007, abs((p.x - .18) * .6 + (p.y + .36)))) * step(-.42, p.x) * step(p.x, .32);
         float traceMask = max(max(busX, busY) * .34, diag * .26);
         vec3 mask = mix(vec3(.082, .088, .100), vec3(.175, .185, .205), traceMask);
         base = mix(mask, vec3(.58, .60, .66), max(silkLine1, silkLine2) * .48) * (.50 + .78 * light + .045 * grain);
@@ -208,6 +216,12 @@ void finishMaterial(float id, vec3 p, float grain, float gloss, float rim, float
         float brush = fract(sin(p.y * 210.) * 43758.5453) - .5;
         base = vec3(.68, .70, .74) * (.46 + .80 * light + .04 * brush);
         shine = .80 * gloss + .54 * rim;
+        vec2 coin = abs(p.xy - vec2(.085, -.545));
+        if (length(coin) < .078 && p.z > .031) {
+            float mark = min(abs(length(coin) - .066) - .002,
+                             max(min(coin.x, coin.y) - .004, max(coin.x, coin.y) - .023));
+            base *= .35 + .65 * smoothstep(-.001, .002, mark);
+        }
     } else if (id == HEATSINK) {
         float brush = fract(sin(p.x * 200.) * 43758.5453) - .5;
         base = vec3(.42, .44, .48) * (.48 + .80 * light + .05 * brush);

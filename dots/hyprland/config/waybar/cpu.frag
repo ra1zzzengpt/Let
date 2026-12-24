@@ -89,6 +89,11 @@ vec2 model(vec3 p) {
     float arrow = max(-tri.x - tri.y, max(tri.x - .066, tri.y - .066));
     add(hit, max(arrow, abs(p.y + .007) - .003), MARK);
 
+    // Two rows of plated test vias between the lid and the alignment notches.
+    vec2 via = vec2(abs(p.x) - .569, abs(p.z) - .47);
+    via.y -= .042 * clamp(round(via.y / .042), -3., 3.);
+    add(hit, max(abs(length(via) - .008) - .003, abs(p.y + .008) - .002), PADGOLD);
+
     // Subtle perimeter gold test pads along top substrate margin (authentic Alder Lake layout).
     for (int i = -3; i <= 3; i++) {
         float px = float(i) * .115;
@@ -160,7 +165,7 @@ void finishMaterial(float id, vec3 p, float grain, float gloss, float rim, float
         float brush = fract(sin(p.z * 310.) * 43758.5453) - .5;
         float etch = p.y > .068 ? ihsLaserEtch(p.xz) : 0.;
         // Subtle socket ILM clamp sheen on side tabs.
-        float wear = smoothstep(.022, .0, abs(abs(p.x) - .495)) * smoothstep(.15, .0, abs(p.z));
+        float wear = (1. - smoothstep(0., .022, abs(abs(p.x) - .495))) * (1. - smoothstep(0., .15, abs(p.z)));
         vec3 nickel = vec3(.75, .765, .79) * (1. - .10 * wear) * (.48 + .78 * light + .03 * brush + .02 * grain);
         base = mix(nickel, vec3(.22, .235, .265), etch * .76);
         shine = mix(.82 * gloss + .54 * rim, .22 * gloss, etch);
@@ -174,10 +179,13 @@ void finishMaterial(float id, vec3 p, float grain, float gloss, float rim, float
         shine = .32 * gloss + .34 * rim;
     } else if (id == PADS) {
         // High-density 1,700-pad LGA gold contact grid.
-        vec2 g = fract(p.xz * 42.) - .5;
-        float pad = 1. - smoothstep(.16, .28, max(abs(g.x), abs(g.y)));
+        // Separated land banks, with rounded nickel rims and a warmer contact face.
+        vec2 cell = fract(abs(p.xz) * vec2(36., 37.)) - .5;
+        float d = rounded(cell, vec2(.34, .38), .14);
+        float bank = smoothstep(.003, .008, min(abs(p.x), abs(p.z)));
+        float pad = bank * (1. - smoothstep(-.06, .04, d));
         base = mix(vec3(.05, .17, .20), vec3(.97, .78, .30), pad) * (.52 + .72 * light);
-        shine = .86 * gloss * pad + .36 * rim;
+        shine = (.86 * gloss + .26 * smoothstep(-.15, -.04, d)) * pad + .36 * rim;
     } else if (id == CAP) {
         base = vec3(.56, .40, .22) * (.50 + .72 * light);
         shine = .46 * gloss + .26 * rim;

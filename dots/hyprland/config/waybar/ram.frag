@@ -58,7 +58,7 @@ void addStick(inout vec2 hit, vec3 p) {
     }
 
     // 6. Crisp 288-pin gleaming gold edge connector fingers.
-    float pins = max(pcb, abs(p.y + .216 + arch) - .030);
+    float pins = max(pcb - .0025, abs(p.y + .216 + arch) - .030);
     add(hit, max(pins, abs(p.z) - .0175), GOLD);
 }
 
@@ -82,15 +82,26 @@ void finishMaterial(float id, vec3 p, float grain, float gloss, float rim, float
         return;
     }
 
+    // Register the millwork to each staggered module, including the rear face.
+    p -= sign(p.z) * vec3(-.022, .072, .148);
     if (id == SPREADER) {
         float brush = fract(sin(p.x * 240.) * 43758.5453) - .5;
         base = vec3(.175, .185, .208) * (.48 + .82 * light + .05 * brush + .035 * grain);
         shine = .52 * gloss + .52 * rim;
+        vec2 vent = vec2(abs(p.x) - .34 + .45 * p.y, p.y - .046);
+        vent.x -= .035 * clamp(round(vent.x / .035), -3., 3.);
+        float slot = smoothstep(-.002, .002, rounded(vent, vec2(.008, .056), .007));
+        base *= .16 + .84 * slot;
+        shine *= slot;
     } else if (id == TRIM) {
         // Machined gunmetal-silver contrast accents catching studio highlights.
         float brush = fract(sin(p.x * 300.) * 43758.5453) - .5;
         base = vec3(.48, .50, .55) * (.50 + .80 * light + .05 * brush);
         shine = .80 * gloss + .58 * rim;
+        // Inlaid opposing chevrons on the central plate.
+        float v = abs(p.x) + .62 * abs(p.y - .098);
+        float ink = 1. - smoothstep(.005, .009, abs(abs(v - .086) - .024));
+        if (abs(p.y - .098) < .031) base = mix(base, accent * .4, ink);
     } else if (id == DIFFUSER) {
         // Frosted acrylic lightbar with smooth multi-zone internal diffusion.
         float wave = .86 + .14 * cos(p.x * 9.5);
@@ -106,7 +117,7 @@ void finishMaterial(float id, vec3 p, float grain, float gloss, float rim, float
         base = vec3(.055, .105, .088) * (.48 + .74 * light + .05 * grain);
         shine = .22 * gloss + .26 * rim;
     } else if (id == GOLD) {
-        float pads = smoothstep(.16, .38, abs(fract(p.x * 56.) - .5));
+        float pads = 1. - smoothstep(.27, .45, abs(fract(p.x * 88.) - .5));
         base = mix(vec3(.08, .12, .10), vec3(.96, .77, .30), pads) * (.50 + .74 * light);
         shine = .82 * gloss + .48 * rim;
     }

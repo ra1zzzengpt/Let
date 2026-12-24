@@ -36,7 +36,7 @@ vec2 model(vec3 p) {
     add(hit, groundRing, GOLD);
 
     // 2. Precision M-key gold edge contact fingers at -X.
-    float pins = max(pcb, .815 - (-p.x));
+    float pins = max(pcb - .0025, p.x + .815);
     add(hit, max(pins, abs(p.y + .042) - .0175), GOLD);
 
     // 3. Exposed underside & layered components: metallic NVMe controller, DRAM cache & 3D NAND packages.
@@ -125,11 +125,20 @@ void finishMaterial(float id, vec3 p, float grain, float gloss, float rim, float
     } else if (id == CHIP) {
         base = vec3(.085, .092, .104) * (.46 + .74 * light);
         shine = .28 * gloss + .28 * rim;
+        // Pin-one dot and laser identification bars on the two rear flash packages.
+        if (p.y < -.071) {
+            vec2 q = p.xz - vec2(p.x > -.14 ? .12 : -.34, 0.);
+            float dotMark = length(q + vec2(.122, .148)) - .012;
+            float bars = max(abs(q.x) - .095, abs(q.y) - .059);
+            bars = max(bars, abs(mod(q.y + .014, .028) - .014) - .006);
+            base += vec3(.32) * (1. - smoothstep(-.001, .002, min(dotMark, bars)));
+        }
     } else if (id == SMD) {
-        base = vec3(.60, .44, .26) * (.50 + .72 * light);
+        float end = abs(p.x - (p.x < 0. ? -.735 : .815));
+        base = mix(vec3(.60, .44, .26), vec3(.8, .81, .86), smoothstep(.008, .012, end)) * (.50 + .72 * light);
         shine = .48 * gloss + .28 * rim;
     } else if (id == GOLD) {
-        float pads = smoothstep(.16, .38, abs(fract(p.z * 40.) - .5));
+        float pads = p.x > 0. ? 1. : 1. - smoothstep(.27, .44, abs(fract(p.z * 62.) - .5));
         base = mix(vec3(.08, .08, .08), vec3(.96, .77, .30), pads) * (.50 + .74 * light);
         shine = .82 * gloss + .50 * rim;
     }

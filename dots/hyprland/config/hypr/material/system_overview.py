@@ -27,17 +27,30 @@ CHASSIS_TYPES = {
 
 # (model_key, tab_label, icon_kind, (yaw, pitch, zoom), fallback_icon, ((part_label, feature_id), ...))
 MODELS = (
-    ('gpu', 'GPU', 'displays', (-0.42, 0.20, 0.98), 'video-display-symbolic',
+    ('gpu', 'GPU', 'displays', (-0.42, 0.32, 1.04), 'video-display-symbolic',
      (('Fans', 1), ('Heatsink & pipes', 2), ('PCIe x16', 3), ('8-pin power', 4), ('DP / HDMI', 5))),
-    ('cpu', 'CPU', 'about_system', (0.55, 0.72, 0.96), 'computer-symbolic',
+    ('cpu', 'CPU', 'about_system', (0.38, 1.06, 1.12), 'computer-symbolic',
      (('Heat spreader', 1), ('PCB & SMD', 2), ('LGA pads', 3))),
     ('mobo', 'Board', 'widgets', (-0.34, 0.42, 0.96), 'drive-harddisk-symbolic',
      (('CPU socket', 1), ('DDR4 DIMM', 2), ('PCIe & M.2', 3), ('VRM & chipset', 4), ('I/O & SATA', 5))),
-    ('ram', 'RAM', 'system', (0.42, 0.18, 0.96), 'media-flash-symbolic',
+    ('ram', 'RAM', 'system', (0.51, 0.49, 1.04), 'media-flash-symbolic',
      (('Heatspreader', 1), ('Accent bar', 2), ('DDR4 pins', 3))),
-    ('storage', 'Storage', 'backups', (0.58, 0.56, 0.98), 'drive-harddisk-solidstate-symbolic',
+    ('storage', 'Storage', 'backups', (0.50, 0.87, 1.06), 'drive-harddisk-solidstate-symbolic',
      (('Heatsink', 1), ('M-key gold', 2), ('PCB & notch', 3))),
 )
+
+
+# View presets by shader feature ID. The undersides and I/O bracket are hidden
+# from the initial three-quarter view; leave rotation/zoom free after a click.
+INSPECT_VIEWS = {
+    'gpu': {1: (0., .06, 1.10), 2: (.58, .92, 1.07), 3: (.06, -.46, 1.06),
+            4: (.32, 1.15, 1.14), 5: (-1.35, .18, 1.38)},
+    'cpu': {1: (0., 1.40, 1.16), 2: (.32, .62, 1.16), 3: (.06, -1.40, 1.16)},
+    'mobo': {1: (0., .12, 1.22), 2: (.55, .28, 1.08), 3: (-.15, -.4, 1.07),
+             4: (-.38, .68, 1.06), 5: (-1.02, .10, 1.1)},
+    'ram': {1: (.12, .14, 1.10), 2: (.46, .95, 1.10), 3: (.20, -.58, 1.10)},
+    'storage': {1: (.14, 1.22, 1.10), 2: (-.56, .72, 1.05), 3: (.14, -1.19, 1.09)},
+}
 
 
 def read_text(path):
@@ -660,7 +673,7 @@ def page(app):
     parts_box.set_min_children_per_line(2)
     parts_box.set_max_children_per_line(5)
     hint_row = Gtk.Box(spacing=8)
-    hint_row.pack_start(app.label('Drag to rotate · Scroll to zoom · Double-click to reset', 'row-desc'), True, True, 0)
+    hint_row.pack_start(app.label('Click a part to inspect · Drag to rotate · Scroll to zoom', 'row-desc'), True, True, 0)
     reset_btn = app.button('Reset view', lambda *_: None, 'pill-btn')
     hint_row.pack_end(reset_btn, False, False, 0)
 
@@ -706,6 +719,7 @@ def page(app):
         for label_text, fid in parts:
             btn = Gtk.Button(label=label_text)
             btn.get_style_context().add_class('pill-btn')
+            btn.connect('clicked', lambda _, f=fid: stage.view.set_view(*INSPECT_VIEWS[key][f]))
             btn.connect('enter-notify-event', lambda *_, f=fid, s=stage: s.view.highlight(f))
             btn.connect('leave-notify-event', lambda *_, s=stage: s.view.highlight(0))
             btn.connect('focus-in-event', lambda *_, f=fid, s=stage: s.view.highlight(f))

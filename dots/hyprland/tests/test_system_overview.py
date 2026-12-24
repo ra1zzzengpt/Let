@@ -18,6 +18,15 @@ import system_overview as overview
 
 
 class Parsers(unittest.TestCase):
+    def test_every_feature_has_an_inspection_view(self):
+        for key, _, _, _, _, parts in overview.MODELS:
+            views = overview.INSPECT_VIEWS[key]
+            self.assertEqual(set(views), {feature for _, feature in parts})
+            for yaw, pitch, zoom in views.values():
+                self.assertLessEqual(abs(pitch), 1.45)
+                self.assertTrue(.7 <= zoom <= 1.65)
+        self.assertLess(overview.INSPECT_VIEWS['cpu'][3][1], 0)
+
     def test_format_helpers(self):
         self.assertEqual(overview.format_bytes(0), '0 B')
         self.assertEqual(overview.format_bytes(1024 ** 3 * 16), '16.0 GiB')

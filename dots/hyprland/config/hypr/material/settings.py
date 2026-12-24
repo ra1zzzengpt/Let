@@ -15,6 +15,7 @@ import settings_backend as backend
 import settings_motion as motion
 import settings_search
 import dots_update
+import quick_actions_store as quick_actions
 
 HERE = Path(__file__).resolve().parent
 
@@ -234,6 +235,20 @@ def draw_vector_icon(cr, kind, size, hex_color, accent_color=None):
         cr.line_to(c - s, c + s)
         cr.line_to(c - s, c + s * 0.2)
         cr.stroke()
+    elif kind == 'quick_actions':
+        w, h = size * 0.72, size * 0.62
+        x, y = (size - w) / 2, (size - h) / 2
+        widget.rounded(cr, x, y, w, h, size * 0.10)
+        cr.stroke()
+        pane_w = w * 0.36
+        widget.rounded(cr, x + w - pane_w - w * 0.06, y + h * 0.12, pane_w, h * 0.76, size * 0.06)
+        cr.fill()
+        cr.move_to(x + w * 0.16, y + h * 0.36)
+        cr.line_to(x + w * 0.44, y + h * 0.36)
+        cr.move_to(x + w * 0.16, y + h * 0.60)
+        cr.line_to(x + w * 0.38, y + h * 0.60)
+        cr.stroke()
+
 
 
 def widget_category(kind):
@@ -1433,6 +1448,113 @@ class Settings(Gtk.Application):
         layouts_by_monitor = {name: desktop_data.get(name, []) for name in screens}
         self.monitor_layout_cards('edit', screens, layouts_by_monitor)
         self.widget_gallery_card('widgets', 'edit', widget.layouts.SPECS, screens)
+
+    def page_quick_actions(self):
+        self.heading(
+            'Quick Actions',
+            'Hover a screen edge or press Super + N to open notes, sketchpad, tasks and calculator.',
+        )
+        values = quick_actions.load_settings()
+
+        def save_option(key, value, message='Quick Actions updated.'):
+            try:
+                quick_actions.update_settings(**{key: value})
+                self.status.set_text(message)
+            except OSError as error:
+                self.status.set_text('Could not save: ' + str(error))
+
+        card = self.titled_card('Edge trigger')
+        card.pack_start(self.divider(), False, False, 0)
+        enable_sw = self.switch(values['enabled'])
+        enable_sw.get_accessible().set_name('Enable Quick Actions edge trigger')
+        enable_sw.connect('notify::active', lambda w, _: save_option(
+            'enabled', w.get_active(),
+            'Quick Actions edge enabled.' if w.get_active() else 'Quick Actions edge disabled.',
+        ))
+        card.pack_start(self.setting_row(
+            'Edge hover panel',
+            'Show a thin hover trigger along the screen edge to reveal Notes, Draw, Tasks and Calc.',
+            'quick_actions', (enable_sw,),
+        ), False, False, 0)
+
+        card.pack_start(self.divider(), False, False, 0)
+        edge_combo = Gtk.ComboBoxText()
+        edge_combo.append('right', 'Right edge')
+        edge_combo.append('left', 'Left edge')
+        edge_combo.set_active_id(values['edge'])
+        edge_combo.connect('changed', lambda w: save_option('edge', w.get_active_id() or 'right'))
+        card.pack_start(self.setting_row(
+            'Screen edge',
+            'Choose which side of each display holds the hover trigger and drawer.',
+            None, (edge_combo,),
+        ), False, False, 0)
+
+        card.pack_start(self.divider(), False, False, 0)
+        ind_sw = self.switch(values['show_edge_indicator'])
+        ind_sw.connect('notify::active', lambda w, _: save_option('show_edge_indicator', w.get_active()))
+        card.pack_start(self.setting_row(
+            'Subtle edge pill',
+            'Draw a faint accent pill on the edge at rest so the trigger stays easy to spot.',
+            None, (ind_sw,),
+        ), False, False, 0)
+
+        card.pack_start(self.divider(), False, False, 0)
+        fs_sw = self.switch(values['disable_fullscreen'])
+        fs_sw.connect('notify::active', lambda w, _: save_option('disable_fullscreen', w.get_active()))
+        card.pack_start(self.setting_row(
+            'Disable in fullscreen',
+            'Ignore edge hovers while a fullscreen app or game is active on that monitor.',
+            None, (fs_sw,),
+        ), False, False, 0)
+        self.content.pack_start(card, False, False, 0)
+
+        tuning = self.titled_card('Timing & size')
+        tuning.pack_start(self.divider(), False, False, 0)
+        delay_scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 600, 20)
+        delay_scale.set_size_request(190, -1)
+        delay_scale.set_digits(0)
+        delay_scale.set_value_pos(Gtk.PositionType.RIGHT)
+        delay_scale.set_value(values['hover_delay_ms'])
+        delay_scale.connect('format-value', lambda _, v: f'{v:.0f} ms')
+        delay_scale.connect('value-changed', lambda w: save_option('hover_delay_ms', int(round(w.get_value()))))
+        tuning.pack_start(self.setting_row(
+            'Hover delay',
+            'How long the pointer rests on the edge before opening the panel.',
+            None, (delay_scale,),
+        ), False, False, 0)
+
+        tuning.pack_start(self.divider(), False, False, 0)
+        width_scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 320, 580, 10)
+        width_scale.set_size_request(190, -1)
+        width_scale.set_digits(0)
+        width_scale.set_value_pos(Gtk.PositionType.RIGHT)
+        width_scale.set_value(values['width'])
+        width_scale.connect('format-value', lambda _, v: f'{v:.0f} px')
+        width_scale.connect('value-changed', lambda w: save_option('width', int(round(w.get_value()))))
+        tuning.pack_start(self.setting_row(
+            'Panel width',
+            'Logical width of the floating Quick Actions drawer.',
+            None, (width_scale,),
+        ), False, False, 0)
+        self.content.pack_start(tuning, False, False, 0)
+
+        actions_card, inner = self.card()
+        inner.pack_start(self.label('Quick launch & storage', 'card-title'), False, False, 0)
+        inner.pack_start(self.label(
+            'Notes, sketches and tasks stay private in your local Let state directory.', 'row-desc'
+        ), False, False, 0)
+        row = Gtk.Box(spacing=8)
+        row.pack_start(
+            self.button('Open Quick Actions', lambda *_: self.launch(HERE / 'quick_actions.py', 'toggle'), 'primary-btn'),
+            False, False, 0,
+        )
+        row.pack_start(
+            self.button('Open Draw tab', lambda *_: self.launch(HERE / 'quick_actions.py', 'open', 'draw'), 'pill-btn'),
+            False, False, 0,
+        )
+        inner.pack_start(row, False, False, 0)
+        self.content.pack_start(actions_card, False, False, 0)
+
 
     def page_lockscreen(self):
         self.heading(

@@ -43,7 +43,13 @@ LEGACY = {
         '0cc86900198ee4076dc443c0ec4006fa5462150aa495a65155081bbcbb2c2606',
     },
     'waybar/system_stats.py': {'d745893ce59faa589e99d7a3f34f8f237e2596341d9edd55ff1954046f022ba5'},
-    'hypr/material/bindings.lua': {'a0b8e80ad366a5a37b612d4f184ffde5922dab9f0b873cf3518995b2aa3f1518'},
+    'hypr/hyprland.lua': {
+        '0dab1028b6346ce0ef63d9c6a50935562548ce78a4db5f65baf92e19c4d4b579',
+    },
+    'hypr/material/bindings.lua': {
+        'a0b8e80ad366a5a37b612d4f184ffde5922dab9f0b873cf3518995b2aa3f1518',
+        '7c55b75e93f2cd9400fccb4ed49465dcc0d5b858acdff8982ad265e0318a66bd',
+    },
     'waybar/notification_history.py': {
         '26d17642976f710d4dbc7b03355044f4ed50189dffc6462935b038c431b0e076',
         '93b65a4e4ff0f0314a7919e88a7174b3159effbfbdc517dbd82d2f5cc6b9ced3'},
@@ -193,6 +199,7 @@ LEGACY = {
         'b91b9bae5c9b44900859b98199bd21e22a0897c198f4cd7190a6f12adcb71d3a',
         '1cf93b60e665e9af3de2446929c11d41d2deda037abec97bb533c7590487f5bc',
         'a64828c5300407f0a4ac2339921f5d7c543a6a3e4d021520178377c337b5e07a',
+        '9911751b8a6bf728cc8db64ae7d28438c501415adbb7fbf34e4293f3c7ef432d',
     },
     'hypr/material/system_settings.py': {
         '6ada14f0df0006302755de32245bde27c764909248e48a8546729f8558eea764',
@@ -207,6 +214,7 @@ LEGACY = {
         'aeeb3912bb62317ade902b600505459173e455cdc7029eb7457ad5cf5d63145a',
         '19714fd4fc5ed85d3c0fe3ec15050d67be21340a4cdf97ad3d10256c3ad63e25',
         '175f06c606726a8c1aac931f290c7edd2c03a218f1444601b080c7adf2aed924',
+        'dbf34308a3eb862ab02d3bdc3391cf9b5f316400a2c745479f797622bd161327',
     },
     'waybar/gpu.frag': {
         'f99992a28093ca7b29ef7a2ad021ac3326a9040206b6bf585c8963dfcfc66faf',
@@ -293,6 +301,7 @@ def stop_processes(pattern):
 def workers(config, clipboard=False):
     commands = {name: r'(/usr/bin/)?python3 ' + re.escape(str(config / path)) for name, path in (
         ('wallpaper', 'hypr/material/wallpaper.py'), ('widgets', 'hypr/material/widgets.py'),
+        ('quick_actions', 'hypr/material/quick_actions.py'),
         ('workspaces', 'waybar/workspaces.py'))}
     if clipboard:
         db = Path(os.getenv('XDG_CACHE_HOME', Path.home()/'.cache')) / 'minimal-hyprland/clipboard.db'

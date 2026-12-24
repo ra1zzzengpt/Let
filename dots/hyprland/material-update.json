@@ -159,5 +159,7 @@
   "hypr/material/package_updates.py": null,
   "hypr/material/changelog.py": null,
   "hypr/material/desktop_backup.py": null,
-  "hypr/material/widget_music.py": null
+  "hypr/material/widget_music.py": null,
+  "hypr/material/quick_actions_store.py": null,
+  "hypr/material/quick_actions.py": null
 }

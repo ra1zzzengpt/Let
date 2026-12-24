@@ -1,26 +1,30 @@
-<p align="center">
-  <img src="docs/assets/let-hero.svg" alt="Let 3.1.0 · Make yourself at home. Arch Linux and Hyprland." width="100%">
-</p>
+<p align="center"><img src="docs/assets/let-hero.svg" width="100%" alt="Let · Arch Linux and Hyprland"></p>
 
-<h1 align="center">Let · A personal desktop for Hyprland</h1>
+# Let
 
-<p align="center">
-  Arrange a clock on one screen and a traffic graph on the other.<br>
-  Map the project in your IDE. Record a walkthrough with <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd>.
-</p>
-<p align="center">
-  <a href="#install"><b>Install</b></a>　✦　<a href="#desktop">Desktop</a>　✦　<a href="#studio">Capture</a>　✦　<a href="#jetbrains">JetBrains</a>　✦　<a href="#mobile">Android &amp; Wear OS</a>　✦　<a href="#firefox">Firefox</a>　✦　<a href="#themes">Themes</a>
-</p>
+**A Hyprland desktop for Arch Linux, plus tools you can install on their own.** Start with the desktop, or pick a plugin, widget, watch face, extension or theme. The apps below do not require a Linux desktop installation.
 
-<a href="dots/hyprland/README.md"><img src="docs/assets/let-widgets.png" width="100%" alt="Lavender clock, Ocean weather, Copper temperature gauge and Lagoon network bars"></a>
+[Install](#install) · [Desktop](#desktop) · [Hardware](#hardware) · [Server](#server) · [Capture](#studio) · [JetBrains](#jetbrains) · [Android & Wear OS](#mobile) · [Firefox](#firefox) · [Themes](#themes) · [Source & tools](#source)
 
-<p align="center"><sub>One desktop · 13 independent IDE plugins · 8 Android widgets · 1 watch face · 2 Firefox extensions · 7 themes</sub></p>
+<table>
+<tr>
+<td width="50%" valign="top"><a href="docs/assets/let-weather.webp"><img src="docs/assets/let-weather.webp" width="100%" alt="Weather · a day at a time"></a><br><b>Weather · a day at a time</b><br>Select a date to see its forecast, sunrise and sunset. Browse six hours at a time, with temperature and rain probability for each hour.</td>
+<td width="50%" valign="top"><a href="docs/assets/let-music.webp"><img src="docs/assets/let-music.webp" width="100%" alt="Music · a record that follows playback"></a><br><b>Music · a record that follows playback</b><br>Album artwork spins on the turntable. Seek along the wave, view the output spectrum, switch devices or adjust an app’s volume. Lyrics appear when the player supplies them.</td>
+</tr>
+</table>
 
-**[What's new in v3.1.0](changelog.md#v310)**　·　Explore a file’s neighbours in [Project Map 2.0](apps/jetbrains/project-map/README.md), follow merges in [Git Galaxy](apps/jetbrains/git-galaxy/README.md), inspect [local ports](apps/jetbrains/port-manager/README.md) and [track build times](apps/jetbrains/build-monitor/README.md). On the desktop, swipe notifications away in either drawer.
+| Pick a component | What’s included | Start here |
+| :--- | :--- | :--- |
+| [Desktop](dots/hyprland/README.md) | Hyprland, Waybar, Let Settings, widgets, lock screen, Screenshot Studio and Let Clips | [Install & restore](installers/let/README.md) |
+| [Server](apps/server/agent/README.md) | Read-only host and Docker telemetry for the desktop | [Agent setup](apps/server/agent/README.md) |
+| [JetBrains](apps/jetbrains/README.md) | 13 independent plugins for navigation, Git, builds and sharing code | [Choose a ZIP](#jetbrains) |
+| [Android](apps/android/letwidgets/README.md) · [Wear OS](apps/wear-os/watchfaces/README.md) | 8 home screen widgets and one watch face with 6 complication slots | [APKs & pairing](#mobile) |
+| [Firefox](apps/firefox/README.md) | 2 extensions for new tabs and YouTube | [Try the extensions](#firefox) |
+| [Themes](#themes) | 7 monochrome themes for editors, browsers, chat and music | [Choose an app](#themes) |
 
 <a id="start-here"></a>
 <a id="install"></a>
-## Start here
+## Install the desktop
 
 **Arch Linux or an Arch derivative · Hyprland with Lua support.** The quick install sets up the desktop. The apps, plugins and themes below can also be installed separately. Run as your normal user.
 
@@ -31,7 +35,7 @@ bash install.sh --dry-run
 bash install.sh
 ```
 
-The installer previews the plan and backs up existing configuration. Use `bash install.sh --advanced` to pick profiles, services and themes. After login, open **Let Settings** with <kbd>Super</kbd> + <kbd>I</kbd>.
+The [installer](installers/let/README.md) previews the plan and backs up existing configuration. Use `bash install.sh --advanced` to pick profiles, services and themes. After login, open **Let Settings** with <kbd>Super</kbd> + <kbd>I</kbd>.
 
 [Installer & rollback](installers/let/README.md)　·　[Manual setup](docs/INSTALL.md)　·　[Upgrade to v3.1.0](changelog.md#upgrading-to-v310)　·　[Desktop guide](dots/hyprland/README.md)
 
@@ -50,44 +54,77 @@ For custom password shapes and animated lock transitions, build the optional ren
 
 <a id="the-desktop"></a>
 <a id="desktop"></a>
-## 01　·　At your desk
+## Desktop · from login to lock screen
 
-<img src="docs/assets/let-controls.svg" alt="Illustration of Waybar, the shortcut picker, Focus dial, Clips timeline and a server card with sample values" width="100%">
+[![Clocks, weather, temperatures and traffic in different Let palettes](docs/assets/let-widgets.png)](dots/hyprland/README.md)
 
-**Notifications.** Click the power button for System or the bell for [Notification Center](dots/hyprland/README.md#notification-center). Drag a card sideways, swipe with two fingers or click its **×**. **Clear all** clears both views without deleting Mako’s stored history. The **×** at the top right closes the panel.
+Open **Let Settings** with <kbd>Super</kbd> + <kbd>I</kbd>. Arrange Waybar modules, change the scale of each monitor, search in English or Russian and assign shortcuts. Desktop and lock-screen layouts are separate, so you can keep private information off the lock screen.
 
-**Waybar.** App Activity has a pulse icon. Key Stats stays unfilled at rest, and the VPN and headset backgrounds reflect connection status. Click the clock to see its digits roll, or turn off [click animations](dots/hyprland/README.md#waybar-hover-and-click-feedback) in Settings.
+![Let Settings and desktop preferences](docs/assets/let-settings-v3.webp)
 
-**Shortcuts.** Pick one of 29 Let tools in **Settings → Shortcuts**. Choose the modifiers and a key, then save. The picker fills in the command for you. Custom commands still work.
+| Where | What you can put there |
+| :--- | :--- |
+| Desktop widgets | Analog, digital and bubble clocks, calendar, weather, cover art, music controls, equalizer, user profile and 22 decorative shapes. Move, resize and rotate per monitor. |
+| System widgets | CPU, GPU, GPU temperature, RAM, storage, battery, uptime, network rates and traffic graphs. |
+| Developer widgets | App Activity, GitHub contributions, latest commits, streaks and a [server overview](#server). |
+| Lock screen | Clock, date, user, keyboard layout and password indicator. The [optional renderer](dots/hyprland/tools/build-material-lock.sh) adds shapes and transitions. |
+| Appearance | <kbd>Super</kbd> + <kbd>W</kbd> opens wallpapers and favorites. Add <kbd>Shift</kbd> for the palette picker. Muted video wallpapers are optional. |
+| Daily tools | <kbd>Super</kbd> + <kbd>D</kbd> opens Fuzzel. <kbd>Super</kbd> + <kbd>C</kbd> opens clipboard history with pins and image previews. Kitty, Mako, Hypridle, Hyprlock and an optional SDDM theme are included. |
 
-**Wireless batteries.** Look for the headphones beside Bluetooth. Hover for individual readings, timestamps or a reason for missing data. BlueZ and kernel device batteries work out of the box. With a **Logitech G435 LIGHTSPEED** receiver, click for a centered panel with a rotating 3D headset, battery ring, playback mixer and output shortcut. For charge estimates, install the optional [helper and USB rule](dots/hyprland/README.md#wireless-batteries) and reconnect it. Let waits for playback and microphone streams to close before estimating charge. A dash means unknown, not empty.
+[All bindings](dots/hyprland/README.md#keys) · [Write a widget](AGENT.md) · [Desktop backups](dots/hyprland/README.md#desktop-backups) · [Waybar feedback](dots/hyprland/README.md#waybar-hover-and-click-feedback)
 
-**Focus.** Open the clock for a 15, 25 or 50 minute session. Mako keeps popups quiet until the break. The same panel has an analog clock, a timer and a stopwatch. The bell opens Notification Center.
+### Waybar panels
+
+![Illustration of the bar, shortcuts, Focus timer and Clips timeline](docs/assets/let-controls.svg)
+
+- **Clock & Focus** — start a 15, 25 or 50 minute session with quiet notifications, or use the analog clock, timer and stopwatch.
+- **[Notification Center](dots/hyprland/README.md#notification-center)** — open the bell or System drawer, then swipe a card sideways to dismiss it. Clearing both views leaves Mako’s stored history intact.
+- **Connections & sound** — choose Wi-Fi, inspect VPN status, pair Bluetooth devices, check batteries, mix apps and select an output. Brightness and power profiles live in the system controls.
+- **Workspaces & development** — start a workspace layout, check GitHub activity, open repositories, issues and pull requests, or check for Pacman and AUR updates in Settings.
 
 <table>
-<tr><td width="50%"><a href="docs/assets/let-activity.png"><img src="docs/assets/let-activity.png" alt="Sage · a week of foreground time by application"></a></td><td width="50%"><a href="docs/assets/let-keys.png"><img src="docs/assets/let-keys.png" alt="Lavender · hourly key counts, records and streak"></a></td></tr>
-<tr><td><b>App Activity</b><br>Filter by app, open a day or compare weeks. The local history stores foreground time by app class, not window titles or URLs.</td><td><b>Key Stats</b><br>Find your busiest hour or longest streak. Only hourly totals persist, never the keys or text. Both dashboards can be paused and cleared.</td></tr>
-<tr><td><a href="docs/assets/let-network.png"><img src="docs/assets/let-network.png" alt="Estimated countries of recent TCP connections"></a></td><td><a href="docs/assets/settings.png"><img src="docs/assets/settings.png" alt="Earlier Sage preview of the Let Settings appearance page"></a></td></tr>
-<tr><td><b>Ethernet Map</b><br>Watch recent TCP transfers light up a dotted map. Country estimates are offline, not route traces. LARP simulates traffic for a demo. Wi-Fi still opens the network picker.</td><td><b>Let Settings</b><br>Drag Waybar modules, scale each display, change shortcuts, import click sounds and search in English or Russian. Check Pacman and AUR updates or back up desktop preferences.</td></tr>
+<tr>
+<td width="50%" valign="top"><a href="docs/assets/let-activity.png"><img src="docs/assets/let-activity.png" width="100%" alt="App Activity"></a><br><b>App Activity</b><br>Compare foreground time by app class, day or week. Window titles and URLs are not stored.</td>
+<td width="50%" valign="top"><a href="docs/assets/let-keys.png"><img src="docs/assets/let-keys.png" width="100%" alt="Key Stats"></a><br><b>Key Stats</b><br>See hourly totals and streaks, not the keys or text. Both histories can be paused or cleared.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="docs/assets/let-network.png"><img src="docs/assets/let-network.png" width="100%" alt="Ethernet Map"></a><br><b>Ethernet Map</b><br>Recent TCP transfers by estimated country. Lookups are offline; the map does not trace routes.</td>
+<td width="50%" valign="top"><a href="docs/assets/let-3d-peripherals.webp"><img src="docs/assets/let-3d-peripherals.webp" width="100%" alt="Peripheral previews"></a><br><b>Peripheral previews</b><br>Inspect the headset, microphone and mouse. The G435 panel combines a turntable, battery ring and playback mixer.</td>
+</tr>
 </table>
 
-### Build your own layout
+For **Logitech G435 LIGHTSPEED**, see the [optional battery helper and USB rule](dots/hyprland/README.md#wireless-batteries). Charge estimates wait for playback and microphone streams to close. A dash means unknown, not empty.
 
-| Open | What you'll find |
-| :--- | :--- |
-| <kbd>Super</kbd> + <kbd>I</kbd> → **Desktop widgets** | Analog and bubble clocks, calendar, weather, music with local artwork, equalizer and animated shapes. Move, resize and rotate them per monitor. |
-| **System widgets** | CPU, GPU, GPU temperature, memory, storage, battery, uptime dial, network rates and mirrored traffic graphs. |
-| **Developer widgets** | App Activity, GitHub calendar, recent commits and streak. The GitHub panel also links to repositories, pull requests and issues. |
-| **[Server agent](apps/server/agent/README.md)** | Pair the optional read-only Python/Docker agent for host metrics, traffic and containers. Keep it on a trusted network. Basic SSH reachability works without the agent. |
-| **Lock screen** | A separate widget layout with date, user, keyboard layout and password indicator. Choose which information stays visible when locked. |
-| <kbd>Super</kbd> + <kbd>W</kbd> / <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>W</kbd> | Browse local wallpapers and favorites or choose from 12 palettes. Muted video wallpaper is optional in Appearance. |
-| <kbd>Super</kbd> + <kbd>D</kbd> / <kbd>Super</kbd> + <kbd>C</kbd> | Search apps or browse clipboard history with image previews, pins and deletion. |
-| **Waybar** | Switch workspaces, arrange a development session, control music, mix app volumes, select outputs, pair devices, inspect VPN status, change brightness and power profiles. |
+<a id="hardware"></a>
+## About System · inspect the hardware
 
-[All bindings](dots/hyprland/README.md#keys)　·　[Write a widget](AGENT.md)　·　[Desktop backups](dots/hyprland/README.md#desktop-backups)
+[![Reference models: graphics card, processor lid, memory, M.2 SSD, motherboard and processor contacts](docs/assets/let-models.webp)](dots/hyprland/config/hypr/material/system_overview.py)
+
+Open **Let Settings → About System**. Select a part to highlight it and move to its inspection angle. Try **CPU → LGA pads** to flip the package over, or **GPU → DP / HDMI** to see the bracket. Drag to rotate, scroll to zoom and press <kbd>Home</kbd> to reset.
+
+The five models are illustrations, not scans of your computer. System readings describe your own hardware. Explore the shaders: [GPU](dots/hyprland/config/waybar/gpu.frag) · [CPU](dots/hyprland/config/waybar/cpu.frag) · [Board](dots/hyprland/config/waybar/mobo.frag) · [RAM](dots/hyprland/config/waybar/ram.frag) · [M.2](dots/hyprland/config/waybar/storage.frag).
+
+<a id="server"></a>
+## Server · one host, three views
+
+<table>
+<tr>
+<td width="50%" valign="top"><a href="docs/assets/let-server.webp"><img src="docs/assets/let-server.webp" width="100%" alt="Waybar · Server overview"></a><br><b>Waybar · Server overview</b><br>See CPU, RAM, disk, uptime and traffic alongside six containers. Failing services come first. Select a name to inspect it.</td>
+<td width="50%" valign="top"><a href="docs/assets/let-docker.webp"><img src="docs/assets/let-docker.webp" width="100%" alt="Waybar · Docker"></a><br><b>Waybar · Docker</b><br>Search every container reported by the agent by name, image, Compose service, state or port. The query survives refreshes.</td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="50%" valign="top"><a href="docs/assets/let-tile.webp"><img src="docs/assets/let-tile.webp" width="100%" alt="Server rack, usage meters and four service indicators"></a><br><b>Desktop · Server overview</b><br>The rack shows CPU, RAM and disk usage. A filled dot marks a running service, a ring marks an inactive one and an exclamation point flags a problem.</td>
+<td width="50%" valign="top"><a href="docs/assets/let-tile-list.webp"><img src="docs/assets/let-tile-list.webp" width="100%" alt="Five container names with health and status details"></a><br><b>Desktop · Containers</b><br>Follow the full list five services at a time. Pages rotate automatically as the widget refreshes.</td>
+</tr>
+</table>
+
+**Data source** · Run the optional [Python / Docker agent](apps/server/agent/README.md) on a trusted network. Its API is read-only. Without it, Let can still check SSH reachability. Start with the [sample configuration](dots/hyprland/config/waybar/ssh.example.json) and keep real credentials outside Git.
 
 <a id="studio"></a>
-## 02　·　Capture, mark up, share
+## Capture · screenshots and recordings
 
 <table><tr><td width="53%"><a href="docs/assets/let-studio.png"><img src="docs/assets/let-studio.png" alt="Screenshot Studio with an arrow and a circle inside a lavender frame"></a></td><td>
 <b>Screenshot Studio</b><br><br>
@@ -102,51 +139,51 @@ For custom password shapes and animated lock transitions, build the optional ren
 | <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd> or <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>Print</kbd> | <kbd>Ctrl</kbd> + <kbd>Print</kbd> | <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Print</kbd> |
 
 <a id="jetbrains"></a>
-## 03　·　Inside JetBrains
+## JetBrains · 13 independent plugins
 
-[Thirteen independent downloads](apps/jetbrains/README.md)　·　Install the ZIP as-is via **Settings → Plugins → ⚙ → Install Plugin from Disk…**. The eleven Let plugins target **2026.2+**. Docker Build and License Header support **2025.3+**.
-
-<table>
-<tr><td width="65%"><a href="docs/assets/let-network.webp"><img src="docs/assets/let-network.webp" alt="Project Map · global graph of the Let repository"></a><br><br>
-<b><a href="apps/jetbrains/project-map/README.md">Let Project Map</a></b>　·　<a href="apps/jetbrains/project-map/dist/let-project-map-2.0.0.zip">ZIP ↓</a><br>
-Explore up to 6,000 files as a force graph or a spiral. Drag nodes, search by path or focus on a file and its neighbours up to three hops away. Import and wiki links are estimates. Export the graph as PNG.
-</td><td width="35%"><a href="docs/assets/let-poster.webp"><img src="docs/assets/let-poster.webp" alt="Code Poster · excerpts from the JetBrains plugin collection in Lavender"></a><br><br>
-<b><a href="apps/jetbrains/code-poster/README.md">Let Code Poster</a></b>　·　<a href="apps/jetbrains/code-poster/dist/let-code-poster-1.0.0.zip">ZIP ↓</a><br>
-A folder in twelve excerpts or fewer. Choose Lavender, Sage or Paper, review the source text and export a 2400 × 3200 PNG.</td></tr>
-</table>
-
-<p align="center"><a href="apps/jetbrains/code-replay/demo/commit-replay.mp4"><img src="apps/jetbrains/code-replay/demo/preview.png" width="78%" alt="Code Replay · sample frame from an animated typing video"></a></p>
-
-**[Let Code Replay](apps/jetbrains/code-replay/README.md)**　·　Reconstruct typing from a selection, a project or Git changes. Watch lines disappear and new code take their place. Export H.264 with local FFmpeg, without recording your screen or keyboard.
-
-[Typing demo](apps/jetbrains/code-replay/demo/code-replay.mp4)　·　[Project demo](apps/jetbrains/code-replay/demo/project-replay.mp4)　·　[Commit demo](apps/jetbrains/code-replay/demo/commit-replay.mp4)
-
-| More tools | Where to find them |
-| :--- | :--- |
-| **[Let Git Galaxy](apps/jetbrains/git-galaxy/README.md)** · [ZIP ↓](apps/jetbrains/git-galaxy/dist/let-git-galaxy-1.0.0.zip) | Tools → Let Git Galaxy. Search up to 500 local commits, inspect merges and copy a SHA. |
-| **[Let Port Manager](apps/jetbrains/port-manager/README.md)** · [ZIP ↓](apps/jetbrains/port-manager/dist/let-port-manager-1.0.0.zip) | Run toolbar, alongside Docker Build. Inspect local ports, PIDs and working directories on Linux with iproute2. |
-| **[Let Build Monitor](apps/jetbrains/build-monitor/README.md)** · [ZIP ↓](apps/jetbrains/build-monitor/dist/let-build-monitor-1.0.2.zip) | View → Tool Windows. Track durations, warnings and the longest stage for the last 100 IDE builds and syncs. Terminal commands are not tracked. |
+Choose **Settings → Plugins → ⚙ → Install Plugin from Disk…** and select a ZIP without unpacking it. The eleven Let plugins require IntelliJ Platform **2026.2+**. Docker Build and License Header support **2025.3+**. [Installation and offline builds](apps/jetbrains/README.md).
 
 <table>
-<tr><td width="50%"><img src="docs/assets/let-snippet.webp" width="100%" alt="A Rust selection rendered by Let Screenshot"></td><td width="50%"><img src="docs/assets/let-card.webp" width="100%" alt="Commit Cards · a local Homelet commit with file and line counts"></td></tr>
-<tr><td><b><a href="apps/jetbrains/screenshot/README.md">Let Screenshot</a></b><br>Render selected code in the editor's colors without diagnostics or inlay hints. Copy or save a PNG.</td><td><b><a href="apps/jetbrains/commit-cards/README.md">Let Commit Cards</a></b><br>Turn a local commit into a 1200 × 630 card with its subject, date, hash and change counts.</td></tr>
+<tr>
+<td width="50%" valign="top"><a href="docs/assets/let-network.webp"><img src="docs/assets/let-network.webp" width="100%" alt="Project Map"></a><br><b>Project Map</b><br>Explore up to 6,000 files as a graph or spiral, or follow a file’s neighbours up to three hops away.</td>
+<td width="50%" valign="top"><a href="docs/assets/let-poster.webp"><img src="docs/assets/let-poster.webp" width="100%" alt="Code Poster"></a><br><b>Code Poster</b><br>Review excerpts from a folder and export a 2400 × 3200 poster.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="docs/assets/let-snippet.webp"><img src="docs/assets/let-snippet.webp" width="100%" alt="Screenshot"></a><br><b>Screenshot</b><br>Render the editor selection without diagnostics or inlay hints.</td>
+<td width="50%" valign="top"><a href="docs/assets/let-card.webp"><img src="docs/assets/let-card.webp" width="100%" alt="Commit Cards"></a><br><b>Commit Cards</b><br>Turn one commit into a shareable image with local change counts.</td>
+</tr>
 </table>
 
-<img src="docs/assets/let-workbench.svg" alt="Illustration of the Project tree with file sizes, Markdown export, Docker Build and License Header" width="100%">
+[![Code Replay sample frame · click to open the commit demo](apps/jetbrains/code-replay/demo/preview.png)](apps/jetbrains/code-replay/demo/commit-replay.mp4)
 
-| In the project view | In the toolbar |
-| :--- | :--- |
-| **[Let File Size](apps/jetbrains/file-size/README.md)** · [ZIP ↓](apps/jetbrains/file-size/dist/let-file-size-1.0.0.zip)　Saved file sizes and background folder totals next to names. | **[Docker Build](apps/jetbrains/docker-build/README.md)**　Choose a Dockerfile anywhere in the project, build in its directory and optionally push the image. |
-| **[Let Icons](apps/jetbrains/icons/README.md)**　The IDE’s own file and folder icons in grayscale, with their original shapes.<br>**[Let Project Tree](apps/jetbrains/project-tree/README.md)**　Copy a folder hierarchy as text or Markdown. | **[License Header](apps/jetbrains/license-header/README.md)**　Preview a license, fill placeholders and apply headers to one file or a project with undo. |
+**Code Replay** reconstructs edits and exports H.264 with local FFmpeg, without recording your keyboard or display. Watch a [selection](apps/jetbrains/code-replay/demo/code-replay.mp4), a [project](apps/jetbrains/code-replay/demo/project-replay.mp4) or a [commit](apps/jetbrains/code-replay/demo/commit-replay.mp4).
+
+![Illustration of the Project tree, Markdown export, Docker Build and License Header](docs/assets/let-workbench.svg)
+
+| Plugin | What it does | Package |
+| :--- | :--- | :--- |
+| [Let Project Map](apps/jetbrains/project-map/README.md) | Navigate a code graph and export PNGs. | [ZIP · 2.0.0](apps/jetbrains/project-map/dist/let-project-map-2.0.0.zip) |
+| [Let Code Poster](apps/jetbrains/code-poster/README.md) | Compose a portrait poster from source files. | [ZIP · 1.0.0](apps/jetbrains/code-poster/dist/let-code-poster-1.0.0.zip) |
+| [Let Screenshot](apps/jetbrains/screenshot/README.md) | Copy or save a syntax-highlighted selection. | [ZIP · 1.0.0](apps/jetbrains/screenshot/dist/let-screenshot-1.0.0.zip) |
+| [Let Code Replay](apps/jetbrains/code-replay/README.md) | Export typing and Git changes as MP4. | [ZIP · 2.3.0](apps/jetbrains/code-replay/dist/let-code-replay-2.3.0.zip) |
+| [Let Commit Cards](apps/jetbrains/commit-cards/README.md) | Render a 1200 × 630 commit summary. | [ZIP · 1.0.0](apps/jetbrains/commit-cards/dist/let-commit-cards-1.0.0.zip) |
+| [Let Git Galaxy](apps/jetbrains/git-galaxy/README.md) | Search up to 500 local commits, inspect merges and copy hashes. | [ZIP · 1.0.0](apps/jetbrains/git-galaxy/dist/let-git-galaxy-1.0.0.zip) |
+| [Let Project Tree](apps/jetbrains/project-tree/README.md) | Copy a folder hierarchy as text or Markdown. | [ZIP · 1.0.0](apps/jetbrains/project-tree/dist/let-project-tree-1.0.0.zip) |
+| [Let File Size](apps/jetbrains/file-size/README.md) | Display file sizes and folder totals in the Project view. | [ZIP · 1.0.0](apps/jetbrains/file-size/dist/let-file-size-1.0.0.zip) |
+| [Let Icons](apps/jetbrains/icons/README.md) | Keep the IDE’s icon shapes in grayscale. | [ZIP · 2.0.0](apps/jetbrains/icons/dist/let-icons-2.0.0.zip) |
+| [Let Port Manager](apps/jetbrains/port-manager/README.md) | Inspect local ports, PIDs and working directories on Linux with iproute2. | [ZIP · 1.0.0](apps/jetbrains/port-manager/dist/let-port-manager-1.0.0.zip) |
+| [Let Build Monitor](apps/jetbrains/build-monitor/README.md) | Compare the last 100 IDE builds and syncs, warnings and slow stages. | [ZIP · 1.0.2](apps/jetbrains/build-monitor/dist/let-build-monitor-1.0.2.zip) |
+| [Docker Build](apps/jetbrains/docker-build/README.md) | Choose a Dockerfile, build its image and optionally push it. | [ZIP · 1.3.0](apps/jetbrains/docker-build/dist/docker-build-1.3.0.zip) |
+| [License Header](apps/jetbrains/license-header/README.md) | Preview and apply license headers with undo. | [ZIP · 1.0.0](apps/jetbrains/license-header/dist/license-header-1.0.0.zip) |
 
 <a id="mobile"></a>
-## 04　·　In your pocket and on your wrist
+## Android & Wear OS
 
 <img src="docs/assets/let-mobile.svg" alt="LetWidgets illustration · Stretch clock, analog clock, weather, GitHub activity, server status, streak, Code/Life and Photos" width="100%">
 
 **[LetWidgets 4.8 · Android](apps/android/letwidgets/README.md)**　·　[Download standalone APK](apps/android/letwidgets/dist/LetWidgets-4.8-standalone.apk)
 
-Stretch a digital clock to fit a gap, switch analog faces or tap through two cities. Give Photos a shape and rotate a private album. Choose **GitHub + Server**, **Contributions** or **GitHub streak** for your activity. **Code / Life** toggles a Do Not Disturb rule without changing media volume.
+Choose from ten shapes. Stretch a digital clock to fit a gap, switch analog faces or tap through two cities. Give Photos a shape and rotate a private album. Choose **GitHub + Server**, **Contributions** or **GitHub streak** for your activity. **Code / Life** toggles a Do Not Disturb rule without changing media volume.
 
 <a id="on-your-phone-and-watch"></a>
 <a id="на-часы-wear-installer-2"></a>
@@ -178,35 +215,49 @@ retained. [Wear Installer 2 developer's guide](https://freepoc.org/wear-installe
 </details>
 
 <a id="firefox"></a>
-## 05　·　A quieter browser
+## Firefox · two extensions
 
-<p align="center"><img src="docs/assets/let-index.webp" width="65%" alt="Lavender new tab with a task list and Focus timer">　<img src="docs/assets/let-popup.webp" width="30%" alt="YouTube panel with independent switches for Shorts, comments and recommendations"></p>
+<p align="center"><img src="docs/assets/let-index.webp" width="65%" alt="Let Startpage with tasks and a Focus timer">　<img src="docs/assets/let-popup.webp" width="30%" alt="Let YouTube switches for Shorts, comments and recommendations"></p>
 
-**[Let Startpage](apps/firefox/startpage/README.md)** replaces the new tab with a clock, three search engines, shortcuts, tasks and a 25-minute timer shared across tabs. The browser timer is independent of desktop Focus.
+| Firefox 140+ | What changes | Download |
+| :--- | :--- | :--- |
+| [Let Startpage](apps/firefox/startpage/README.md) | New tab with a clock, three search engines, shortcuts, tasks and a 25-minute timer shared across tabs. | [ZIP](apps/firefox/startpage/dist/let-startpage-0.1.0.zip) |
+| [Let YouTube](apps/firefox/youtube/README.md) | Hide Shorts, recommendations, chat, comments, end cards and the home feed independently, or use Focus. | [ZIP](apps/firefox/youtube/dist/let-youtube-1.0.0.zip) |
 
-**[Let YouTube](apps/firefox/youtube/README.md)** hides Shorts by default. Choose recommendations, chat, comments, end cards and home feed separately or switch to the Focus preset.
-
-[Firefox 140+ · temporary installation and ZIPs](apps/firefox/README.md)　·　Unsigned previews unload on restart. Neither requires a Let theme.
+[Temporary installation](apps/firefox/README.md) · Unsigned previews unload on restart. Neither extension requires a theme.
 
 <a id="themes"></a>
-## 06　·　Seven shades of monochrome
+## Themes · seven monochrome interfaces
 
-<img src="docs/assets/let-themes.svg" alt="Monochrome theme illustrations for CLion, RustRover, Zen, Firefox, Telegram, Discord and Spotify" width="100%">
+![Illustrations of the CLion, RustRover, Zen, Firefox, Telegram, Discord and Spotify themes](docs/assets/let-themes.svg)
 
-| Collection | What changes |
+| Setup | Preview details | Files |
+| :--- | :--- | :--- |
+| [CLion](themes/clion/README.md) | Graphite Islands with syntax and diagnostic colors. | [Theme & editor scheme](themes/clion/dist/) |
+| [RustRover](themes/rustrover/README.md) | Dark IDE chrome and a matching editor scheme. | [Theme & editor scheme](themes/rustrover/dist/) |
+| [Zen](themes/zen/README.md) | Browser chrome and separate styles for Google, GitHub, YouTube and ChatGPT. | [ZIP](themes/zen/dist/Monochrome-Dark-Zen.zip) |
+| [Firefox](themes/firefox/README.md) | Monochrome browser chrome and site styles. | [ZIP](themes/firefox/dist/Monochrome-Dark-Firefox.zip) |
+| [Telegram](themes/telegram/README.md) | Chat backgrounds and bubbles for desktop and Android. | [Palettes & themes](themes/telegram/dist/) |
+| [Discord](themes/discord/README.md) | Standalone stylesheet for Vencord and Vesktop. | [CSS](themes/discord/dist/Let.theme.css) |
+| [Spotify](themes/spotify/README.md) | Spicetify palette with rounded cards, silver controls and full-color artwork. | [ZIP](themes/spotify/dist/Let-Spicetify.zip) |
+
+<a id="source"></a>
+## Source, builds & maintenance
+
+| Path | Where to start |
 | :--- | :--- |
-| [CLion](themes/clion/README.md) · [RustRover](themes/rustrover/README.md) | Graphite Islands surfaces with editor schemes that retain language and diagnostic colors. |
-| [Zen](themes/zen/README.md) · [Firefox](themes/firefox/README.md) | Browser chrome plus separate styles for Google, GitHub, YouTube and ChatGPT. Zen’s ChatGPT theme now matches the sidebar, header and composer backgrounds to the rest of the page. |
-| [Telegram](themes/telegram/README.md) · [Discord](themes/discord/README.md) | Desktop and Android chat bubbles for Telegram. A standalone CSS theme for Vencord and Vesktop. |
-| [Spotify](themes/spotify/README.md) | A Spicetify palette with a silver play button and rounded cards. Album artwork stays in color. |
+| [dots/hyprland](dots/hyprland/) | [Desktop configs](dots/hyprland/config/) · [Widget and lock-screen tools](dots/hyprland/tools/) · [Update manifest](dots/hyprland/material-update.json) · [Tests](dots/hyprland/tests/) |
+| [apps](apps/) | [JetBrains builder](apps/jetbrains/build.py) · [Firefox builder](apps/firefox/build.py) · [Android](apps/android/letwidgets/) · [Wear OS](apps/wear-os/watchfaces/) · [Server tests](apps/server/agent/tests/) |
+| [themes](themes/) | [Build the seven distributions](scripts/build-themes.py) |
+| [installers/let](installers/let/) | [Shell launcher](install.sh) · [Python launcher](let.py) · [Example plan](installers/let/example-plan.json) · [Rollback guide](installers/let/README.md) |
+| [scripts](scripts/) · [workflows](.github/workflows/) | [Integrity checks](scripts/check.py) · [Release guide](docs/RELEASING.md) |
+| [docs](docs/) | [Repository map](docs/REPOSITORY.md) · [Development & tests](docs/DEVELOPMENT.md) · [Contributing](CONTRIBUTING.md) · [Release notes](changelog.md) · [v3.1.0](changelog.md#v310) |
 
-<sub>Gallery notes · Desktop panels and browser pages use sample data. Map, poster, snippet and card previews use the plugin renderers. The controls, workbench, Android and theme strips are illustrations. The Settings image predates the Let rename.</sub>
-
-[Repository map](docs/REPOSITORY.md)　·　[Development & tests](docs/DEVELOPMENT.md)　·　[Contributing](CONTRIBUTING.md)　·　[Release notes](changelog.md)
+<sub>Gallery notes: GTK panels and browser previews use sample data. Hardware images use the bundled shaders. The controls, workbench, Android and theme strips are illustrations. Open any paired preview at full size for details.</sub>
 
 ## Inspiration & credits
 
-**[Serpantinum](https://github.com/ilyamiro/serpantinum)** by **Illia Miroshnichenko** inspired the full weather layout and the day-by-hour view in App Activity. Let adapts those ideas to its own GTK and Cairo panels. The two bundled click sounds come directly from Serpantinum: [original sources and hashes](dots/hyprland/config/waybar/SERPANTINUM-SOURCES.txt) · [AGPL-3.0-or-later](dots/hyprland/config/waybar/SERPANTINUM-LICENSE.md).
+**[Serpantinum](https://github.com/ilyamiro/serpantinum)** by **Illia Miroshnichenko** inspired the music turntable, weather layout and the day-by-hour view in App Activity. Let adapts those ideas to its own GTK and Cairo panels. The two bundled click sounds come directly from Serpantinum: [original sources and hashes](dots/hyprland/config/waybar/SERPANTINUM-SOURCES.txt) · [AGPL-3.0-or-later](dots/hyprland/config/waybar/SERPANTINUM-LICENSE.md).
 
 - **Design:** [Material 3](https://m3.material.io/), Pixel and [end-4's Hyprland dots](https://github.com/end-4/dots-hyprland).
 - **Data:** weather from [Open-Meteo](https://open-meteo.com/), IP geolocation by [DB-IP](https://db-ip.com/) and maps made with [Natural Earth](https://www.naturalearthdata.com/). [Network data notices](dots/hyprland/config/waybar/NETWORK-SOURCES.txt).

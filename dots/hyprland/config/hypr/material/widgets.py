@@ -97,30 +97,140 @@ def fitted_text(cr,value,x,y,size,fill,width,center=False):
     text(cr,value,x,y,min(size,size*width/max(1,ext.width)),fill,center=center)
 
 
-def bubble_digit(cr, digit):
-    """Append a centred outline in the 120-unit digit grid of clock.jpg."""
-    if digit == '0':
-        # The reference zero is wider with a shorter capsule-shaped counter.
-        cr.save()
-        cr.scale(54, 59)
-        cr.arc_negative(0, 0, 1, 0, -math.tau)
-        cr.restore()
-        rounded(cr, -12, -21.5, 24, 43, 12)
-    elif digit == '2':
-        # Wide curved diagonal and horizontal foot rather than the font’s straight slash.
-        cr.move_to(-45, -31)
-        cr.curve_to(-35, -53, -20, -60, 2, -60)
-        cr.curve_to(30, -60, 45, -47, 45, -23)
-        cr.curve_to(45, 0, 22, 16, -1, 31)
-        cr.line_to(44, 31); cr.line_to(44, 60)
-        cr.line_to(-45, 60); cr.line_to(-45, 35)
-        cr.curve_to(-23, 18, 10, -4, 8, -17)
-        cr.curve_to(8, -29, -7, -33, -21, -15)
-        cr.close_path()
+def bubble_digit(cr, digit, fill=None, gap=0.0):
+    """Draw a puffy Pixel Inflate-style digit (0-9) in a 120-unit centered grid.
+
+    When ``gap > 0``, clears the expanded halo using OPERATOR_CLEAR so overlapping
+    digits keep a clean transparent separation on any wallpaper.
+    """
+    cr.set_line_cap(cairo.LINE_CAP_ROUND)
+    cr.set_line_join(cairo.LINE_JOIN_ROUND)
+    clearing = gap > 0.0
+    if clearing:
+        cr.set_operator(cairo.OPERATOR_CLEAR)
     else:
-        ext = cr.text_extents(digit)
-        cr.move_to(-ext.x_bearing-ext.width/2, -ext.y_bearing-ext.height/2)
-        cr.text_path(digit)
+        cr.set_operator(cairo.OPERATOR_OVER)
+        if fill is not None:
+            color(cr, fill)
+
+    if digit == '0':
+        cr.save()
+        cr.scale(54 + gap, 59 + gap)
+        cr.arc(0, 0, 1, 0, math.tau)
+        cr.restore()
+        cr.fill()
+        if not clearing:
+            cr.set_operator(cairo.OPERATOR_CLEAR)
+            rounded(cr, -12, -21.5, 24, 43, 12)
+            cr.fill()
+            cr.set_operator(cairo.OPERATOR_OVER)
+        return
+
+    if digit == '1':
+        cr.set_line_width(39.0 + gap * 2.0)
+        cr.move_to(-23, -21)
+        cr.line_to(7, -39.5)
+        cr.line_to(7, 39.5)
+        cr.stroke()
+    elif digit == '2':
+        cr.set_line_width(35.0 + gap * 2.0)
+        cr.move_to(-27, -25)
+        cr.curve_to(-22, -43, 5, -45, 21, -35)
+        cr.curve_to(33, -27, 30, -9, 13, 6)
+        cr.curve_to(-4, 20, -18, 30, -28, 41.5)
+        cr.line_to(27, 41.5)
+        cr.stroke()
+    elif digit == '3':
+        cr.set_line_width(33.5 + gap * 2.0)
+        cr.move_to(-25, -32)
+        cr.curve_to(-12, -44, 19, -44, 26, -28)
+        cr.curve_to(31, -15, 16, -4, -4, -3)
+        cr.curve_to(20, -2, 34, 11, 29, 27)
+        cr.curve_to(23, 43, -10, 45, -28, 32)
+        cr.stroke()
+    elif digit == '4':
+        cr.set_line_width(30.5 + gap * 2.0)
+        cr.move_to(16, 43)
+        cr.line_to(16, -42)
+        cr.line_to(-32, 15)
+        cr.line_to(33, 15)
+        cr.stroke()
+        if not clearing:
+            cr.set_operator(cairo.OPERATOR_CLEAR)
+            cr.move_to(2, -7)
+            cr.line_to(2, 1)
+            cr.line_to(-5, 1)
+            cr.close_path()
+            cr.set_line_width(4.0)
+            cr.stroke_preserve()
+            cr.fill()
+            cr.set_operator(cairo.OPERATOR_OVER)
+    elif digit == '5':
+        cr.set_line_width(33.5 + gap * 2.0)
+        cr.move_to(24, -41.5)
+        cr.line_to(-20, -41.5)
+        cr.line_to(-24, -10)
+        cr.curve_to(-6, -16, 22, -10, 29, 9)
+        cr.curve_to(34, 27, 19, 43, -3, 42)
+        cr.curve_to(-16, 42, -25, 37, -29, 31)
+        cr.stroke()
+    elif digit == '6':
+        cr.set_line_width(34.5 + gap * 2.0)
+        cr.move_to(12, -41.5)
+        cr.curve_to(-14, -35, -30, -12, -30, 14)
+        cr.curve_to(-30, 34, -15, 42, 2, 42)
+        cr.curve_to(22, 42, 31, 29, 30, 14)
+        cr.curve_to(29, -2, 14, -10, -2, -9)
+        cr.curve_to(-16, -8, -26, 1, -30, 13)
+        cr.stroke()
+        if not clearing:
+            cr.set_operator(cairo.OPERATOR_CLEAR)
+            cr.save()
+            cr.translate(0.5, 16.5)
+            cr.scale(11.5, 10.5)
+            cr.arc(0, 0, 1, 0, math.tau)
+            cr.restore()
+            cr.fill()
+            cr.set_operator(cairo.OPERATOR_OVER)
+    elif digit == '7':
+        cr.set_line_width(37.0 + gap * 2.0)
+        cr.move_to(-29, -40.5)
+        cr.line_to(28, -40.5)
+        cr.curve_to(16, -14, 2, 12, -9, 40.5)
+        cr.stroke()
+    elif digit == '8':
+        cr.save()
+        cr.translate(0, -27)
+        cr.scale(44 + gap, 32.5 + gap)
+        cr.arc(0, 0, 1, 0, math.tau)
+        cr.restore()
+        cr.fill()
+        cr.save()
+        cr.translate(0, 21)
+        cr.scale(49 + gap, 38 + gap)
+        cr.arc(0, 0, 1, 0, math.tau)
+        cr.restore()
+        cr.fill()
+        if not clearing:
+            cr.set_operator(cairo.OPERATOR_CLEAR)
+            cr.save()
+            cr.translate(0, -27)
+            cr.scale(11.5, 11.5)
+            cr.arc(0, 0, 1, 0, math.tau)
+            cr.restore()
+            cr.fill()
+            cr.save()
+            cr.translate(0, 21)
+            cr.scale(13.5, 12.5)
+            cr.arc(0, 0, 1, 0, math.tau)
+            cr.restore()
+            cr.fill()
+            cr.set_operator(cairo.OPERATOR_OVER)
+    elif digit == '9':
+        cr.save()
+        cr.rotate(math.pi)
+        bubble_digit(cr, '6', fill, gap)
+        cr.restore()
 
 
 def sparkle(cr,r):
@@ -521,29 +631,22 @@ class Surface:
         face_height = h - 30 if show_date else h
         scale = min(w / 210, face_height / 236)
         cr.save()
+        # Isolate OPERATOR_CLEAR cutouts so previews and wallpapers underneath remain intact.
+        cr.push_group()
         cr.translate(w/2, face_height/2)
         cr.scale(scale, scale)
-        cr.select_font_face('Let Bubble')
-        cr.set_font_size(162)
-        cr.set_line_join(cairo.LINE_JOIN_ROUND)
-        cr.set_line_width(12)
-        # Avoid pixel snapping in small Settings previews and at fractional scales.
-        options = cr.get_font_options()
-        options.set_hint_metrics(cairo.HINT_METRICS_OFF)
-        options.set_hint_style(cairo.HINT_STYLE_NONE)
-        cr.set_font_options(options)
-        # Paint left to right, minutes over hours, as in clock.jpg.
+        # Paint left to right, minutes over hours, with clean transparent separation.
         digits = now.strftime('%H%M')
         for i, (digit, shade) in enumerate(zip(digits, shades)):
             row, col = divmod(i, 2)
-            # Pull narrow ones inward so even 11:11 stays together.
-            offset = 33 if digit == '1' else 42.5
+            offset = 34 if digit == '1' else 42.5
             cr.save()
             cr.translate(offset if col else -offset, 48 if row else -50)
-            bubble_digit(cr, digit)
-            color(cr, surface); cr.stroke_preserve()
-            color(cr, shade); cr.fill()
+            bubble_digit(cr, digit, shade, gap=6.0)
+            bubble_digit(cr, digit, shade, gap=0.0)
             cr.restore()
+        cr.pop_group_to_source()
+        cr.paint()
         cr.restore()
         if show_date:
             text(cr, now.strftime('%a, %d %b'), w/2, h-15, 12, muted, center=True)

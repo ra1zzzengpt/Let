@@ -167,6 +167,7 @@ LEGACY = {
         '4cd41be97ffe44b0ff8db304868d3a394d5dc43ea53581980988a3818cfeb1e3',
         '20d5e327215af998bea61ac99df64d60012f7d3df91c7902c7ce25a4e2e710a1',
         '09aeda1b05565ed5fd33eedb1543f5c9f779dea599f000db80bfdc2f5dc132e1',
+        '91edb4b82c84bdc890daf4a36875c3b77dd4fcddb47fd5a322403b760484e7f9',
     },
     'hypr/material/settings.css': {
         '4407e9459579f073f4fe2a8f0572ddd8373de3ef9454cea33c72321db97411df',

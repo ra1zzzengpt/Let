@@ -16,7 +16,33 @@ import time
 ROOT = Path(__file__).resolve().parent
 # Exact shipped revisions accepted without overwriting personal edits.
 LEGACY = {
-    'waybar/weather.py': {'f27e8dbcb86d9cd1267b12dae86b789b9dcad12df6d4f227bcc6fb9d40d36e8d'},
+    'hypr/material/system_overview.py': {'e942e9320c2648d2ef6815a07f4b069520c3570688fc7d5a8d81c2fd0922ae31'},
+    'waybar/server_popup.py': {
+        '11873fae93eb9a3a055667596bb0ae64e75b6e855878df5a5cdc5a18818cefaf',
+        '52ee0692c22f51fc2fc453d8b2e376863d1bb3d7670f6de4e69d019b565697f1',
+        'd8d2358be18d64ae8f566ec8087827f1f8169e591d51cde32ae47baf4cf03c9d',
+        '5e78109e55b4b8ab2c36f6e5522caed59c66c1ef37bcd790c506fb134b2d1117',
+        '09a3b1726ebfb33d4bda40e478826c5b92f808ed72914b3fa25041e52c3dde90',
+    },
+    'waybar/audio_popup.py': {'2ce4342d4def59afd4d57fea44a73a6cd3e95098ee636827f1fcc5f13341c1b3'},
+    'waybar/weather.py': {
+        'bb98c3d19d79a40f982ddb9283287cecea782e32e0fdcb890f5a8758f0347284',
+        'f27e8dbcb86d9cd1267b12dae86b789b9dcad12df6d4f227bcc6fb9d40d36e8d',
+        '687aec59eb5cc193fe252c0eb331380687723ae1d39692b8953dfca1f56c49a3',
+        '03b96cf48cd90079d7bf4f5826a65c10a46637765c40f0bce2ecd8be7e889304',
+    },
+    'waybar/weather_card.py': {
+        '47a3617e063aded15997dc585e0cb864341ac5ed7fc02fd5027a456bdc7ae9c4',
+        '579f17eeeed609bdc67142f262579aba30197edd6ad70ac65fb9d8199800abce',
+        '944b69a13a6f0ef1ea82a57d7837bd4ca137588f2be91664e746e149806ed126',
+        'c45b8e30cfba1a70caa2527770be6e19a24da7cb78cb4012dd7a0a6af3423dcd',
+    },
+    'waybar/media_popup.py': {
+        '3b16cf8e68346cc20c369ac831f03a401e2243e3298b72772af3fd6c38803f24',
+        '633c5002dc4b256c6d5b807a791eb00431afe8779caed0205c36ad28cb041adc',
+        '0cc86900198ee4076dc443c0ec4006fa5462150aa495a65155081bbcbb2c2606',
+    },
+    'waybar/system_stats.py': {'d745893ce59faa589e99d7a3f34f8f237e2596341d9edd55ff1954046f022ba5'},
     'hypr/material/bindings.lua': {'a0b8e80ad366a5a37b612d4f184ffde5922dab9f0b873cf3518995b2aa3f1518'},
     'waybar/notification_history.py': {
         '26d17642976f710d4dbc7b03355044f4ed50189dffc6462935b038c431b0e076',
@@ -45,8 +71,12 @@ LEGACY = {
         '2875f11e449bdd8ff6f007408931a8fd801dc3803d781cfaf0b411b972009648',
         '6bbab6e30d7e6ae1843ef877106b7632c4c6f881ae03e4b8fad69554bd42026d',
         'ca743c1a0634a875d6171bc2796aaafc7ec85ccd2703f5ba7587de2879c9bf9a',
+        'e8a3d10c58e10089b10c9c9d3866b0575bbc3b164c5208f743312ea2f815c95f',
+        '8546b24feb9a307c3b928770a9a91ff4b525464eee0676d33531b7dcd2806c05',
     },
     'waybar/popups.css': {
+        '18fee42b9a27e00c71f93329a66e6db33ed3ba2547aa70f156a3a9e13741408e',
+        '7ce90bc05b8686ecf838ecc997c5ad03a16c266799ab27b64cb3d451aebe29aa',
         'b6d5fb163d9baa2672106bcbb725611eff92b7c496a0afdc36a6dfef85d90e39',
         '9c1a434dd48e007324e1788a20738be80375cea685dbd9e6be2ad04af2cd083e',
         '5d0c0e6eec6f0e85d8b54396bf3f1567773a1d62b764243af81112a225640614',
@@ -54,6 +84,8 @@ LEGACY = {
         'a9c81024ee5041b87f8015eaefb9cbab0e775ff6cc6737f43c368f0e409a5fd2',
         '0371bc2231e68bdedec7e854b407b105a74edba3b14936ceecec2aee715796d9',
         '248699245bb5e2270f53fa2496abdbf8cea956cfb015da7781930d093611f55d',
+        '95ec29713eaadd42c3d8d69b7b76f3465eb014320b912ef20578e8161c665ce7',
+        '671666f249aac3686c98201472363745150cf92e13af690ce33780bf83744a24',
     },
     'waybar/WORKSPACE-TURN-LICENSE.txt': {'1f6ad4edae6479aaace3112ede5279a23284ae54b2a34db66357aef5f64df160'},
     'waybar/wireless_battery.py': {
@@ -83,8 +115,14 @@ LEGACY = {
         '2451e02f3654c4e504171f540a281d47be6069ec7d7ab9ccb8ba86c29a46f2bd',
         '253d0614da5e2ccf73288545b890e39d6f13c7db38e87793877a96de23cfca4c',
     },
-    'waybar/server_status.py': {'be10720f43e8b1e2e0b435975e2cd015a5591210e30c3acf561c8433ce8b6171', '1acb1ff1653e189e70abb9649b81817a2cbd6fe9765c9a86b1da294001b1ffba'},
+    'waybar/server_status.py': {
+        'be10720f43e8b1e2e0b435975e2cd015a5591210e30c3acf561c8433ce8b6171',
+        '1acb1ff1653e189e70abb9649b81817a2cbd6fe9765c9a86b1da294001b1ffba',
+        'f6f3d41097c979f0864564b86cba1c17c2e41f520cc55e06ef22f1c32ab2a1a3',
+    },
     'waybar/popups.py': {
+        '9ef8a6f8a927c8854200498c7ac489f0aeb53cd73a530ca043b88edac887b821',
+        '4f1ae24a0b1fff5762775790dd4218246fdf85fa6624f5bb3a7fd3b82c31b7b4',
         'e38e33ba05a1ea441958a3ce27367def095330822b088b1ed01d073d239c4e4f',
         '811e380e3dd3b6b214353993ab7c559ef6bf82aec15da1d83faa321b4baa8677',
         'c9ee2400c186c4cc6126f17e918f2a1533a8d65b5089f3b087317df11090b7c3',
@@ -99,6 +137,7 @@ LEGACY = {
         '49db7df7cc47eb54e59b49a8174db3397efbe3924afa7a305c15c3001eeb66a4',
         'b33692f8f03a59f285b56365f3ba27fa34c7289177f155447c32a75fc796f7ee',
         '4e5e92654e535d5e1b95d9077f65d5a680897503246c5a82bbe4741ee7353169',
+        '7e6d9e7375bfd2dbf3e9786950d7f54415f7e3946203160ced9b0a5695ad1fbc',
     },
     'waybar/popup_position.py': {'f81edd5cdacdf53b2a708c97516ccc348e9db64e4bebb18ba521db7a7f82fcc7'},
     'hypr/material/launcher.py': {
@@ -110,6 +149,8 @@ LEGACY = {
         '35282cc8820f86a37862892c2b09bb516b33c5a7bb631399de0d15f5704710bc',
     },
     'hypr/material/widgets.py': {
+        '395c5af134aef79ac9522108e5016b0e080b59f2cfc86d08d5c8e4c130a4c36f',
+        '41a8b6b38a2a212e5176da02d7bf1430f884ceacd46b088290d0e47727dfe2b3',
         'a7abf445dcb823bf4b10c4493530279f6f4e7aa650c405a95169c156f0ea0560',
         'c327da59586c2486a3cabfc0fd4b36846a1e6be80b540d1cfb9d589ea48c3eef',
         'fedbf798a9da08ff48660e93cb74c592341128ab6333e60f7aa6f9b6705543c5',
@@ -117,10 +158,14 @@ LEGACY = {
         '36b157cf56aaec5876f49db8b68c729e90fbf6ea27103594f3d0a17c6fc08d7d',
         '4cd41be97ffe44b0ff8db304868d3a394d5dc43ea53581980988a3818cfeb1e3',
         '20d5e327215af998bea61ac99df64d60012f7d3df91c7902c7ce25a4e2e710a1',
+        '09aeda1b05565ed5fd33eedb1543f5c9f779dea599f000db80bfdc2f5dc132e1',
     },
     'hypr/material/settings.css': {
         '4407e9459579f073f4fe2a8f0572ddd8373de3ef9454cea33c72321db97411df',
         '4d8adaa8e793cb9fc2c3c1ebefc354ed6947f763f178cd2ed9944f6f1e50240d',
+    },
+    'hypr/material/service_previews.py': {
+        '6ca2a768495be28b4a01b4f4e0ec5e72445221bfe239e83233959f609f95322e',
     },
     'hypr/material/settings.py': {
         'bb45da6c6ed1ecd20737f2ce795b41b3acbe84d10bbf81e694e211ec560fc006',
@@ -129,6 +174,8 @@ LEGACY = {
         '4b46c21972949be0e7165853e0521d8ed3de9c78de2cf6c44fdbd960feb4df65',
         'b508660129f882d955f68c2d11abf0248ca87214e7730f834948f822f8ffa408',
         '754d4488766ed7c05bc7f6e1271b7651b1e4ab620a6420b7ee8421af83c9fce0',
+        'b91b9bae5c9b44900859b98199bd21e22a0897c198f4cd7190a6f12adcb71d3a',
+        '1cf93b60e665e9af3de2446929c11d41d2deda037abec97bb533c7590487f5bc',
     },
     'hypr/material/system_settings.py': {
         '6ada14f0df0006302755de32245bde27c764909248e48a8546729f8558eea764',
@@ -143,11 +190,21 @@ LEGACY = {
         'aeeb3912bb62317ade902b600505459173e455cdc7029eb7457ad5cf5d63145a',
         '19714fd4fc5ed85d3c0fe3ec15050d67be21340a4cdf97ad3d10256c3ad63e25',
     },
-    'waybar/gpu.frag': {'6792055a226764950375a1f19ae7cb1ea2ad08ad487b3486daebe28d626316e3'},
-    'waybar/cpu.frag': {'8efe53ced61c56e5fcf6c53353062aff3d4b970170a14927de52d4ab05fce4bc'},
-    'waybar/mobo.frag': {'b8d2197f7d42195fa44706b25d8b703ff3b7c8827b1ab9992ce4f360975dba4c'},
-    'waybar/ram.frag': {'142b3ccd9d33987c93cda708cb06476123d8c60acf617c957261cfa263fd7d2c'},
-    'waybar/storage.frag': {'946c50555c0d8129ba31ed38ec1b8ed1acf43cd6d516b0af2c09fa3137e83073'},
+    'waybar/gpu.frag': {
+        'f99992a28093ca7b29ef7a2ad021ac3326a9040206b6bf585c8963dfcfc66faf',
+        '6792055a226764950375a1f19ae7cb1ea2ad08ad487b3486daebe28d626316e3'},
+    'waybar/cpu.frag': {
+        '248df7602499ae1f3683c3f48ba5246b4d406b4c2858a50a9271da636f0ce9dd',
+        '8efe53ced61c56e5fcf6c53353062aff3d4b970170a14927de52d4ab05fce4bc'},
+    'waybar/mobo.frag': {
+        '4751e542893f91c23a9f7c2305ec60bbbe10c47ff68fff8a3b3db85379c95bfb',
+        'b8d2197f7d42195fa44706b25d8b703ff3b7c8827b1ab9992ce4f360975dba4c'},
+    'waybar/ram.frag': {
+        '8c7cc9ee2778b4e65b149c8c05a12986c97a013b70a6e5e44588c5506c31740d',
+        '142b3ccd9d33987c93cda708cb06476123d8c60acf617c957261cfa263fd7d2c'},
+    'waybar/storage.frag': {
+        '4fffc8e1a9854614633384c0bee423657aa727474c67f78a6ebd26a641df1785',
+        '946c50555c0d8129ba31ed38ec1b8ed1acf43cd6d516b0af2c09fa3137e83073'},
 }
 
 def digest(data):
@@ -400,6 +457,9 @@ def changes(config, state, tag=None):
                     right.insert(right.index('custom/github')+1 if 'custom/github' in right else 0, 'custom/activity')
             elif isinstance(current['custom/activity'], dict) and current['custom/activity'].get('format') == '':
                 current['custom/activity']['format'] = theme['custom/activity']['format']
+            if isinstance(current.get('custom/github'), dict) and current['custom/github'].get('format') == '' and 'exec' not in current['custom/github']:
+                current['custom/github'].update({k: v for k, v in theme['custom/github'].items() if k != 'on-click'})
+                current['custom/github'].pop('tooltip-format', None)
             if 'custom/keys' not in current:
                 current['custom/keys'] = theme['custom/keys']
                 right = current.setdefault('modules-right', [])

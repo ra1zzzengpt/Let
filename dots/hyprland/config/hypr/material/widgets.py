@@ -145,49 +145,60 @@ def weather_condition(code,day=True):
 
 
 def weather_icon(cr,x,y,kind,day,accent,fg):
-    cr.save();cr.translate(x,y);cr.set_line_cap(cairo.LINE_CAP_ROUND)
+    cr.save();cr.translate(x,y);cr.set_line_cap(cairo.LINE_CAP_ROUND);cr.set_line_join(cairo.LINE_JOIN_ROUND)
     if kind=='unknown':
         text(cr,'—',0,10,40,fg,center=True);cr.restore();return
     if kind in ('clear','partly'):
         cr.save()
-        if kind=='partly':cr.translate(12,-15);cr.scale(.72,.72)
-        color(cr,accent)
+        if kind=='partly':cr.translate(15,-16);cr.scale(.72,.72)
         if day:
-            flower(cr,0,0,39,12)
-            color(cr,fg,.7);cr.arc(0,0,22,0,math.tau);cr.fill()
+            # Soft radiant outer aura + 12-petal Material sun + bright inner core
+            color(cr,accent,.22);cr.arc(0,0,44,0,math.tau);cr.fill()
+            color(cr,accent);flower(cr,0,0,38,12)
+            color(cr,fg,.82);cr.arc(0,0,22,0,math.tau);cr.fill()
+            color(cr,accent,.35);cr.arc(0,0,15,0,math.tau);cr.fill()
         else:
-            # Crescent silhouette, no opaque cutout over the wallpaper.
-            cr.arc(0,0,33,math.pi/2,math.pi*2)
-            cr.curve_to(3,-27,-13,-10,0,33);cr.close_path();cr.fill()
+            # Crisp crescent moon + subtle starlight sparkles (no opaque cutout)
+            color(cr,accent,.20);cr.arc(0,0,38,0,math.tau);cr.fill()
+            color(cr,accent)
+            cr.arc(0,0,31,math.pi*.42,math.pi*1.92)
+            cr.curve_to(6,-25,-12,-8,7,30);cr.close_path();cr.fill()
+            color(cr,fg,.9)
+            cr.save();cr.translate(22,-22);sparkle(cr,8);cr.restore()
+            cr.save();cr.translate(31,-5);sparkle(cr,4.5);cr.restore()
         cr.restore()
     if kind not in ('clear','unknown'):
-        color(cr,fg)
-        cr.move_to(-36,17);cr.curve_to(-58,17,-57,-14,-36,-15)
-        cr.curve_to(-37,-44,7,-46,14,-20)
-        cr.curve_to(46,-29,55,17,27,17);cr.close_path();cr.fill()
+        # Sculpted volumetric cloud with soft rim depth
+        cr.move_to(-35,18);cr.curve_to(-58,18,-57,-14,-35,-15)
+        cr.curve_to(-36,-44,8,-47,15,-20)
+        cr.curve_to(48,-28,55,18,26,18);cr.close_path()
+        color(cr,fg,.96);cr.fill_preserve()
+        color(cr,accent,.32);cr.set_line_width(2.6);cr.stroke()
         color(cr,accent);cr.set_line_width(5)
         if kind=='rain':
-            for xx in (-25,-4,17):cr.move_to(xx,28);cr.line_to(xx-5,40)
+            for xx,yy in ((-24,28),(-4,32),(16,28)):
+                cr.move_to(xx,yy);cr.line_to(xx-6,yy+13)
             cr.stroke()
         elif kind=='snow':
-            cr.set_line_width(2.5)
-            for xx in (-24,0,24):
+            cr.set_line_width(2.6)
+            for xx,yy in ((-23,33),(0,37),(23,33)):
                 for a in (0,math.pi/3,2*math.pi/3):
-                    dx,dy=6*math.cos(a),6*math.sin(a)
-                    cr.move_to(xx-dx,34-dy);cr.line_to(xx+dx,34+dy)
+                    dx,dy=6.5*math.cos(a),6.5*math.sin(a)
+                    cr.move_to(xx-dx,yy-dy);cr.line_to(xx+dx,yy+dy)
             cr.stroke()
         elif kind=='storm':
-            cr.move_to(0,21);cr.line_to(-13,40);cr.line_to(-1,40)
-            cr.line_to(-7,56);cr.line_to(18,30);cr.line_to(5,30);cr.close_path();cr.fill()
+            cr.move_to(2,21);cr.line_to(-13,40);cr.line_to(-1,40)
+            cr.line_to(-8,57);cr.line_to(18,30);cr.line_to(5,30);cr.close_path();cr.fill()
         elif kind=='fog':
-            for yy,ww in ((28,32),(39,22)):
+            cr.set_line_width(4.2)
+            for yy,ww in ((28,33),(39,23)):
                 cr.move_to(-ww,yy);cr.line_to(ww,yy)
             cr.stroke()
     cr.restore()
 
 
 def weather_face(cr, data, colors, offline=False, *, panel=False):
-    """Two-column full face. Desktop stays transparent, the popup adds a detail strip."""
+    """Serpantinum-inspired weather face adapted to Let palettes. Desktop stays transparent."""
     _, surface, raised, accent, fg, muted = colors
     day = data.get('day', True)
     kind, description = weather_condition(data.get('code'), day)
@@ -201,57 +212,124 @@ def weather_face(cr, data, colors, offline=False, *, panel=False):
         cr.select_font_face('Google Sans', cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
         cr.set_font_size(size)
         fitted = size * width / max(1, cr.text_extents(value).x_advance)
-        cr.set_font_size(min(size, max(14, fitted)))
-        if fitted < 14:
+        cr.set_font_size(min(size, max(13, fitted)))
+        if fitted < 13:
             value = value[:32]
             while value and cr.text_extents(value + '…').x_advance > width:
                 value = value[:-1]
             value += '…'
         cr.move_to(x - cr.text_extents(value).x_advance if right else x, y)
         cr.text_path(value)
-        color(cr, surface, .6); cr.set_line_width(2); cr.stroke_preserve()
+        color(cr, surface, .65); cr.set_line_width(2.4); cr.stroke_preserve()
         color(cr, fg); cr.fill()
 
     cr.save()
-    color(cr, accent, .15); flower(cr, 47, 45, 44, 8, .2)
-    cr.save(); cr.translate(47, 45); cr.scale(.69, .69)
+    cr.set_line_cap(cairo.LINE_CAP_ROUND)
+
+    # Left hero column: glowing scalloped aura + weather icon + expressive temp + feels-like pill
+    color(cr, accent, .14); flower(cr, 48, 46, 42, 10, .18)
+    color(cr, accent, .26); cr.set_line_width(1.4); cr.arc(48, 46, 37, 0, math.tau); cr.stroke()
+    cr.save(); cr.translate(48, 46); cr.scale(.64, .64)
     weather_icon(cr, 0, 0, kind, day, accent, fg)
     cr.restore()
-    title(degrees(data.get('temperature')), 3, 141, 59, 106)
-    text(cr, 'Feels like ' + degrees(data.get('apparent')), 7, 163, 12, muted)
-    title(data.get('city', 'Weather'), 293, 28, 22, 185, True)
-    detail = f"{description}   ↑{degrees(data.get('high'))}  ↓{degrees(data.get('low'))}" if data else description
-    cr.select_font_face('Google Sans'); cr.set_font_size(12)
-    text(cr, detail, 293 - cr.text_extents(detail).x_advance, 49, 12, muted)
 
+    title(degrees(data.get('temperature')), 6, 138, 56, 104)
+
+    feels_txt = 'Feels ' + degrees(data.get('apparent'))
+    cr.select_font_face('Google Sans', cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
+    cr.set_font_size(10.5)
+    fw = min(102, cr.text_extents(feels_txt).x_advance + 14)
+    color(cr, accent, .14); rounded(cr, 6, 148, fw, 19, 9.5); cr.fill()
+    color(cr, accent, .26); cr.set_line_width(1); rounded(cr, 6, 148, fw, 19, 9.5); cr.stroke()
+    text(cr, feels_txt, 6 + fw / 2, 161, 10.5, fg, center=True)
+
+    # Right header: city, condition & crisp high/low range
+    title(data.get('city', 'Weather'), 294, 27, 21, 184, True)
+    hi, lo = degrees(data.get('high')), degrees(data.get('low'))
+    detail = f"{description}  ·  ↑{hi} ↓{lo}" if data else description
+    cr.select_font_face('Google Sans'); cr.set_font_size(11.5)
+    tw = cr.text_extents(detail).x_advance
+    if tw > 184:
+        detail = f"{description}  ↑{hi} ↓{lo}"
+        tw = cr.text_extents(detail).x_advance
+    text(cr, detail, max(110, 294 - tw), 46, 11.5, muted)
+
+    # Subtle separator rule under header
+    color(cr, accent, .20); cr.set_line_width(1)
+    cr.move_to(116, 56); cr.line_to(294, 56); cr.stroke()
+
+    # Hourly forecast strip with smooth Bezier temperature sparkline
     count = 5 if panel else 4
+    hours = data.get('hourly', [])[:count]
     step = 180 / count
-    for i, hour in enumerate(data.get('hourly', [])[:count]):
-        x = 117 + (i + .5) * step
-        if panel:
-            color(cr, accent, .17 if not i else .065)
-            rounded(cr, x-step/2+2, 73, step-4, 97, 16); cr.fill()
-        text(cr, degrees(hour['temperature']), x, 94, 13, fg, center=True)
+    temps = [h.get('temperature') for h in hours if h.get('temperature') is not None]
+    t_min = min(temps) if temps else 0
+    t_max = max(temps) if temps else 1
+    t_span = max(1.0, t_max - t_min)
+
+    pts = []
+    for i, hour in enumerate(hours):
+        x = 115 + (i + .5) * step
+        temp_v = hour.get('temperature')
+        norm = 0.5 if temp_v is None else (temp_v - t_min) / t_span
+        py = 104 - norm * 14
+        pts.append((x, py))
+
+        # Active "Now" capsule (and subtle slot capsules in panel mode)
+        if i == 0 or panel:
+            color(cr, accent, .17 if i == 0 else .065)
+            rounded(cr, x - step / 2 + 2.5, 64, step - 5, 103, 14); cr.fill()
+            if i == 0:
+                color(cr, accent, .32); cr.set_line_width(1)
+                rounded(cr, x - step / 2 + 2.5, 64, step - 5, 103, 14); cr.stroke()
+
+        text(cr, degrees(temp_v), x, 82, 12.5, fg if i == 0 else muted, center=True)
+
         symbol, _ = weather_condition(hour.get('code'), hour.get('day', True))
-        cr.save(); cr.translate(x, 120); cr.scale(.25, .25)
+        cr.save(); cr.translate(x, 127); cr.scale(.23, .23)
         weather_icon(cr, 0, 0, symbol, hour.get('day', True), accent, fg)
         cr.restore()
-        text(cr, hour['time'][11:16], x, 154, 10, accent if not i else muted, center=True)
-    if data and not data.get('hourly'):
-        text(cr, 'Hourly forecast unavailable', 206, 120, 11, muted, center=True)
+
+        rain = hour.get('rain')
+        time_lbl = hour['time'][11:16]
+        if rain is not None and rain >= 15:
+            text(cr, f'{round(rain)}%', x, 148, 8.5, accent, center=True)
+        text(cr, time_lbl, x, 161, 9.5, accent if i == 0 else muted, center=True)
+
+    # Draw smooth connecting temperature trend sparkline across hourly slots
+    if len(pts) >= 2:
+        cr.new_path()
+        cr.move_to(*pts[0])
+        for i in range(len(pts) - 1):
+            x0, y0 = pts[i]
+            x1, y1 = pts[i + 1]
+            mx = (x0 + x1) / 2
+            cr.curve_to(mx, y0, mx, y1, x1, y1)
+        color(cr, accent, .72); cr.set_line_width(2); cr.stroke()
+        for idx, (px, py) in enumerate(pts):
+            color(cr, surface); cr.arc(px, py, 3.6, 0, math.tau); cr.fill()
+            color(cr, accent if idx == 0 else fg, .95); cr.arc(px, py, 2.3, 0, math.tau); cr.fill()
+
+    if data and not hours:
+        text(cr, 'Hourly forecast unavailable', 206, 118, 11, muted, center=True)
+
     if panel and data:
-        color(cr, raised); rounded(cr, 4, 181, 292, 40, 16); cr.fill()
         humidity = data.get('humidity')
         rain = next(iter(data.get('hourly', ())), {}).get('rain')
-        info = [('Wind', f"{data['wind']:.1f} m/s" if data.get('wind') is not None else '—'),
-                ('Humidity', f'{humidity:.0f}%' if humidity is not None else '—'),
-                ('Precip · next hour', f'{rain:.0f}%' if rain is not None else '—')]
+        info = [
+            ('Wind', f"{data['wind']:.1f} m/s" if data.get('wind') is not None else '—'),
+            ('Humidity', f'{humidity:.0f}%' if humidity is not None else '—'),
+            ('Precip · 1h', f'{rain:.0f}%' if rain is not None else '—'),
+        ]
         for i, (name, value) in enumerate(info):
-            x = 54 + i*96
-            text(cr, name, x, 195, 9, muted, center=True)
-            text(cr, value, x, 212, 13, accent, center=True)
+            bx = 6 + i * 97
+            color(cr, raised, .96); rounded(cr, bx, 178, 92, 42, 14); cr.fill()
+            color(cr, accent, .18); cr.set_line_width(1); rounded(cr, bx, 178, 92, 42, 14); cr.stroke()
+            text(cr, name, bx + 46, 193, 9, muted, center=True)
+            text(cr, value, bx + 46, 211, 13, accent, center=True)
+
     credit = 'Offline · last reading' if offline and data else 'Open-Meteo'
-    text(cr, credit, 150, 236 if panel else 185, 8, muted, center=True)
+    text(cr, credit, 150, 234 if panel else 184, 8, muted, center=True)
     cr.restore()
 
 
@@ -493,31 +571,78 @@ class Surface:
         cr.restore()
 
     def draw_analog_clock(self, cr, w, h, now):
-        surface, _, accent, fg, muted = self.app.colors[1:]
+        surface, raised, accent, fg, muted = self.app.colors[1:]
         cr.save(); cr.translate(w/2, h/2)
         cr.set_line_cap(cairo.LINE_CAP_ROUND)
-        # Twelve soft scallops, each centred on an hour mark.
+        # Twelve-lobe Material You scalloped dial with soft translucent depth (transparent corners)
         for i in range(361):
             angle = math.radians(i)
-            radius = 115 + 5*math.cos(12*angle)
+            radius = 115 + 5.5*math.cos(12*angle)
             cr.line_to(radius*math.sin(angle), -radius*math.cos(angle))
-        cr.close_path(); color(cr, accent, .9); cr.set_line_width(6); cr.stroke()
+        cr.close_path()
+        color(cr, surface, .26); cr.fill_preserve()
+        color(cr, accent, .92); cr.set_line_width(4.5); cr.stroke()
+
+        # Subtle precision inner ring
+        color(cr, accent, .24); cr.set_line_width(1.2)
+        cr.arc(0, 0, 104, 0, math.tau); cr.stroke()
+
+        # 60 calibrated ticks + tapered pill hour indices + bold cardinal numerals
         for i in range(60):
             angle = math.tau*i/60
+            sa, ca = math.sin(angle), -math.cos(angle)
             if i % 15 == 0:
-                text(cr, str(i//5 or 12), 89*math.sin(angle), 8-89*math.cos(angle), 23, fg, center=True)
+                cr.select_font_face('Google Sans', cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
+                cr.set_font_size(24)
+                val = str(i//5 or 12)
+                ext = cr.text_extents(val)
+                tx = 85*sa - ext.width/2 - ext.x_bearing
+                ty = 85*ca + ext.height/2
+                cr.move_to(tx, ty); cr.text_path(val)
+                color(cr, surface, .75); cr.set_line_width(3); cr.stroke_preserve()
+                color(cr, fg); cr.fill()
+            elif i % 5 == 0:
+                cr.save(); cr.rotate(angle)
+                color(cr, accent, .95); cr.set_line_width(4.2)
+                cr.move_to(0, -90); cr.line_to(0, -100); cr.stroke()
+                cr.restore()
             else:
-                color(cr, accent if not i%5 else muted, 1 if not i%5 else .65)
-                cr.arc(97*math.sin(angle), -97*math.cos(angle), 4 if not i%5 else 1.35, 0, math.tau)
-                cr.fill()
-        for turn, length, thickness, shade in (((now.hour+now.minute/60)/12, 56, 17, accent),
-                                               (now.minute/60, 81, 9, fg)):
-            cr.save(); cr.rotate(math.tau*turn)
-            cr.move_to(0, 9); cr.line_to(0, -length)
-            color(cr, surface, .8); cr.set_line_width(thickness+5); cr.stroke_preserve()
-            color(cr, shade); cr.set_line_width(thickness); cr.stroke(); cr.restore()
-        color(cr, surface); cr.arc(0, 0, 11, 0, math.tau); cr.fill()
-        color(cr, accent); cr.arc(0, 0, 6, 0, math.tau); cr.fill()
+                color(cr, muted, .55)
+                cr.arc(97*sa, 97*ca, 1.3, 0, math.tau); cr.fill()
+
+        # Refined date pill tucked inside the lower dial
+        date_txt = now.strftime('%a %d').upper()
+        cr.select_font_face('Google Sans', cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
+        cr.set_font_size(10)
+        dw = cr.text_extents(date_txt).x_advance + 14
+        color(cr, accent, .16); rounded(cr, -dw/2, 34, dw, 18, 9); cr.fill()
+        color(cr, accent, .36); cr.set_line_width(1); rounded(cr, -dw/2, 34, dw, 18, 9); cr.stroke()
+        text(cr, date_txt, 0, 46.5, 10, accent, center=True)
+
+        # Layered sculpted hands (broad capsule hour hand with bright spine + slender minute hand)
+        hour_turn = (now.hour % 12 + now.minute / 60) / 12
+        min_turn = now.minute / 60
+
+        cr.save(); cr.rotate(math.tau * hour_turn)
+        cr.move_to(0, 10); cr.line_to(0, -54)
+        color(cr, surface, .82); cr.set_line_width(20); cr.stroke_preserve()
+        color(cr, accent); cr.set_line_width(15); cr.stroke()
+        cr.move_to(0, -10); cr.line_to(0, -45)
+        color(cr, fg, .45); cr.set_line_width(3.5); cr.stroke()
+        cr.restore()
+
+        cr.save(); cr.rotate(math.tau * min_turn)
+        cr.move_to(0, 12); cr.line_to(0, -82)
+        color(cr, surface, .82); cr.set_line_width(13); cr.stroke_preserve()
+        color(cr, fg); cr.set_line_width(8.5); cr.stroke()
+        cr.move_to(0, -64); cr.line_to(0, -78)
+        color(cr, accent); cr.set_line_width(3.2); cr.stroke()
+        cr.restore()
+
+        # Layered center pivot medallion
+        color(cr, surface); cr.arc(0, 0, 11.5, 0, math.tau); cr.fill()
+        color(cr, accent); cr.arc(0, 0, 7, 0, math.tau); cr.fill()
+        color(cr, fg); cr.arc(0, 0, 2.6, 0, math.tau); cr.fill()
         cr.restore()
 
     def draw_weather(self,cr,w,h):
@@ -575,56 +700,126 @@ class Surface:
         text(cr, 'Cached · offline' if commits.get('stale') else 'Public authored commits · refreshed every 10 min', 14, h-12, 10, muted)
 
     def draw_music_player(self, cr, w, h, data):
-        accent, fg, muted = self.app.colors[3:6]
+        surface, raised, accent, fg, muted = self.app.colors[1:]
         playing = data.get('status') == 'playing'
-        cr.save(); cr.translate(79, 86)
-        # Die-cut sleeve: scalloped edge, cropped artwork or a grooved vinyl disc.
+        length, position = data.get('length'), data.get('position')
+        progress = min(1.0, max(0.0, position / length)) if (length and position is not None) else 0.0
+
+        # Left: radial progress halo + 12-petal scalloped artwork medallion (or grooved vinyl)
+        cx, cy = 80, 87
+        cr.save(); cr.translate(cx, cy)
+        cr.set_line_cap(cairo.LINE_CAP_ROUND)
+        # Subtle outer progress track halo around sleeve
+        color(cr, muted, .22); cr.set_line_width(3)
+        cr.arc(0, 0, 72, 0, math.tau); cr.stroke()
+        if progress > 0:
+            color(cr, accent, .9); cr.set_line_width(3.4)
+            cr.arc(0, 0, 72, -math.pi/2, -math.pi/2 + math.tau * progress); cr.stroke()
+
+        # 12-petal scalloped sleeve clip
         for i in range(241):
             angle = i*math.tau/240
-            radius = 66+4*math.cos(10*angle)
+            radius = 62 + 3.6*math.cos(12*angle)
             cr.line_to(radius*math.cos(angle), radius*math.sin(angle))
-        cr.close_path(); color(cr, accent); cr.set_line_width(5); cr.stroke_preserve(); cr.clip()
+        cr.close_path()
+        color(cr, surface, .6); cr.fill_preserve()
+        color(cr, accent, .95); cr.set_line_width(3.5); cr.stroke_preserve(); cr.clip()
+
         cover = data.get('cover')
         if cover:
             cw, ch = cover.get_width(), cover.get_height()
-            scale = 142/min(cw, ch)
+            scale = 136/min(cw, ch)
             cr.scale(scale, scale)
             Gdk.cairo_set_source_pixbuf(cr, cover, -cw/2, -ch/2); cr.paint()
+            # Subtle specular rim sheen across top of cover
+            cr.identity_matrix()
         else:
-            for radius in range(30, 67, 7):
-                color(cr, muted, .5); cr.set_line_width(2)
+            # Sculpted grooved vinyl disc with diagonal light sheen & palette center label
+            color(cr, surface, .92); cr.arc(0, 0, 66, 0, math.tau); cr.fill()
+            for radius in range(28, 63, 6):
+                color(cr, muted, .36 if radius % 12 else .52); cr.set_line_width(1.6)
                 cr.arc(0, 0, radius, 0, math.tau); cr.stroke()
+            # Subtle diagonal vinyl light catch
+            color(cr, fg, .10); cr.set_line_width(12)
+            cr.arc(0, 0, 44, -math.pi*.85, -math.pi*.55); cr.stroke()
+            cr.arc(0, 0, 44, math.pi*.15, math.pi*.45); cr.stroke()
             color(cr, accent); cr.arc(0, 0, 22, 0, math.tau); cr.fill()
-            color(cr, self.app.colors[1]); cr.arc(0, 0, 6, 0, math.tau); cr.fill()
+            color(cr, surface); cr.arc(0, 0, 17, 0, math.tau); cr.set_line_width(1.4); cr.stroke()
+            color(cr, surface); cr.arc(0, 0, 5.5, 0, math.tau); cr.fill()
         cr.restore()
+
+        # Small floating play/pause status medallion docked at bottom-right of sleeve
+        bx, by = cx + 45, cy + 45
+        color(cr, surface); cr.arc(bx, by, 14.5, 0, math.tau); cr.fill()
+        color(cr, accent); cr.arc(bx, by, 12.2, 0, math.tau); cr.fill()
+        color(cr, surface)
+        if playing:
+            # Pause bars when actively playing
+            rounded(cr, bx - 4.5, by - 4.8, 3.2, 9.6, 1.4); cr.fill()
+            rounded(cr, bx + 1.3, by - 4.8, 3.2, 9.6, 1.4); cr.fill()
+        else:
+            cr.move_to(bx - 3.5, by - 5.2); cr.line_to(bx + 5.5, by); cr.line_to(bx - 3.5, by + 5.2); cr.close_path(); cr.fill()
+
+        # Right: metadata, status pill, waveform visualizer & Serpantinum wavy scrubber
         cr.save(); cr.translate(168, 0)
-        width = w-184
-        label = {'playing':'NOW PLAYING', 'paused':'PAUSED'}.get(data.get('status'), 'MUSIC PLAYER')
-        text(cr, label, 0, 28, 11, accent)
-        for i, size in enumerate((7,15,10,18,8)):
-            length = size if playing else 4
-            color(cr, accent); rounded(cr, width-40+8*i, 24-length/2, 4, length, 2); cr.fill()
-        for y, value, size, shade in ((65, data.get('title') or data.get('instance') or 'Nothing playing', 24, fg),
-                                      (91, data.get('artist') or data.get('error') or data.get('instance') or 'MPRIS', 15, muted)):
-            cr.select_font_face('Google Sans'); cr.set_font_size(size)
+        width = w - 182
+        status_label = {'playing': 'NOW PLAYING', 'paused': 'PAUSED'}.get(data.get('status'), 'MUSIC PLAYER')
+        cr.select_font_face('Google Sans', cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
+        cr.set_font_size(9.5)
+        pill_w = cr.text_extents(status_label).x_advance + 22
+        color(cr, accent, .18 if playing else .10); rounded(cr, 0, 14, pill_w, 20, 10); cr.fill()
+        color(cr, accent, .95 if playing else .5); cr.arc(10, 24, 3.2, 0, math.tau); cr.fill()
+        text(cr, status_label, 18, 27.5, 9.5, accent)
+
+        # 5-bar stylized audio pulse indicator on top-right
+        for i, size in enumerate((8, 17, 11, 20, 9)):
+            bar_h = size if playing else 4
+            color(cr, accent, .92 if playing else .38)
+            rounded(cr, width - 38 + 8 * i, 24 - bar_h / 2, 4.2, bar_h, 2.1); cr.fill()
+
+        # Expressive bold Track Title + Artist
+        track_title = data.get('title') or data.get('instance') or 'Nothing playing'
+        track_artist = data.get('artist') or data.get('error') or data.get('instance') or 'MPRIS'
+        for y, value, size, shade, bold in ((68, track_title, 22, fg, True),
+                                            (93, track_artist, 14, muted, False)):
+            cr.select_font_face('Google Sans', cairo.FONT_SLANT_NORMAL,
+                                cairo.FONT_WEIGHT_BOLD if bold else cairo.FONT_WEIGHT_NORMAL)
+            cr.set_font_size(size)
             if cr.text_extents(value).width > width:
-                while value and cr.text_extents(value+'…').width > width:
+                while value and cr.text_extents(value + '…').width > width:
                     value = value[:-1]
                 value += '…'
-            text(cr, value, 0, y, size, shade)
-        length, position = data.get('length'), data.get('position')
-        cr.set_line_cap(cairo.LINE_CAP_ROUND); cr.set_line_width(4)
-        color(cr, muted, .4); cr.move_to(0, 121); cr.line_to(width, 121); cr.stroke()
+            cr.move_to(0, y); cr.text_path(value)
+            color(cr, surface, .65); cr.set_line_width(2.2); cr.stroke_preserve()
+            color(cr, shade); cr.fill()
+
+        # Serpantinum-inspired smooth wavy progress bar + glowing circular thumb orb
+        bar_y = 123
+        cr.set_line_cap(cairo.LINE_CAP_ROUND)
+        color(cr, muted, .32); cr.set_line_width(4)
+        cr.move_to(0, bar_y); cr.line_to(width, bar_y); cr.stroke()
         if length and position is not None:
-            end = round(width*min(1, position/length))
-            color(cr, accent)
-            for i in range(end+1):
-                cr.line_to(i, 121 + (4*math.sin(i*.26) if playing else 0))
-            cr.stroke(); cr.move_to(end, 111); cr.line_to(end, 131); cr.stroke()
+            end = round(width * progress)
+            cr.new_path()
+            for i in range(end + 1):
+                wy = bar_y + (4.2 * math.sin(i * .24) if playing else 0)
+                if i:
+                    cr.line_to(i, wy)
+                else:
+                    cr.move_to(i, wy)
+            color(cr, accent); cr.set_line_width(4.2); cr.stroke()
+            # Glowing circular scrub handle
+            ty = bar_y + (4.2 * math.sin(end * .24) if playing else 0)
+            color(cr, surface); cr.arc(end, ty, 7.5, 0, math.tau); cr.fill()
+            color(cr, accent); cr.arc(end, ty, 5.2, 0, math.tau); cr.fill()
+            color(cr, fg); cr.arc(end, ty, 2.0, 0, math.tau); cr.fill()
+
         def stamp(value):
             return '—' if value is None else f'{int(value)//60}:{int(value)%60:02}'
-        text(cr, stamp(position), 0, 151, 12, muted)
-        text(cr, stamp(length), width-44, 151, 12, muted)
+        text(cr, stamp(position), 0, 152, 11.5, fg if playing else muted)
+        end_lbl = stamp(length)
+        cr.select_font_face('Google Sans'); cr.set_font_size(11.5)
+        text(cr, end_lbl, width - cr.text_extents(end_lbl).x_advance, 152, 11.5, muted)
         cr.restore()
 
     def draw_system_uptime(self, cr, w, h, data):
@@ -792,37 +987,92 @@ class Surface:
             else:
                 fitted_text(cr,data.get('label','Server'),14,h-22,12,muted,w-28)
             return
-        if kind=='server_containers':
-            docker=data.get('docker') or {}
+        from server_popup import container_list, container_state, docker_summary, draw_rack
+        docker = data.get('docker') or {}
+        rows = container_list(docker) if docker.get('available') else []
+
+        def service_label(value, x, y, size, shade, width):
+            # Keep long service names legible without shrinking the entire row.
+            cr.select_font_face('Google Sans')
+            cr.set_font_size(size)
+            if cr.text_extents(value).x_advance > width:
+                value = value[:32]
+                while value and cr.text_extents(value+'…').x_advance > width:
+                    value = value[:-1]
+                value += '…'
+            text(cr, value, x, y, size, shade)
+
+        def service(row, x, y, width, compact):
+            state = container_state(row)
+            active = state in ('healthy', 'running')
+            error = state in ('unhealthy', 'restarting', 'dead')
+            shade = accent if active or error else muted
+            rounded(cr, x, y, width, 26, 12)
+            color(cr, shade, .24 if error else .10)
+            cr.fill()
+            if error:
+                text(cr, '!', x+11, y+17, 15, fg, center=True)
+            else:
+                cr.arc(x+11, y+13, 3, 0, math.tau)
+                color(cr, shade)
+                cr.set_line_width(1.5)
+                if active:
+                    cr.fill()
+                else:
+                    cr.stroke()
+            name = str(row.get('name') or row.get('id') or 'Container')
+            service_label(name, x+21, y+17, 12, fg, width-29 if compact else 114)
+            if not compact:
+                fitted_text(cr, state, x+143, y+17, 11, shade, 63)
+                detail = row.get('status') or row.get('service') or row.get('image') or ''
+                service_label(detail, x+212, y+17, 10, muted, width-220)
+
+        if kind == 'server_containers':
             if not docker.get('available'):
-                text(cr,'—',14,85,46,fg);text(cr,'Docker unavailable',14,122,13,muted);return
-            running=number(docker.get('running'))
-            text(cr,str(int(running)) if running is not None else '—',14,82,48,accent)
-            text(cr,'running containers',92,77,14,fg)
-            rows=docker.get('containers') or []
-            for i,row in enumerate(rows[:4]):
-                state=str(row.get('state') or row.get('status') or 'unknown')
-                color(cr,accent if state=='running' else muted,.9);cr.arc(20,109+i*27,3,0,math.tau);cr.fill()
-                fitted_text(cr,str(row.get('name') or row.get('id') or 'Container'),32,114+i*27,12,fg,w-125)
-                fitted_text(cr,state,w-90,114+i*27,10,muted,76)
-            if not rows:text(cr,'No container details',14,123,12,muted)
+                text(cr, '—', 14, 85, 46, fg)
+                text(cr, 'Docker unavailable', 14, 122, 13, muted)
+                return
+            # Rotate through complete pages on the existing ten-second feed cadence.
+            pages = max(1, (len(rows)+4)//5)
+            page = int(time.monotonic()//10) % pages
+            if pages > 1:
+                text(cr, f'{page+1} / {pages}', w-40, 23, 11, accent, center=True)
+            fitted_text(cr, docker_summary(docker), 14, 49, 14, accent, w-28)
+            for i, row in enumerate(rows[page*5:page*5+5]):
+                service(row, 14, 61+i*31, w-28, False)
+            if not rows:
+                text(cr, 'No container details', 14, 112, 13, muted)
             return
-        # Server dashboard: three concentric gauges and independent metric rows.
-        fitted_text(cr,data.get('label','Server'),14,49,21,fg,w-28)
-        root=server._root_filesystem(data) or {}
-        metrics=[('CPU',number((data.get('cpu') or {}).get('percent'))),
-                 ('RAM',number((data.get('memory') or {}).get('percent'))),('DISK',number(root.get('percent')))]
-        cr.set_line_cap(cairo.LINE_CAP_ROUND)
-        for i,(label,value) in enumerate(metrics):
-            radius=55-i*13
-            color(cr,accent,.16);cr.set_line_width(7);cr.arc(76,124,radius,-math.pi/2,math.pi*1.5);cr.stroke()
-            if value is not None:
-                color(cr,accent,1-i*.20);cr.arc(76,124,radius,-math.pi/2,-math.pi/2+math.tau*min(100,value)/100);cr.stroke()
-            text(cr,label,158,87+i*34,11,muted)
-            text(cr,f'{value:.0f}%' if value is not None else '—',228,88+i*34,22,fg)
-        uptime=number((data.get('host') or {}).get('uptime_seconds'))
-        text(cr,'UP '+(server.format_duration(uptime) if uptime is not None else '—'),14,207,11,muted)
-        text(cr,'LIVE · 10s',w-82,207,9,accent)
+
+        uptime = number((data.get('host') or {}).get('uptime_seconds'))
+        text(cr, 'UP '+(server.format_duration(uptime) if uptime is not None else '—'), w-53, 23, 11, muted, center=True)
+        service_label(data.get('label') or 'Server', 14, 48, 20, fg, w-110)
+        if len(rows) > 4:
+            text(cr, f'+{len(rows)-4} more', w-53, 47, 11, accent, center=True)
+        root = server._root_filesystem(data) or {}
+        values = [number((data.get('cpu') or {}).get('percent')),
+                  number((data.get('memory') or {}).get('percent')), number(root.get('percent'))]
+        draw_rack(cr, 6, 48, 92, values, self.app.colors)
+        for i, (label, value) in enumerate(zip(('CPU', 'RAM', 'Disk'), values)):
+            y = 69 + i*29
+            text(cr, label, 107, y, 12, muted)
+            text(cr, server.percent(value), w-35, y, 15, fg, center=True)
+            step = (w-204)/15
+            for j in range(15):
+                rounded(cr, 145+j*step, y-9, step-2, 8, 2)
+                color(cr, accent, .95 if value is not None and j < round(value*.15) else .18)
+                cr.fill()
+        text(cr, 'DOCKER', 14, 150, 11, accent)
+        summary = docker_summary(docker) if docker.get('available') else 'Unavailable'
+        fitted_text(cr, summary, 75, 150, 11, muted, w-90)
+        width = (w-34)/2
+        for i, row in enumerate(rows[:4]):
+            service(row, 14+i%2*(width+6), 158+i//2*30, width, True)
+        if not rows:
+            network = data.get('network') or {}
+            for i, (arrow, key) in enumerate((('↓', 'rx_bytes_per_second'), ('↑', 'tx_bytes_per_second'))):
+                rate = server.format_rate(network[key]) if network.get(key) is not None else '—'
+                fitted_text(cr, f'{arrow}  {rate}', 14+i*(width+6), 189, 15, fg, width)
 
     def draw_live(self,cr,w,h,item):
         # Exact normalized cubic contours exported from AndroidX MaterialShapes.

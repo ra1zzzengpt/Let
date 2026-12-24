@@ -37,3 +37,20 @@ class CommitCacheTests(unittest.TestCase):
             data=json.loads(cache.read_text());data['fetched']=0;cache.write_text(json.dumps(data))
             fetch.side_effect=OSError('offline')
             self.assertEqual(github_commits.load('Example'), (rows, True))
+
+
+class BarCountTests(unittest.TestCase):
+    def test_bar_payload_formats_and_caches_commit_count(self):
+        import json, os, tempfile
+        import github_bar
+        with tempfile.TemporaryDirectory() as root, patch.dict(os.environ, {'XDG_CACHE_HOME': root}):
+            cfg = Path(root) / 'github.json'
+            self.assertEqual(github_bar.bar_payload(cfg)['text'], '')
+            cfg.write_text(json.dumps({'username': 'Example'}))
+            with patch.object(github_bar, 'fetch_commit_count', return_value=412) as fetch:
+                first = github_bar.bar_payload(cfg)
+                second = github_bar.bar_payload(cfg)
+            self.assertEqual(first['text'], '  412')
+            self.assertEqual(second['text'], '  412')
+            fetch.assert_called_once()
+        self.assertEqual(github_bar.format_count(12450), '12.4k')

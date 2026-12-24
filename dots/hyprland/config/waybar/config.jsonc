@@ -162,10 +162,12 @@
     "on-click": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/key_stats.py\""
   },
   "custom/github": {
-    "format": "",
+    "exec": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/github_bar.py\"",
+    "return-type": "json",
+    "interval": 600,
+    "format": "{}",
     "tooltip": true,
-    "on-click": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/popups.py\" github",
-    "tooltip-format": "GitHub activity"
+    "on-click": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/popups.py\" github"
   },
   "hyprland/language": {
     "format": "{}",

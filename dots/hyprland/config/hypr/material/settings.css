@@ -584,3 +584,14 @@ progressbar.sys-bar progress {
   border-radius: 6px;
   background: @primary;
 }
+
+button.display-chip-active {
+  background: @primary;
+  color: @on_primary;
+  font-weight: bold;
+}
+
+button.display-chip-active:hover {
+  background: alpha(@primary, 0.88);
+  color: @on_primary;
+}

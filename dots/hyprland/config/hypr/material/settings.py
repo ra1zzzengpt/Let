@@ -1146,67 +1146,8 @@ class Settings(Gtk.Application):
         self.content.pack_start(preview_card, False, False, 0)
 
     def page_displays(self):
-        self.heading(
-            'Displays',
-            'Change scale per display. Resolution, refresh rate and placement stay with your monitor rules.',
-        )
-        top_blob = self.blob()
-        refresh_btn = self.button('Refresh displays', lambda *_: self.show_page('displays'))
-        top_blob.pack_start(
-            self.setting_row(
-                'Connected displays',
-                'Scale overrides are stored per connector in display-scales.conf',
-                'displays',
-                (refresh_btn,),
-            ),
-            False,
-            False,
-            0,
-        )
-        self.content.pack_start(top_blob, False, False, 0)
-
-        monitors, error = self.read_monitors()
-        if not monitors:
-            card, inner = self.card()
-            inner.pack_start(
-                self.label(error or 'No active Hyprland monitors detected.', 'muted'), False, False, 0
-            )
-            self.content.pack_start(card, False, False, 0)
-            return
-
-        for monitor in monitors:
-            card = self.blob()
-            spec = f"{monitor['width']} × {monitor['height']} · {monitor['refreshRate']:.0f} Hz"
-            badge = Gtk.Label(label=spec)
-            badge.get_style_context().add_class('badge-pill')
-            card.pack_start(
-                self.setting_row(
-                    monitor['name'],
-                    f"Current scale {monitor['scale']:g}",
-                    'displays',
-                    (badge,),
-                ),
-                False,
-                False,
-                0,
-            )
-            card.pack_start(self.divider(), False, False, 0)
-            scale = Gtk.SpinButton.new_with_range(0.75, 3.0, 0.05)
-            scale.set_digits(2)
-            scale.set_value(monitor['scale'])
-
-            def apply(_, name=monitor['name'], control=scale):
-                value = control.get_value()
-                self.work(lambda: backend.set_scale(name, value), f'{name}: scale {value:g} saved.')
-
-            apply_btn = self.button('Apply scale', apply, 'primary-btn')
-            card.pack_start(
-                self.setting_row('Display scale', 'Choose between 0.75 and 3.00', 'scale', (scale, apply_btn)),
-                False,
-                False,
-                0,
-            )
-            self.content.pack_start(card, False, False, 0)
+        import display_manager
+        display_manager.build_page(self)
 
     def preview_context(self):
         return types.SimpleNamespace(
@@ -2666,7 +2607,7 @@ class Settings(Gtk.Application):
             ('Shortcuts', 'Super + I opens Settings · Super + W wallpapers · Super + Shift + W palette', 'appearance'),
             ('Desktop widgets', 'Saved per monitor in ~/.local/state/homelet/widgets.json', 'widgets'),
             ('Lock screen layout', 'Saved separately in ~/.local/state/homelet/lock-widgets.json', 'lockscreen'),
-            ('Display & Waybar state', 'display-scales.conf and Waybar backups in ~/.local/state/homelet/', 'about'),
+            ('Display & Waybar state', 'displays.lua, display-scales.conf and Waybar backups in ~/.local/state/homelet/', 'about'),
         ]
         blob = self.blob()
         for idx, (title, desc, icon) in enumerate(rows):

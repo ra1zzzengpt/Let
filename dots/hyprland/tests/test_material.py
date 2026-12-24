@@ -150,6 +150,24 @@ class MaterialTest(unittest.TestCase):
         self.run_update()
         self.assertNotIn(key, json.loads(self.bar.read_text())['modules-right'])
 
+    def test_mic_indicator_added_once_next_to_microphone_and_can_be_hidden(self):
+        key = 'custom/mic-indicator'
+        config = json.loads(self.bar.read_text())
+        del config[key]
+        config['modules-right'].remove(key)
+        self.bar.write_text(json.dumps(config))
+        self.run_update()
+        updated = json.loads(self.bar.read_text())
+        self.assertEqual(updated['modules-right'].count(key), 1)
+        self.assertEqual(
+            updated['modules-right'].index(key) + 1,
+            updated['modules-right'].index('pulseaudio#microphone'),
+        )
+        updated['modules-right'].remove(key)
+        self.bar.write_text(json.dumps(updated))
+        self.run_update()
+        self.assertNotIn(key, json.loads(self.bar.read_text())['modules-right'])
+
     def test_wireless_added_once_and_can_be_hidden(self):
         key = 'custom/wireless-battery'
         config = json.loads(self.bar.read_text())

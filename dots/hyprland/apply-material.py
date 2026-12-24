@@ -53,6 +53,13 @@ LEGACY = {
     'hypr/material/settings_backend.py': {
         'aa64b19e2d66fdc74ce76eb7e7fc6f1a0efd052ecf8213a654a2470c9e7b285b',
         'dfa70d656423ab21ec48e8e6d5eaff079522fe3e224db109fdf05e226f34737e',
+        'e52d284b8ca6a6bc7a3aeba784c0e9b1491a659e491066f867ab83caa22e51cb',
+    },
+    'hypr/material/display_settings.lua': {
+        'd124bfc795d039401b22089bc0961a7343e0acf0357b8d6b0a8d4b8b15094428',
+    },
+    'hypr/material/display_manager.py': {
+        'db15a6c5b0396a8d1d9d2d869f160293bc78396ebb37fe8a43bb04d5855d9ea4',
     },
     'hypr/material/widget_feeds.py': {'076eb50244a8a738c21c692fdf706db96743f6d62a4eed23d9411ffc49ae620a'},
     'hypr/material/widget_layout.py': {'2052221b40348f8f62d62f851a045b626952b400742fc9c2bbc40bf846f9f240'},
@@ -99,6 +106,7 @@ LEGACY = {
         '3b3ea5950f58bc72eaf1ab57db431d452842aaec72c45e45c0c98d875a3f2d5a',
         '55807c290b83b34651644c9ee87323b0347787a90dcee4c40b8b95beaaf657e0',
         '01ac853d4a61280ed8004df2f2f80956886ccaca4436a64d8490c7dc304aec0b',
+        '217194316e7bc7e0712f8a98007278a99a3c5f792e8fd5d6769a169c3f28abbc',
     },
     'waybar/workspaces.py': {
         '77ddf0f4f53bc76739491e0ea9da550e4905af0d06c32718cf3db5438ce0928c',
@@ -163,6 +171,7 @@ LEGACY = {
     'hypr/material/settings.css': {
         '4407e9459579f073f4fe2a8f0572ddd8373de3ef9454cea33c72321db97411df',
         '4d8adaa8e793cb9fc2c3c1ebefc354ed6947f763f178cd2ed9944f6f1e50240d',
+        '9fc1b7ae9e3d4931998f6308728d2522cce32fc03f14f8fb56f7e54681d5cfd3',
     },
     'hypr/material/service_previews.py': {
         '6ca2a768495be28b4a01b4f4e0ec5e72445221bfe239e83233959f609f95322e',
@@ -176,6 +185,7 @@ LEGACY = {
         '754d4488766ed7c05bc7f6e1271b7651b1e4ab620a6420b7ee8421af83c9fce0',
         'b91b9bae5c9b44900859b98199bd21e22a0897c198f4cd7190a6f12adcb71d3a',
         '1cf93b60e665e9af3de2446929c11d41d2deda037abec97bb533c7590487f5bc',
+        'a64828c5300407f0a4ac2339921f5d7c543a6a3e4d021520178377c337b5e07a',
     },
     'hypr/material/system_settings.py': {
         '6ada14f0df0006302755de32245bde27c764909248e48a8546729f8558eea764',
@@ -189,6 +199,7 @@ LEGACY = {
         '952416df7cbb467ab770bd0899abb013237f399d4ee00fd58e84757f577d812d',
         'aeeb3912bb62317ade902b600505459173e455cdc7029eb7457ad5cf5d63145a',
         '19714fd4fc5ed85d3c0fe3ec15050d67be21340a4cdf97ad3d10256c3ad63e25',
+        '175f06c606726a8c1aac931f290c7edd2c03a218f1444601b080c7adf2aed924',
     },
     'waybar/gpu.frag': {
         'f99992a28093ca7b29ef7a2ad021ac3326a9040206b6bf585c8963dfcfc66faf',
@@ -437,6 +448,15 @@ def changes(config, state, tag=None):
                 if not any(mic in items for items in sections):
                     items = next((items for items in sections if 'pulseaudio' in items), current.setdefault('modules-right', []))
                     items.insert(items.index('pulseaudio') if 'pulseaudio' in items else len(items), mic)
+            mic_ind = 'custom/mic-indicator'
+            if mic_ind not in current:
+                current[mic_ind] = theme[mic_ind]
+                sections = [current.get(key, []) for key in ('modules-left', 'modules-center', 'modules-right')]
+                if not any(mic_ind in items for items in sections):
+                    items = next((items for items in sections if mic in items),
+                                 next((items for items in sections if 'pulseaudio' in items), current.setdefault('modules-right', [])))
+                    anchor = items.index(mic) if mic in items else (items.index('pulseaudio') if 'pulseaudio' in items else len(items))
+                    items.insert(anchor, mic_ind)
             wireless = 'custom/wireless-battery'
             if wireless not in current:
                 current[wireless] = theme[wireless]

@@ -26,6 +26,7 @@
     "network",
     "bluetooth",
     "custom/wireless-battery",
+    "custom/mic-indicator",
     "pulseaudio#microphone",
     "pulseaudio",
     "backlight",
@@ -116,6 +117,15 @@
       "clock#time",
       "custom/weather"
     ]
+  },
+  "custom/mic-indicator": {
+    "exec": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/mic_indicator.py\"",
+    "return-type": "json",
+    "restart-interval": 3,
+    "exec-on-event": false,
+    "tooltip": true,
+    "on-click": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/popups.py\" microphone",
+    "on-click-right": "pactl set-source-mute @DEFAULT_SOURCE@ toggle"
   },
   "pulseaudio#microphone": {
     "target": "source",

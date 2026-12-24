@@ -79,7 +79,7 @@ window#waybar { background: transparent; color: @text; }
 #custom-notifications.unavailable, #custom-ssh.offline { color: #8f8f8f; }
 #custom-ssh.warn { color: #d4d4d4; }
 #pulseaudio.muted, #network.disconnected, #bluetooth.disabled { color: #9e9e9e; }
-#pulseaudio.microphone { color: @primary; }
+#pulseaudio.microphone { color: @primary; padding: 0 8px 0 3px; margin-left: 0; }
 #pulseaudio.microphone.source-muted { color: @error; }
 tooltip { background: @surface; border: 1px solid @outline; border-radius: 16px; }
 tooltip label { color: @text; padding: 8px 12px; }
@@ -182,7 +182,7 @@ window#waybar box:hover > label.module,
 #custom-settings:hover, #custom-session:hover, #custom-media-control:hover, #custom-media-title:hover,
 #custom-ssh:hover, #custom-github:hover, #custom-activity:hover, #custom-keys:hover,
 #language:hover, #custom-vpn:hover, #network:hover, #bluetooth:hover,
-#custom-wireless-battery:hover, #pulseaudio:hover, #backlight:hover, #battery:hover,
+#custom-wireless-battery:hover, #custom-mic-indicator:hover, #pulseaudio:hover, #backlight:hover, #battery:hover,
 #custom-notifications:hover, #workspaces label:hover, #tray > *:hover {
     background-color: mix(@surface, @primary, 0.28);
     box-shadow: inset 0 0 0 1px alpha(@primary, 0.36);
@@ -194,4 +194,12 @@ window#waybar box:hover > label.module,
 }
 #custom-power:hover, window#waybar box:hover > #custom-power { background-color: shade(@primary, 1.18); }
 #custom-recording:hover, window#waybar box:hover > #custom-recording { background-color: #783e3c; }
+#custom-mic-indicator {
+    padding: 0 2px 0 8px;
+    margin: 0 0 0 1px;
+    border-radius: 16px 0 0 16px;
+    font-size: 9px;
+}
+#custom-mic-indicator.active { color: #5ce68a; }
+#custom-mic-indicator.idle { color: #f06e6e; }
 #tray > * { border-radius: 12px; }

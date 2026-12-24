@@ -6,7 +6,7 @@ from wifi_popup import label
 
 
 class AudioPanel:
-    def __init__(self, box, app=None, *, compact=False, capture=False):
+    def __init__(self, box, app=None, *, compact=False, capture=False, streams_page=None):
         self.capture = capture
         self.endpoint, self.stream = ('source', 'source-output') if capture else ('sink', 'sink-input')
         self.compact = compact
@@ -56,7 +56,8 @@ class AudioPanel:
         self.move_apps.set_active(True)
         if not capture:
             box.pack_start(self.move_apps, False, False, 0)
-        box.pack_start(label('Microphone streams' if capture else 'Applications', 'section'), False, False, 0)
+        if streams_page is None:
+            box.pack_start(label('Microphone streams' if capture else 'Applications', 'section'), False, False, 0)
         scroll = Gtk.ScrolledWindow()
         self.scroll = scroll
         scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
@@ -65,7 +66,8 @@ class AudioPanel:
         scroll.set_propagate_natural_height(True)
         self.apps_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         scroll.add(self.apps_box)
-        box.pack_start(scroll, True, True, 0)
+        stream_host = box if streams_page is None else streams_page
+        stream_host.pack_start(scroll, True, True, 0)
         self.status = Gtk.Label(xalign=0, wrap=True)
         self.status.set_max_width_chars(45 if compact else 55)
         self.status.get_style_context().add_class('muted')

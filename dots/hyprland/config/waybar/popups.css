@@ -115,8 +115,64 @@ button.network-larp:hover, button.network-larp:focus { opacity: 1; }
 .clock-tabs button:checked { background: @primary; }
 .clock-tabs button:checked label { color: @on_primary; }
 .clock-tabs button:focus { box-shadow: inset 0 0 0 1px @primary; }
-.clock-local-time { font-size: 30px; font-weight: 600; color: @primary; font-feature-settings: "tnum"; }
-.clock-date { background: @raised; border-radius: 20px; padding: 0 16px; font-weight: 500; }
+.clock-local-time { font-size: 34px; font-weight: 600; color: @primary; font-feature-settings: "tnum"; }
+.clock-seconds { font-size: 15px; font-weight: 600; color: @muted; font-feature-settings: "tnum"; }
+.clock-date { background: @raised; border-radius: 20px; padding: 4px 16px; font-weight: 500; }
+.clock-world-tile { background: @raised; border-radius: 16px; padding: 8px 6px; }
+.clock-world-time { font-size: 14px; font-weight: bold; color: @primary; font-feature-settings: "tnum"; }
+.clock-active-pill { background: alpha(@primary, 0.14); border: 1px solid alpha(@primary, 0.25); border-radius: 16px; padding: 8px 12px; }
+.clock-active-pill label { color: @primary; font-size: 12px; font-weight: bold; }
+.clock-active-pill:hover { background: alpha(@primary, 0.24); }
+
+/* Turntable and forecast share a single toolbar with the window close button. */
+.popup-heading { color: @text; font-size: 19px; font-weight: bold; }
+.media-title { font-size: 21px; font-weight: bold; color: @text; }
+.media-artist { font-size: 14px; color: @primary; font-weight: 500; }
+.media-pill { background: alpha(@surface, .68); color: @muted; padding: 5px 10px; border-radius: 14px; font-size: 11px; }
+.media-times label { color: @muted; font-size: 12px; font-weight: bold; font-feature-settings: "tnum"; }
+.media-controls button { background: alpha(@primary, .12); min-width: 36px; min-height: 36px; padding: 0; border-radius: 24px; }
+.media-controls .media-aux { background: transparent; }
+.media-controls button:hover, .media-controls .media-aux-on { background: alpha(@primary, .24); }
+.media-controls .media-aux-on image { color: @primary; }
+.media-controls .media-play { min-height: 46px; min-width: 46px; background: @primary; }
+.media-controls .media-play:hover { background: shade(@primary, 1.12); }
+.media-controls .media-play image { color: @on_primary; }
+.media-controls button:disabled, .weather-nav-btn:disabled { opacity: .38; }
+.media-tabs { padding: 4px; background: @raised; border-radius: 20px; }
+.media-tabs button { background: transparent; min-width: 72px; min-height: 20px; padding: 6px 14px; border-radius: 17px; }
+.media-tabs button:hover { background: alpha(@primary, .10); }
+.media-tabs button:checked { background: @primary; }
+.media-tabs button:checked label { color: @on_primary; font-weight: bold; }
+.media-popup combobox button { padding: 4px 10px; }
+.media-popup .audio-hero { padding: 10px 16px; }
+.media-popup .volume-value { font-size: 30px; }
+.media-popup .audio-hero button { background: alpha(@primary, .12); padding: 5px 16px; }
+.media-popup .audio-hero button:hover { background: alpha(@primary, .22); }
+.media-popup .audio-hero scale { padding: 3px 0; }
+.media-popup .audio-hero scale trough, .media-popup .audio-hero scale highlight { min-height: 12px; }
+.media-popup .audio-hero scale slider { min-height: 15px; }
+.weather-date { color: @primary; font-weight: bold; }
+.weather-nav-btn { min-width: 32px; min-height: 32px; padding: 0; border-radius: 18px; }
+.weather-week button { padding: 4px 2px; min-width: 0; border-radius: 18px; background: alpha(@raised, .62); }
+.weather-week button:hover, .weather-nav-btn:hover { background: alpha(@primary, .12); }
+.weather-week button:checked { background: alpha(@primary, .18); border-color: alpha(@primary, .52); }
+.weather-week button:focus { border-color: @primary; }
+.srv-header { background: @raised; border-radius: 20px; padding: 12px 14px; }
+.srv-hostname { font-size: 18px; font-weight: bold; color: @text; }
+.srv-icon-btn { min-width: 38px; padding: 8px 10px; border-radius: 16px; font-size: 15px; }
+.srv-card { background: @raised; border-radius: 20px; padding: 14px 16px; }
+.srv-section { color: @muted; font-size: 10px; font-weight: bold; }
+.srv-pill { background: alpha(@primary, 0.16); color: @primary; border-radius: 12px; padding: 3px 10px; font-size: 11px; font-weight: bold; }
+.srv-subrow { background: alpha(@surface, 0.65); border-radius: 12px; padding: 7px 10px; }
+.srv-container { background: @raised; border-radius: 17px; padding: 10px 14px; }
+.srv-container .muted { font-size: 12px; }
+.srv-alert { color: @surface; background: @primary; }
+.srv-idle { color: @muted; background: alpha(@muted, 0.1); }
+.srv-link, .srv-service { padding: 4px 9px; min-height: 20px; border-radius: 13px; background: @surface; }
+.srv-link label { color: @primary; font-weight: bold; }
+.srv-service:hover, .srv-link:hover { background: alpha(@primary, 0.16); }
+.srv-card progressbar trough { background: @surface; min-height: 7px; border-radius: 4px; }
+.srv-card progressbar progress { background: @primary; min-height: 7px; border-radius: 4px; }
 .clock-hero { background: @raised; border-radius: 22px; padding: 22px 12px; }
 .clock-caption { color: @muted; font-size: 11px; }
 .clock-digits { font-family: 'Google Sans', sans-serif; font-size: 48px; font-weight: 500; color: @primary; }

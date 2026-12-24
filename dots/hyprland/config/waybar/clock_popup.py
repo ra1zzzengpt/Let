@@ -1,9 +1,14 @@
-"""Local clock, timer and stopwatch for the Waybar time popup."""
-from datetime import datetime
+"""Local clock, calendar, world times, timer, stopwatch and focus for the Waybar time popup."""
+import calendar
+from datetime import datetime, timezone, timedelta
 import math
 import subprocess
 import threading
 import time
+try:
+    from zoneinfo import ZoneInfo
+except ImportError:
+    ZoneInfo = None
 
 import cairo
 from gi.repository import Gtk, GLib, Pango
@@ -12,8 +17,141 @@ import palettes
 from timekeeper import Timekeeper, duration_text
 
 
+WORLD_ZONES = (
+    ('UTC', 'UTC', 0),
+    ('London', 'Europe/London', 0),
+    ('New York', 'America/New_York', -5),
+    ('Tokyo', 'Asia/Tokyo', 9),
+)
+
+
+def _zone_time(now_utc, tz_name, fallback_offset):
+    if ZoneInfo is not None:
+        try:
+            return now_utc.astimezone(ZoneInfo(tz_name)).strftime('%H:%M')
+        except Exception:
+            pass
+    return (now_utc + timedelta(hours=fallback_offset)).strftime('%H:%M')
+
+
+def draw_day_progress(cr, w, h, now, colors):
+    """Draw Day & Year progress card with crisp markers."""
+    _, surface, raised, accent, fg, muted = colors
+    ar, ag, ab = (int(accent[i:i + 2], 16) / 255 for i in (1, 3, 5))
+
+    def ink(hex_c, a=1.0):
+        cr.set_source_rgba(*(int(hex_c[i:i + 2], 16) / 255 for i in (1, 3, 5)), a)
+
+    def rrect(x, y, rw, rh, rad):
+        cr.new_sub_path()
+        for cx, cy, a in ((x+rw-rad, y+rad, -math.pi/2), (x+rw-rad, y+rh-rad, 0),
+                          (x+rad, y+rh-rad, math.pi/2), (x+rad, y+rad, math.pi)):
+            cr.arc(cx, cy, rad, a, a + math.pi/2)
+        cr.close_path()
+
+    rrect(0, 0, w, h, 18)
+    ink(raised); cr.fill_preserve()
+    ink(fg, .06); cr.set_line_width(1); cr.stroke()
+
+    elapsed_s = now.hour * 3600 + now.minute * 60 + now.second
+    frac = elapsed_s / 86400.0
+    rem_s = max(0, 86400 - elapsed_s)
+    rem_h, rem_m = divmod(rem_s // 60, 60)
+    iso_week = now.isocalendar().week
+    yday = now.timetuple().tm_yday
+    ydays = 366 if calendar.isleap(now.year) else 365
+
+    cr.select_font_face('Google Sans', cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
+    cr.set_font_size(10)
+    ink(muted); cr.move_to(14, 20); cr.show_text(f'DAY PROGRESS  ·  W{iso_week:02d}  ·  {yday}/{ydays}')
+
+    pct_txt = f'{frac * 100:.0f}%'
+    ext = cr.text_extents(pct_txt)
+    ink(accent); cr.move_to(w - 14 - ext.x_advance, 20); cr.show_text(pct_txt)
+
+    # Progress bar track with 6h/12h/18h dividers
+    bx, by, bw, bh = 14, 30, w - 28, 10
+    rrect(bx, by, bw, bh, 5)
+    ink(surface); cr.fill()
+    fill_w = max(8, bw * frac)
+    rrect(bx, by, fill_w, bh, 5)
+    g = cairo.LinearGradient(bx, 0, bx + fill_w, 0)
+    g.add_color_stop_rgba(0, ar, ag, ab, .55)
+    g.add_color_stop_rgba(1, ar, ag, ab, 1.0)
+    cr.set_source(g); cr.fill()
+
+    for q in (0.25, 0.5, 0.75):
+        qx = bx + bw * q
+        ink(surface, .7); cr.set_line_width(1.2)
+        cr.move_to(qx, by); cr.line_to(qx, by + bh); cr.stroke()
+
+    cr.select_font_face('Google Sans', cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_NORMAL)
+    cr.set_font_size(10.5)
+    ink(muted); cr.move_to(14, h - 10); cr.show_text(f'{rem_h}h {rem_m:02d}m left today')
+    tz_label = now.astimezone().tzname() or ''
+    if tz_label:
+        ext = cr.text_extents(tz_label)
+        ink(muted, .8); cr.move_to(w - 14 - ext.x_advance, h - 10); cr.show_text(tz_label)
+
+
+def draw_mini_calendar(cr, w, h, now, colors):
+    """Draw a compact current-month calendar grid inside the Clock Hub."""
+    _, surface, raised, accent, fg, muted = colors
+
+    def ink(hex_c, a=1.0):
+        cr.set_source_rgba(*(int(hex_c[i:i + 2], 16) / 255 for i in (1, 3, 5)), a)
+
+    def rrect(x, y, rw, rh, rad):
+        cr.new_sub_path()
+        for cx, cy, a in ((x+rw-rad, y+rad, -math.pi/2), (x+rw-rad, y+rh-rad, 0),
+                          (x+rad, y+rh-rad, math.pi/2), (x+rad, y+rad, math.pi)):
+            cr.arc(cx, cy, rad, a, a + math.pi/2)
+        cr.close_path()
+
+    rrect(0, 0, w, h, 18)
+    ink(raised); cr.fill_preserve()
+    ink(fg, .06); cr.set_line_width(1); cr.stroke()
+
+    cr.select_font_face('Google Sans', cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
+    cr.set_font_size(11.5)
+    ink(fg); cr.move_to(14, 22); cr.show_text(now.strftime('%B %Y'))
+
+    cols = ('M', 'T', 'W', 'T', 'F', 'S', 'S')
+    pad_x = 14
+    col_w = (w - 2 * pad_x) / 7
+    cr.set_font_size(9.5)
+    for i, ch in enumerate(cols):
+        cx = pad_x + (i + 0.5) * col_w
+        ext = cr.text_extents(ch)
+        ink(accent if i >= 5 else muted, .85)
+        cr.move_to(cx - ext.width / 2 - ext.x_bearing, 39)
+        cr.show_text(ch)
+
+    weeks = calendar.Calendar().monthdayscalendar(now.year, now.month)
+    row_h = (h - 50) / max(5, len(weeks))
+    for r, week in enumerate(weeks):
+        cy = 50 + r * row_h + row_h / 2
+        for c, day in enumerate(week):
+            if not day:
+                continue
+            cx = pad_x + (c + 0.5) * col_w
+            is_today = (day == now.day)
+            if is_today:
+                ink(accent)
+                cr.arc(cx, cy - 3.5, min(11, row_h * 0.48), 0, math.tau)
+                cr.fill()
+            cr.select_font_face('Google Sans', cairo.FONT_SLANT_NORMAL,
+                                cairo.FONT_WEIGHT_BOLD if is_today else cairo.FONT_WEIGHT_NORMAL)
+            cr.set_font_size(11)
+            txt = str(day)
+            ext = cr.text_extents(txt)
+            ink(surface if is_today else (fg if c < 5 else muted), 1.0 if is_today else 0.92)
+            cr.move_to(cx - ext.width / 2 - ext.x_bearing, cy)
+            cr.show_text(txt)
+
+
 def draw_dial(cr, width, height, now, colors):
-    """Draw a 12-lobed face with each crest aligned to an hour."""
+    """Draw a sculpted 12-lobed Material face with date pill, layered hands and orbiting second orb."""
     _, surface, raised, accent, text, muted = colors
 
     def ink(color, alpha=1):
@@ -24,20 +162,42 @@ def draw_dial(cr, width, height, now, colors):
         cr.arc(x, y, radius, 0, math.tau)
         cr.fill()
 
+    def pill(x, y, w, h, r):
+        cr.new_sub_path()
+        for cx, cy, a in ((x+w-r, y+r, -math.pi/2), (x+w-r, y+h-r, 0), (x+r, y+h-r, math.pi/2), (x+r, y+r, math.pi)):
+            cr.arc(cx, cy, r, a, a + math.pi/2)
+        cr.close_path()
+
     cr.save()
     cr.translate(width / 2, height / 2)
     scale = min(width, height) / 280
     cr.scale(scale, scale)
-    for i in range(360):
+
+    # 12-lobed scalloped dial body with subtle radial highlight & accent rim
+    for i in range(361):
         angle = math.radians(i)
-        radius = 132 + 5 * math.cos(angle * 12)
+        radius = 131 + 5.5 * math.cos(angle * 12)
         cr.line_to(radius * math.cos(angle), radius * math.sin(angle))
     cr.close_path()
     ink(raised)
     cr.fill_preserve()
-    ink(accent, .08)
-    cr.fill()
+    grad = cairo.RadialGradient(0, -44, 12, 0, 0, 136)
+    ar, ag, ab = (int(accent[i:i + 2], 16) / 255 for i in (1, 3, 5))
+    grad.add_color_stop_rgba(0, ar, ag, ab, .15)
+    grad.add_color_stop_rgba(1, ar, ag, ab, .03)
+    cr.set_source(grad)
+    cr.fill_preserve()
+    ink(accent, .36)
+    cr.set_line_width(2)
+    cr.stroke()
 
+    # Subtle inner chapter ring
+    ink(accent, .18)
+    cr.set_line_width(1.2)
+    cr.arc(0, 0, 118, 0, math.tau)
+    cr.stroke()
+
+    cr.set_line_cap(cairo.LINE_CAP_ROUND)
     cr.select_font_face('Google Sans', cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
     cr.set_font_size(25)
     for tick in range(60):
@@ -47,38 +207,63 @@ def draw_dial(cr, width, height, now, colors):
             value = str(tick // 5 or 12)
             bx, by, w, h, *_ = cr.text_extents(value)
             ink(text)
-            cr.move_to(x * 95 - bx - w / 2, y * 95 - by - h / 2)
+            cr.move_to(x * 92 - bx - w / 2, y * 92 - by - h / 2)
             cr.show_text(value)
         elif tick % 5 == 0:
-            ink(accent)
-            dot(x * 95, y * 95, 4)
-        ink(muted, .65 if tick % 5 == 0 else .32)
-        dot(x * 116, y * 116, 2 if tick % 5 == 0 else 1.15)
+            cr.save(); cr.rotate(angle)
+            ink(accent, .9)
+            cr.set_line_width(4.2)
+            cr.move_to(0, -96); cr.line_to(0, -106); cr.stroke()
+            cr.restore()
+        else:
+            ink(muted, .42)
+            dot(x * 110, y * 110, 1.3)
 
-    cr.set_line_cap(cairo.LINE_CAP_ROUND)
+    # Compact date pill inside lower dial
+    date_txt = now.strftime('%a %d').upper()
+    cr.select_font_face('Google Sans', cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
+    cr.set_font_size(11)
+    dw = cr.text_extents(date_txt).x_advance + 16
+    ink(surface, .72); pill(-dw / 2, 34, dw, 21, 10.5); cr.fill()
+    ink(accent, .32); cr.set_line_width(1); pill(-dw / 2, 34, dw, 21, 10.5); cr.stroke()
+    ink(accent)
+    ext = cr.text_extents(date_txt)
+    cr.move_to(-ext.width / 2 - ext.x_bearing, 48.5)
+    cr.show_text(date_txt)
+
     minute = now.minute + now.second / 60
     hour = now.hour % 12 + minute / 60
-    for turn, length, weight, color in ((hour / 12, 52, 16, text),
-                                        (minute / 60, 77, 9, accent)):
-        angle = math.tau * turn
-        cr.move_to(0, 0)
-        cr.line_to(length * math.sin(angle), -length * math.cos(angle))
-        ink(color)
-        cr.set_line_width(weight)
-        cr.stroke()
 
-    # The second hand ends on the minute track without crossing the numerals.
+    # Sculpted hour hand with subtle inner highlight spine
+    cr.save(); cr.rotate(math.tau * hour / 12)
+    ink(surface, .45); cr.set_line_width(20); cr.move_to(0, 8); cr.line_to(0, -54); cr.stroke()
+    ink(text); cr.set_line_width(16); cr.move_to(0, 8); cr.line_to(0, -54); cr.stroke()
+    ink(accent, .6); cr.set_line_width(3.4); cr.move_to(0, -10); cr.line_to(0, -45); cr.stroke()
+    cr.restore()
+
+    # Tapered minute hand
+    cr.save(); cr.rotate(math.tau * minute / 60)
+    ink(surface, .45); cr.set_line_width(13); cr.move_to(0, 10); cr.line_to(0, -80); cr.stroke()
+    ink(accent); cr.set_line_width(9); cr.move_to(0, 10); cr.line_to(0, -80); cr.stroke()
+    ink(text, .85); cr.set_line_width(2.6); cr.move_to(0, -60); cr.line_to(0, -76); cr.stroke()
+    cr.restore()
+
+    # Second hand + glowing orb riding the outer chapter track
+    cr.save()
     cr.rotate(math.tau * now.second / 60)
-    ink(accent)
-    cr.set_line_width(2)
-    cr.move_to(0, 18)
-    cr.line_to(0, -79)
+    ink(accent, .9)
+    cr.set_line_width(2.2)
+    cr.move_to(0, 20)
+    cr.line_to(0, -88)
     cr.stroke()
-    dot(0, -116, 6)
-    ink(surface)
-    dot(0, 0, 6)
-    ink(accent)
-    dot(0, 0, 3)
+    ink(accent, .28); dot(0, -110, 9)
+    ink(accent); dot(0, -110, 5.2)
+    ink(text); dot(0, -110, 2.0)
+    cr.restore()
+
+    ink(surface); dot(0, 0, 8)
+    ink(accent); dot(0, 0, 5)
+    ink(text); dot(0, 0, 2)
     cr.restore()
 
 
@@ -86,33 +271,86 @@ class ClockPanel:
     def __init__(self, box, status, keeper=None):
         self.keeper = keeper or Timekeeper()
         self.status = status
+        self.colors = palettes.PALETTES[palettes.selected()]
+        self.now = None
         box.get_style_context().add_class('clock-panel')
-        box.set_size_request(440, -1)
+        box.set_size_request(648, -1)
         self.stack = Gtk.Stack()
         self.stack.set_transition_type(Gtk.StackTransitionType.CROSSFADE)
         self.stack.set_transition_duration(160)
-        self.stack.set_homogeneous(True)
+        self.stack.set_homogeneous(False)
         # StackSwitcher emits clicked while GTK is still constructing its radio
         # buttons. The global feedback hook can release those floating widgets.
         self.tabs = Gtk.Box(homogeneous=True, spacing=4)
         self.tabs.get_style_context().add_class('clock-tabs')
         box.pack_start(self.tabs, False, False, 0)
         box.pack_start(self.stack, False, False, 0)
-        clock = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+
+        # Spacious two-column Clock Hub: sculpted analog dial + digital on left,
+        # day progress + mini month calendar + world clocks + active strip on right.
+        clock = Gtk.Box(spacing=16)
+        clock_left = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        clock_left.set_valign(Gtk.Align.CENTER)
         self.dial = Gtk.DrawingArea()
-        self.dial.set_size_request(268, 268)
-        colors = palettes.PALETTES[palettes.selected()]
+        self.dial.set_size_request(264, 264)
         self.dial.connect('draw', lambda area, cr: draw_dial(
-            cr, area.get_allocated_width(), area.get_allocated_height(), self.now, colors))
-        clock.pack_start(self.dial, True, True, 0)
-        summary = Gtk.Box(spacing=14, halign=Gtk.Align.CENTER)
+            cr, area.get_allocated_width(), area.get_allocated_height(), self.now, self.colors))
+        clock_left.pack_start(self.dial, False, False, 0)
+
+        time_row = Gtk.Box(spacing=6, halign=Gtk.Align.CENTER)
         self.digital = Gtk.Label()
         self.digital.get_style_context().add_class('clock-local-time')
+        self.seconds_lbl = Gtk.Label()
+        self.seconds_lbl.get_style_context().add_class('clock-seconds')
+        self.seconds_lbl.set_valign(Gtk.Align.END)
+        self.seconds_lbl.set_margin_bottom(5)
+        time_row.pack_start(self.digital, False, False, 0)
+        time_row.pack_start(self.seconds_lbl, False, False, 0)
+        clock_left.pack_start(time_row, False, False, 0)
+
         self.date = Gtk.Label()
+        self.date.set_halign(Gtk.Align.CENTER)
         self.date.get_style_context().add_class('clock-date')
-        summary.pack_start(self.digital, False, False, 0)
-        summary.pack_start(self.date, False, False, 0)
-        clock.pack_start(summary, False, False, 4)
+        clock_left.pack_start(self.date, False, False, 2)
+        clock.pack_start(clock_left, False, False, 0)
+
+        clock_right = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        self.day_progress = Gtk.DrawingArea()
+        self.day_progress.set_size_request(336, 62)
+        self.day_progress.connect('draw', lambda area, cr: draw_day_progress(
+            cr, area.get_allocated_width(), area.get_allocated_height(), self.now, self.colors))
+        clock_right.pack_start(self.day_progress, False, False, 0)
+
+        self.mini_cal = Gtk.DrawingArea()
+        self.mini_cal.set_size_request(336, 174)
+        self.mini_cal.connect('draw', lambda area, cr: draw_mini_calendar(
+            cr, area.get_allocated_width(), area.get_allocated_height(), self.now, self.colors))
+        clock_right.pack_start(self.mini_cal, False, False, 0)
+
+        # World Clocks strip (4 compact tiles)
+        world_row = Gtk.Box(spacing=8, homogeneous=True)
+        self.world_labels = []
+        for city, tz_name, offset in WORLD_ZONES:
+            tile = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+            tile.get_style_context().add_class('clock-world-tile')
+            c_lbl = Gtk.Label(label=city)
+            c_lbl.get_style_context().add_class('clock-caption')
+            t_lbl = Gtk.Label(label='--:--')
+            t_lbl.get_style_context().add_class('clock-world-time')
+            tile.pack_start(c_lbl, False, False, 0)
+            tile.pack_start(t_lbl, False, False, 0)
+            world_row.pack_start(tile, True, True, 0)
+            self.world_labels.append((t_lbl, tz_name, offset))
+        clock_right.pack_start(world_row, False, False, 0)
+
+        # Live summary strip for any active timer / stopwatch / focus session
+        self.active_summary = Gtk.Button()
+        self.active_summary.get_style_context().add_class('clock-active-pill')
+        self.active_summary.connect('clicked', lambda *_: self.stack.set_visible_child_name(self._active_target))
+        self._active_target = 'focus'
+        clock_right.pack_start(self.active_summary, False, False, 0)
+
+        clock.pack_start(clock_right, True, True, 0)
 
         timer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
         watch = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
@@ -292,10 +530,30 @@ class ClockPanel:
     def tick(self):
         self.now = datetime.now()
         self.digital.set_text(self.now.strftime('%H:%M'))
+        self.seconds_lbl.set_text(self.now.strftime(':%S'))
         self.date.set_text(self.now.strftime('%A, %-d %B'))
         self.dial.queue_draw()
+        self.day_progress.queue_draw()
+        self.mini_cal.queue_draw()
+        now_utc = self.now.astimezone(timezone.utc)
+        for lbl, tz_name, offset in self.world_labels:
+            lbl.set_text(_zone_time(now_utc, tz_name, offset))
         self.update_focus()
         self.update()
+        # Update quick status chip on Clock tab
+        parts = []
+        target = 'focus'
+        if getattr(self, 'focus_session', None):
+            parts.append(f"Focus {self.focus_digits.get_text()}")
+            target = 'focus'
+        if self.keeper.remaining():
+            parts.append(f"Timer {duration_text(self.keeper.remaining())}")
+            target = 'timer'
+        if self.keeper.data['stopwatch']['started'] is not None:
+            parts.append(f"Stopwatch {duration_text(self.keeper.elapsed())}")
+            target = 'stopwatch'
+        self._active_target = target
+        self.active_summary.set_label('  ·  '.join(parts) if parts else 'Start a Focus session or Timer →')
         # Align the next frame to wall time, including after suspend/resume.
         self.source = GLib.timeout_add(1000 - self.now.microsecond // 1000, self.tick)
         return GLib.SOURCE_REMOVE

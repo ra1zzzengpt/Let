@@ -420,11 +420,23 @@ class Popup(Gtk.Application):
             HeadsetCard(win, box, close, monitor)
             win.show_all()
             return 0
-        box.pack_start(close, False, False, 0)
+        header = None
+        if mode in ('weather', 'media', 'ssh'):
+            header = Gtk.Box(spacing=8)
+            header.pack_end(close, False, False, 0)
+            box.pack_start(header, False, False, 0)
+        else:
+            box.pack_start(close, False, False, 0)
         status = Gtk.Label(xalign=0, wrap=True)
         status.set_max_width_chars(62)
         self.status = status
         try:
+            if header is not None:
+                if mode == "ssh":
+                    box.pack_end(status, False, False, 0)
+                getattr(self, mode)(box, header)
+                win.show_all()
+                return 0
             getattr(self, mode)(box)
         except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as error:
             status.set_text(str(error))
@@ -467,9 +479,9 @@ class Popup(Gtk.Application):
         button.connect("clicked", callback)
         return button
 
-    def weather(self, box):
+    def weather(self, box, header):
         from weather_card import add_weather
-        add_weather(box, self.window)
+        add_weather(box, self.window, header)
 
     def vpn(self, box):
         from vpn_popup import VPNPanel
@@ -651,258 +663,9 @@ class Popup(Gtk.Application):
         from clock_popup import ClockPanel
         ClockPanel(box, self.status)
 
-    def ssh(self, box):
-        self.window.get_style_context().add_class("server-popup")
-        box.set_border_width(18)
-        box.set_size_request(520, -1)
-        settings = Path(__file__).with_name("ssh.json")
-        try:
-            config = server_status.load_config(settings)
-        except (OSError, ValueError) as error:
-            raise ValueError(f"Cannot read {settings.name}: {error}") from None
-        connect = Gtk.Button(label="Open SSH ↗")
-        connect.get_style_context().add_class("suggested-action")
-        try:
-            ssh_args = server_status.ssh_command(config)
-            connect.set_tooltip_text("Open a terminal for " + config["host"])
-        except ValueError as error:
-            ssh_args = None
-            connect.set_sensitive(False)
-            connect.set_tooltip_text(str(error))
-
-        def open_ssh(_):
-            try:
-                subprocess.Popen(ssh_args, start_new_session=True)
-                self.window.destroy()
-            except OSError as error:
-                self.status.set_text(str(error))
-        connect.connect("clicked", open_ssh)
-        box.pack_start(connect, False, False, 0)
-        endpoint = config.get("agent_url") or f"{config.get('host', '')}:{config.get('port', 22)}"
-        endpoint_label = Gtk.Label(label=endpoint, xalign=0, wrap=True)
-        endpoint_label.set_selectable(True)
-        endpoint_label.set_max_width_chars(72)
-        box.pack_start(endpoint_label, False, False, 0)
-
-        scroller = Gtk.ScrolledWindow()
-        scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
-        scroller.set_propagate_natural_height(True)
-        scroller.set_max_content_height(560)
-        content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
-        content.set_border_width(2)
-        scroller.add(content)
-        box.pack_start(scroller, True, True, 0)
-
-        refresh = Gtk.Button(label="Refresh")
-        box.pack_start(refresh, False, False, 0)
-        win = self.window
-
-        def section(title):
-            label = Gtk.Label(label=title.upper(), xalign=0)
-            label.get_style_context().add_class("section")
-            content.pack_start(label, False, False, 0)
-
-        def row(name, value, cls=None):
-            line = Gtk.Box(spacing=12)
-            key = Gtk.Label(label=name, xalign=0)
-            key.get_style_context().add_class("muted")
-            key.set_size_request(96, -1)
-            val = Gtk.Label(label=str(value), xalign=0, wrap=True)
-            val.set_selectable(True)
-            val.set_max_width_chars(72)
-            if cls:
-                val.get_style_context().add_class(cls)
-            line.pack_start(key, False, False, 0)
-            line.pack_start(val, True, True, 0)
-            content.pack_start(line, False, False, 0)
-
-        def note(text):
-            label = Gtk.Label(label=text, xalign=0, wrap=True)
-            label.get_style_context().add_class("muted")
-            label.set_selectable(True)
-            label.set_max_width_chars(72)
-            content.pack_start(label, False, False, 0)
-
-        def clear():
-            for child in content.get_children():
-                child.destroy()
-
-        def meter(parent, title, value, detail):
-            card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-            card.get_style_context().add_class("metric-card")
-            card.pack_start(Gtk.Label(label=title, xalign=0), False, False, 0)
-            label = Gtk.Label(label=server_status.percent(value), xalign=0)
-            label.get_style_context().add_class("metric-value")
-            card.pack_start(label, False, False, 0)
-            bar = Gtk.ProgressBar()
-            bar.set_fraction(max(0, min(1, float(value or 0) / 100)))
-            if value is not None and float(value) >= 75:
-                bar.get_style_context().add_class("critical" if float(value) >= 90 else "warn")
-            card.pack_start(bar, False, False, 0)
-            label = Gtk.Label(label=detail, xalign=0, wrap=True)
-            label.get_style_context().add_class("muted")
-            card.pack_start(label, False, False, 0)
-            parent.pack_start(card, True, True, 0)
-
-        def render(status):
-            clear()
-            host = status.get("host") or {}
-            cpu = status.get("cpu") or {}
-            memory = status.get("memory") or {}
-            docker = status.get("docker") or {}
-            heading = host.get("hostname") or config.get("host") or "Server"
-            meta = [heading]
-            if host.get("os"):
-                meta.append(host["os"])
-            if host.get("kernel"):
-                meta.append("kernel " + host["kernel"])
-            if host.get("arch"):
-                meta.append(host["arch"])
-            note(" · ".join(meta))
-
-            cards = Gtk.Box(spacing=10, homogeneous=True)
-            meter(cards, "CPU", cpu.get("percent"), f"{cpu.get('cores', 0)} cores")
-            meter(cards, "MEMORY", memory.get("percent"), server_status.format_bytes(memory.get("used")))
-            disks = (status.get("disk") or {}).get("filesystems") or []
-            root_disk = next((d for d in disks if d.get("mount") == "/"), disks[0] if disks else {})
-            meter(cards, "DISK", root_disk.get("percent"), server_status.format_bytes(root_disk.get("used")))
-            content.pack_start(cards, False, False, 8)
-            section("CPU")
-            row("Usage", f"{server_status.percent(cpu.get('percent'))} · {cpu.get('cores', 0)} cores")
-            if cpu.get("model"):
-                row("Model", cpu["model"])
-            load = host.get("load") or []
-            if len(load) >= 3:
-                row("Load", " / ".join(f"{float(value):.2f}" for value in load[:3]))
-            if cpu.get("temperature_c") is not None:
-                row("Temp", f"{float(cpu['temperature_c']):.1f} °C")
-            cores = cpu.get("per_core") or []
-            if cores:
-                if len(cores) <= 16:
-                    row("Cores", "  ".join(f"{value:.0f}%" for value in cores))
-                else:
-                    row("Cores", f"avg {sum(cores) / len(cores):.0f}% · max {max(cores):.0f}%")
-
-            section("Memory")
-            row("RAM", f"{server_status.format_bytes(memory.get('used'))} / "
-                      f"{server_status.format_bytes(memory.get('total'))} "
-                      f"({server_status.percent(memory.get('percent'))})")
-            if memory.get("available") is not None:
-                row("Available", server_status.format_bytes(memory.get("available")))
-            swap = memory.get("swap") or {}
-            if swap.get("total"):
-                row("Swap", f"{server_status.format_bytes(swap.get('used'))} / "
-                           f"{server_status.format_bytes(swap.get('total'))} "
-                           f"({server_status.percent(swap.get('percent'))})")
-
-            section("Disk")
-            disks = (status.get("disk") or {}).get("filesystems") or []
-            for disk in disks[:8]:
-                usage = float(disk.get("percent") or 0)
-                row(disk.get("mount", "?"),
-                    f"{server_status.percent(usage)} · {server_status.format_bytes(disk.get('used'))} / "
-                    f"{server_status.format_bytes(disk.get('total'))}",
-                    "critical" if usage >= 90 else "warn" if usage >= 75 else None)
-            if not disks:
-                note("No host filesystems reported.")
-
-            section("Network")
-            interfaces = (status.get("network") or {}).get("interfaces") or []
-            for item in interfaces[:4]:
-                row(item.get("name", "?"),
-                    f"↓ {server_status.format_rate(item.get('rx_bytes_per_second'))}  "
-                    f"↑ {server_status.format_rate(item.get('tx_bytes_per_second'))} · "
-                    f"{server_status.format_bytes(item.get('rx_bytes'))} / "
-                    f"{server_status.format_bytes(item.get('tx_bytes'))}")
-            if not interfaces:
-                note("No host interfaces reported.")
-
-            section("Docker")
-            if docker.get("available"):
-                if docker.get("server_version"):
-                    row("Version", docker["server_version"])
-                row("Containers", f"{docker.get('running', 0)} running · {docker.get('paused', 0)} paused · "
-                                  f"{docker.get('stopped', 0)} stopped · {docker.get('total', 0)} total")
-                containers = docker.get("containers") or []
-                for container in containers[:14]:
-                    state = str(container.get("status") or container.get("state") or "")
-                    if container.get("health") and f"({container['health']})" not in state:
-                        state += f" ({container['health']})"
-                    project = container.get("project")
-                    if project and container.get("service"):
-                        project += "/" + container["service"]
-                    detail = " · ".join(filter(None, [project, container.get("image"), state]))
-                    row(container.get("name", "?"), detail,
-                        None if container.get("state") == "running" else "stopped")
-                if len(containers) > 14:
-                    note(f"+{len(containers) - 14} more containers")
-            else:
-                note("Docker: " + (docker.get("error") or "unavailable"))
-                note("Mount /var/run/docker.sock into the agent to list containers.")
-
-            section("Host")
-            row("Uptime", server_status.format_duration(host.get("uptime_seconds")))
-            processes = host.get("processes") or {}
-            if processes.get("total"):
-                row("Processes", f"{processes.get('running', 0)} running · {processes.get('total')} total")
-            agent = status.get("agent") or {}
-            if agent.get("version"):
-                row("Agent", f"{agent['version']} · sample {server_status.format_duration(agent.get('sample_interval'))}")
-            content.show_all()
-
-        def finish(status, failure, fallback):
-            if self.window != win:
-                return False
-            if status is not None:
-                render(status)
-                generated = (status.get("agent") or {}).get("generated_at")
-                self.status.set_text("Updated " + generated.replace("T", " ").replace("Z", " UTC") if generated else "")
-            else:
-                clear()
-                note("Agent request failed: " + str(failure))
-                if fallback:
-                    section("SSH fallback")
-                    note(fallback)
-                if "not configured" in str(failure):
-                    note(f"Run server_status.py --pair <agent_url> or set agent_url in {settings.name}.")
-                elif "token" in str(failure).lower():
-                    note("Token rejected: re-run server_status.py --pair or update agent.token.")
-                else:
-                    note("Check the agent container and firewall; re-run server_status.py --pair.")
-                content.show_all()
-                ssh_up = bool(fallback) and "Status:" in fallback and "Status: unreachable" not in fallback
-                self.status.set_text("Agent unavailable · SSH reachable" if ssh_up else "Agent unavailable")
-            refresh.set_sensitive(True)
-            return False
-
-        def start(_=None):
-            refresh.set_sensitive(False)
-            if not content.get_children():
-                note("Loading server metrics…")
-            content.show_all()
-            self.status.set_text("")
-
-            def worker():
-                try:
-                    GLib.idle_add(finish, server_status.fetch(config), None, None)
-                except (OSError, ValueError) as error:
-                    GLib.idle_add(finish, None, error, server_status.fallback_ssh(config))
-                except Exception as error:  # keep the popup usable on malformed data
-                    GLib.idle_add(finish, None, error, None)
-
-            threading.Thread(target=worker, daemon=True).start()
-
-        def tick():
-            if self.window != win:
-                return False
-            if refresh.get_sensitive():
-                start()
-            return True
-
-        refresh.connect("clicked", start)
-        timer = GLib.timeout_add_seconds(15, tick)
-        win.connect("destroy", lambda _: GLib.source_remove(timer))
-        start()
+    def ssh(self, box, header):
+        from server_popup import add_server
+        add_server(box, self.window, self.status, header)
 
     def battery(self, box):
         from battery_popup import BatteryPanel
@@ -921,9 +684,9 @@ class Popup(Gtk.Application):
         from clipboard_popup import ClipboardPanel
         ClipboardPanel(box, self.window)
 
-    def media(self, box):
+    def media(self, box, header):
         from media_popup import add_media
-        add_media(box)
+        add_media(box, header)
 
     def activity(self, box):
         from activity_popup import ActivityPanel

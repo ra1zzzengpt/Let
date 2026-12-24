@@ -25,9 +25,10 @@ def weather(details=False):
         raise ValueError("Invalid coordinates")
     params = urlencode({
         "latitude": latitude, "longitude": longitude,
-        "current": "temperature_2m,apparent_temperature,wind_speed_10m,relative_humidity_2m,weather_code,is_day",
-        "hourly": "temperature_2m,weather_code,is_day,precipitation_probability",
-        "daily": "temperature_2m_max,temperature_2m_min", "forecast_days": 2,
+        "current": "temperature_2m,apparent_temperature,wind_speed_10m,relative_humidity_2m,surface_pressure,cloud_cover,weather_code,is_day",
+        "hourly": "temperature_2m,weather_code,is_day,precipitation_probability,wind_speed_10m,relative_humidity_2m",
+        "daily": "temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,weather_code,sunrise,sunset,precipitation_probability_max,wind_speed_10m_max,uv_index_max",
+        "forecast_days": 7,
         "wind_speed_unit": "ms", "timezone": "auto",
     })
     with urlopen("https://api.open-meteo.com/v1/forecast?" + params, timeout=10) as response:
@@ -43,34 +44,109 @@ def weather(details=False):
                f'{current["time"]} ({data["timezone"]})\nOpen-Meteo')
     if details:
         daily = data.get("daily", {})
-        def daily_value(key):
+        hourly = data.get("hourly", {})
+
+        def daily_value(key, idx=0):
             values = daily.get(key) or []
-            value = values[0] if values else None
+            value = values[idx] if idx < len(values) else None
             return value if isinstance(value, (int, float)) and math.isfinite(value) else None
-        hourly = data.get('hourly', {})
+
+        def daily_str(key, idx=0):
+            values = daily.get(key) or []
+            return str(values[idx]) if idx < len(values) and values[idx] is not None else None
+
+        # Group all hourly samples by YYYY-MM-DD for 7-day orbital day browsing
+        by_day = {}
         forecast = []
-        for i, stamp in enumerate(hourly.get('time', [])):
-            if stamp <= current['time']:
-                continue
+        h_times = hourly.get("time") or []
+        h_temps = hourly.get("temperature_2m") or []
+        h_codes = hourly.get("weather_code") or []
+        h_days = hourly.get("is_day") or []
+        h_rains = hourly.get("precipitation_probability") or []
+        h_winds = hourly.get("wind_speed_10m") or []
+        h_hums = hourly.get("relative_humidity_2m") or []
+
+        for i, stamp in enumerate(h_times):
             try:
-                temp = float(hourly['temperature_2m'][i])
-                if not math.isfinite(temp): continue
-                probabilities = hourly.get('precipitation_probability') or []
-                rain = probabilities[i] if i < len(probabilities) else None
-                if not isinstance(rain, (int, float)) or not 0 <= rain <= 100:
-                    rain = None
-                forecast.append({'time': stamp, 'temperature': temp, 'rain': rain,
-                                 'code': hourly['weather_code'][i], 'day': hourly['is_day'][i] == 1})
+                temp = float(h_temps[i])
+                if not math.isfinite(temp):
+                    continue
+                code_i = h_codes[i]
+                day_i = h_days[i] == 1 if i < len(h_days) else True
+                rain_i = h_rains[i] if i < len(h_rains) else None
+                if not isinstance(rain_i, (int, float)) or not 0 <= rain_i <= 100:
+                    rain_i = None
+                wind_i = h_winds[i] if i < len(h_winds) else None
+                if not isinstance(wind_i, (int, float)) or not math.isfinite(wind_i):
+                    wind_i = None
+                hum_i = h_hums[i] if i < len(h_hums) else None
+                if not isinstance(hum_i, (int, float)) or not 0 <= hum_i <= 100:
+                    hum_i = None
+                entry = {
+                    "time": str(stamp), "temperature": temp, "rain": rain_i,
+                    "code": code_i, "day": day_i, "wind": wind_i, "humidity": hum_i,
+                }
             except (KeyError, IndexError, TypeError, ValueError):
                 continue
-            if len(forecast) == 5: break
+            day_key = str(stamp)[:10]
+            by_day.setdefault(day_key, []).append(entry)
+            if stamp > current["time"] and len(forecast) < 6:
+                forecast.append({
+                    "time": entry["time"], "temperature": entry["temperature"],
+                    "rain": entry["rain"], "code": entry["code"], "day": entry["day"],
+                })
+
+        daily_rows = []
+        times = daily.get("time") or []
+        for idx, day_stamp in enumerate(times[:7]):
+            dkey = str(day_stamp)
+            hi = daily_value("temperature_2m_max", idx)
+            lo = daily_value("temperature_2m_min", idx)
+            if hi is None and lo is None:
+                continue
+            day_hours = by_day.get(dkey, [])
+            # Dominant weather code across daytime (or all) hours of that day
+            daytime_codes = [h["code"] for h in day_hours if h.get("day")] or [h["code"] for h in day_hours]
+            codes_arr = daily.get("weather_code") or []
+            fallback_code = codes_arr[idx] if idx < len(codes_arr) else None
+            if daytime_codes:
+                dominant_code = max(set(daytime_codes), key=daytime_codes.count)
+            else:
+                dominant_code = fallback_code
+            hums = [h["humidity"] for h in day_hours if h.get("humidity") is not None]
+            rain_v = daily_value("precipitation_probability_max", idx)
+            daily_rows.append({
+                "date": dkey,
+                "high": hi,
+                "low": lo,
+                "apparent_high": daily_value("apparent_temperature_max", idx),
+                "apparent_low": daily_value("apparent_temperature_min", idx),
+                "code": fallback_code,
+                "dominant_code": dominant_code,
+                "rain": rain_v if (rain_v is not None and 0 <= rain_v <= 100) else None,
+                "wind_max": daily_value("wind_speed_10m_max", idx),
+                "uv_max": daily_value("uv_index_max", idx),
+                "sunrise": daily_str("sunrise", idx),
+                "sunset": daily_str("sunset", idx),
+                "humidity_avg": (sum(hums) / len(hums)) if hums else None,
+                "slots": day_hours,
+            })
+
         humidity = current.get('relative_humidity_2m')
         if not isinstance(humidity, (int, float)) or not 0 <= humidity <= 100: humidity = None
+        pressure = current.get('surface_pressure')
+        if not isinstance(pressure, (int, float)) or not math.isfinite(pressure): pressure = None
+        clouds = current.get('cloud_cover')
+        if not isinstance(clouds, (int, float)) or not 0 <= clouds <= 100: clouds = None
         return {"apparent": apparent, "wind": wind, "humidity": humidity, "hourly": forecast,
                 "temperature": temperature, "city": str(location["city"]),
                 "code": current.get("weather_code"), "day": current.get("is_day", 1) == 1,
                 "high": daily_value("temperature_2m_max"),
-                "low": daily_value("temperature_2m_min")}
+                "low": daily_value("temperature_2m_min"),
+                "pressure": pressure, "cloud_cover": clouds,
+                "sunrise": daily_str("sunrise"), "sunset": daily_str("sunset"),
+                "time": str(current.get("time") or ""),
+                "daily": daily_rows}
     return panel(temperature,current.get('weather_code'),current.get('is_day',1)==1,tooltip)
 
 

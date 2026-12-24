@@ -57,11 +57,39 @@ progressbar.corebar trough { min-width: 36px; }
 progressbar.corebar { min-width: 0; }
 
 .vpn-hero { padding: 14px 0; }
-.vpn-country { font-size: 25px; font-weight: bold; }
+.vpn-brand { font-size: 16px; font-weight: bold; color: @text; }
+.vpn-stage { background: @raised; border: 1px solid alpha(@text, 0.06); border-radius: 24px; padding: 14px 16px 18px 16px; transition: border-color 220ms ease, background-color 220ms ease; }
+.vpn-stage-connected { border-color: alpha(@primary, 0.42); background: mix(@raised, @primary, 0.08); }
+.vpn-pill { background: alpha(@raised, 0.92); border-radius: 999px; padding: 4px 10px; }
+.vpn-pill label { font-size: 11px; font-weight: bold; color: @muted; }
+.vpn-pill-dot { font-size: 8px; }
+.vpn-pill-on { background: alpha(@primary, 0.18); }
+.vpn-pill-on label { color: @primary; }
+.vpn-pill-busy { background: alpha(@primary, 0.14); }
+.vpn-pill-busy label { color: @primary; }
+.vpn-pill-warn { background: alpha(@muted, 0.22); }
+.vpn-pill-warn label { color: @text; }
+.vpn-country { font-size: 26px; font-weight: bold; color: @text; }
+.vpn-meta-chip { background: alpha(@surface, 0.72); color: @muted; border-radius: 10px; padding: 3px 9px; font-size: 11px; font-weight: 500; }
+.vpn-main-btn { border-radius: 18px; padding: 11px 16px; font-weight: bold; }
+.vpn-disconnect { background: alpha(@primary, 0.14); border: 1px solid alpha(@primary, 0.28); color: @primary; }
+.vpn-disconnect label { color: @primary; font-weight: bold; }
+.vpn-disconnect:hover { background: alpha(@primary, 0.24); }
+.vpn-icon-btn { min-width: 42px; padding: 0 12px; border-radius: 18px; font-size: 16px; }
+.vpn-picker-card { background: alpha(@raised, 0.55); border: 1px solid alpha(@text, 0.06); border-radius: 20px; padding: 10px; }
+.vpn-quick-chip { background: @raised; border: 1px solid alpha(@text, 0.08); border-radius: 12px; padding: 6px 4px; min-width: 0; }
+.vpn-quick-chip label { font-size: 11px; font-weight: bold; color: @muted; }
+.vpn-quick-chip:hover { background: alpha(@primary, 0.16); border-color: alpha(@primary, 0.35); }
+.vpn-quick-chip:hover label { color: @primary; }
+.vpn-quick-active { background: alpha(@primary, 0.20); border-color: alpha(@primary, 0.55); }
+.vpn-quick-active label { color: @primary; }
+.vpn-code-badge { background: alpha(@surface, 0.85); color: @primary; border-radius: 8px; padding: 2px 6px; font-size: 10px; font-weight: bold; min-width: 22px; }
+.vpn-active-dot { color: @primary; font-size: 9px; }
 .eyebrow { font-size: 11px; color: @muted; }
-.location-toggle { background: transparent; border: 1px solid alpha(@primary, 0.25); }
+.location-toggle { background: alpha(@raised, 0.65); border: 1px solid alpha(@primary, 0.22); border-radius: 16px; padding: 9px 14px; }
+.location-toggle:hover { background: alpha(@primary, 0.14); border-color: alpha(@primary, 0.42); }
 .country-list { background: transparent; }
-.country-list row { border-radius: 12px; }
+.country-list row { border-radius: 13px; margin: 1px 0; }
 .country-list row:selected { background: alpha(@primary, 0.20); }
 .country-list row:hover { background: alpha(@primary, 0.12); }
 

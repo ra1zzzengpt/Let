@@ -421,7 +421,7 @@ class Popup(Gtk.Application):
             win.show_all()
             return 0
         header = None
-        if mode in ('weather', 'media', 'ssh'):
+        if mode in ('weather', 'media', 'ssh', 'vpn'):
             header = Gtk.Box(spacing=8)
             header.pack_end(close, False, False, 0)
             box.pack_start(header, False, False, 0)
@@ -483,9 +483,9 @@ class Popup(Gtk.Application):
         from weather_card import add_weather
         add_weather(box, self.window, header)
 
-    def vpn(self, box):
+    def vpn(self, box, header=None):
         from vpn_popup import VPNPanel
-        VPNPanel(box,self.window)
+        VPNPanel(box, self.window, header)
 
     def cpu(self, box):
         add_stats(box,self.window,'cpu')

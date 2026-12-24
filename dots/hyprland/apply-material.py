@@ -100,6 +100,9 @@ LEGACY = {
         'e8a3d10c58e10089b10c9c9d3866b0575bbc3b164c5208f743312ea2f815c95f',
         '8546b24feb9a307c3b928770a9a91ff4b525464eee0676d33531b7dcd2806c05',
     },
+    'waybar/vpn_popup.py': {
+        '10e69c084a3b2ae56a87a9ad7375e2c0cfaf5761d86f023e70cc4193398a49e4',
+    },
     'waybar/popups.css': {
         '18fee42b9a27e00c71f93329a66e6db33ed3ba2547aa70f156a3a9e13741408e',
         '7ce90bc05b8686ecf838ecc997c5ad03a16c266799ab27b64cb3d451aebe29aa',
@@ -112,6 +115,7 @@ LEGACY = {
         '248699245bb5e2270f53fa2496abdbf8cea956cfb015da7781930d093611f55d',
         '95ec29713eaadd42c3d8d69b7b76f3465eb014320b912ef20578e8161c665ce7',
         '671666f249aac3686c98201472363745150cf92e13af690ce33780bf83744a24',
+        '924fa47c601c705b019e061f129af9eb0a1acfab8832050529edacaf0194be77',
     },
     'waybar/WORKSPACE-TURN-LICENSE.txt': {'1f6ad4edae6479aaace3112ede5279a23284ae54b2a34db66357aef5f64df160'},
     'waybar/wireless_battery.py': {
@@ -167,6 +171,7 @@ LEGACY = {
         'b33692f8f03a59f285b56365f3ba27fa34c7289177f155447c32a75fc796f7ee',
         '4e5e92654e535d5e1b95d9077f65d5a680897503246c5a82bbe4741ee7353169',
         '7e6d9e7375bfd2dbf3e9786950d7f54415f7e3946203160ced9b0a5695ad1fbc',
+        'd83e6b8cec99c19078311994762d0c6fbc2a9f8ca873b6a175ab8b6480247933',
     },
     'waybar/popup_position.py': {
         'f81edd5cdacdf53b2a708c97516ccc348e9db64e4bebb18ba521db7a7f82fcc7',

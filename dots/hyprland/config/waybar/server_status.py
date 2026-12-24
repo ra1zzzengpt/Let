@@ -176,6 +176,7 @@ def load_config(path=None):
         raise ValueError(f"{path.name} must contain a JSON object")
     config = dict(config)
     config["host"] = str(config.get("host", "")).strip()
+    config["user"] = str(config.get("user", "")).strip()
     if config.get("port") is not None:
         try:
             config["port"] = int(config["port"])
@@ -296,6 +297,7 @@ def pair_config(url, path=None, token=None, check=True):
         raise ValueError("Invalid SSH port")
     config = {
         "host": str(existing.get("host") or parsed.hostname or "").strip(),
+        "user": str(existing.get("user", "")).strip(),
         "port": port,
         "agent_url": raw.rstrip("/"),
         "verify_tls": bool(existing.get("verify_tls", True)),
@@ -310,8 +312,11 @@ def pair_config(url, path=None, token=None, check=True):
     config["_dir"] = str(path.parent)
     if check:
         fetch(config)
-    written = {key: config[key] for key in
-               ("host", "port", "agent_url", "verify_tls", "fallback", "timeout")}
+    written = {"host": config["host"]}
+    if config["user"]:
+        written["user"] = config["user"]
+    for key in ("port", "agent_url", "verify_tls", "fallback", "timeout"):
+        written[key] = config[key]
     if token:
         _write_private(path.parent / DEFAULT_TOKEN_FILE, token + "\n")
         written["token_file"] = DEFAULT_TOKEN_FILE
@@ -474,16 +479,41 @@ def render_text(status, config, footer=True):
     return "\n".join(lines)
 
 
+def waybar_tooltip(config, status=None):
+    """Return a concise host:port label for Waybar hover tooltips."""
+    host = str(config.get("host") or "").strip()
+    if "@" in host:
+        host = host.rsplit("@", 1)[1].strip()
+    if not host:
+        agent_url = str(config.get("agent_url") or "").strip()
+        if agent_url:
+            try:
+                host = urlsplit(agent_url).hostname or ""
+            except ValueError:
+                host = ""
+    if not host and isinstance(status, dict):
+        host = str((status.get("host") or {}).get("hostname") or "").strip()
+    if not host:
+        return "server"
+    try:
+        port = int(config.get("port") or 22)
+    except (TypeError, ValueError):
+        port = 22
+    if ":" in host and not host.startswith("["):
+        return f"[{host}]:{port}"
+    return f"{host}:{port}"
+
+
 def waybar(status, config):
     return {
         "text": waybar_text(status, config),
-        "tooltip": html.escape(render_text(status, config)),
+        "tooltip": html.escape(waybar_tooltip(config, status)),
         "class": _state_class(status),
     }
 
 
 def waybar_error(config, message, fallback=None, cached=None, cached_at=None):
-    host = config.get("host") or config.get("agent_url") or "server"
+    endpoint = waybar_tooltip(config, cached)
     if "not configured" in str(message):
         hint = "Run `server_status.py --pair http://server:8787`; see apps/server/agent."
     elif "token" in str(message).lower():
@@ -494,19 +524,18 @@ def waybar_error(config, message, fallback=None, cached=None, cached_at=None):
         # Keep showing the last good numbers instead of switching to a plain
         # "SSH ok" label; the widget just dims until the agent answers again.
         when = time.strftime("%H:%M", time.localtime(cached_at)) if cached_at else "?"
-        tooltip = render_text(cached, config, footer=False) + f"\n\nLast update {when} · data may be stale"
-        lines = [str(message), "", hint, "Click for details"]
+        lines = [endpoint, f"Last update {when} · data may be stale", str(message)]
         if fallback:
-            lines.extend(["", fallback])
+            lines.append(fallback)
         return {
             "text": waybar_text(cached, config),
-            "tooltip": html.escape(tooltip + "\n" + "\n".join(lines)),
+            "tooltip": html.escape("\n".join(lines)),
             "class": "offline",
         }
     # No data yet: hide the module instead of showing text like "SSH ok".
-    lines = [host, str(message), "", hint, "Click for details"]
+    lines = [endpoint, str(message), hint]
     if fallback:
-        lines.extend(["", fallback])
+        lines.append(fallback)
     return {"text": "", "tooltip": html.escape("\n".join(lines)), "class": "offline"}
 
 
@@ -576,12 +605,28 @@ if __name__ == "__main__":
     sys.exit(main())
 
 
+SSH_USER_RE = re.compile(r'[A-Za-z0-9_][A-Za-z0-9_.-]*')
+SSH_HOST_RE = re.compile(r'[A-Za-z0-9_][A-Za-z0-9_.:%-]*')
+SSH_TARGET_RE = re.compile(r'[A-Za-z0-9_][A-Za-z0-9_.:@%-]*')
+
+
 def ssh_command(config):
-    """Build terminal argv without interpreting server configuration as shell code."""
+    """Build WezTerm argv without interpreting server configuration as shell code."""
     host = str(config.get('host', '')).strip()
-    if not re.fullmatch(r'[A-Za-z0-9_][A-Za-z0-9_.:@%-]*', host):
-        raise ValueError('Set a valid SSH host or user@host in Settings → Server')
+    user = str(config.get('user', '')).strip()
+    if user:
+        if not SSH_USER_RE.fullmatch(user):
+            raise ValueError('Set a valid SSH user in Settings → Server')
+        if '@' in host:
+            host = host.rsplit('@', 1)[1].strip()
+        if not SSH_HOST_RE.fullmatch(host):
+            raise ValueError('Set a valid SSH host in Settings → Server')
+        target = f'{user}@{host}'
+    else:
+        if not SSH_TARGET_RE.fullmatch(host):
+            raise ValueError('Set a valid SSH host or user@host in Settings → Server')
+        target = host
     port = int(config.get('port') or 22)
     if not 1 <= port <= 65535:
         raise ValueError('Invalid SSH port')
-    return ['kitty', '-e', 'ssh', '-p', str(port), '--', host]
+    return ['wezterm', 'start', '--', 'ssh', '-p', str(port), '--', target]

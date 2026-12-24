@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Let Settings: a standalone window for the running desktop."""
 import math
+import re
 import shlex
 import shutil
 import json
@@ -1589,11 +1590,23 @@ class Settings(Gtk.Application):
         self.integration_settings('Weather')
 
     def integration_settings(self, section):
+        import service_previews as previews
         groups = [
-            ('GitHub', 'github.json', [('username', 'Username', '')]),
-            ('Server', 'ssh.json', [('host', 'Host', ''), ('port', 'Port', 22),
-                ('agent_url', 'Agent URL', ''), ('token', 'Agent token', '')]),
-            ('Weather', 'weather.json', [('city', 'City', ''), ('latitude', 'Latitude', 0.0), ('longitude', 'Longitude', 0.0)]),
+            ('GitHub', 'github.json', [
+                ('username', 'Username', '', 'Public GitHub handle (no token required)', 'octocat'),
+            ]),
+            ('Server', 'ssh.json', [
+                ('host', 'Host', '', 'Hostname or IP for SSH and Open SSH button', 'server.example.org'),
+                ('user', 'SSH user', '', 'Optional login user for Open SSH (leave blank for local user or SSH config)', 'root'),
+                ('port', 'Port', 22, 'SSH port (1–65535)', '22'),
+                ('agent_url', 'Agent URL', '', 'Optional Let server agent endpoint for live metrics & Docker', 'http://192.168.1.10:8787'),
+                ('token', 'Agent token', '', 'Bearer token matching AGENT_TOKEN on the server', '••••••••••••'),
+            ]),
+            ('Weather', 'weather.json', [
+                ('city', 'City', '', 'Display name shown in Waybar and desktop widgets', 'Moscow'),
+                ('latitude', 'Latitude', 0.0, 'Decimal degrees (-90 to 90)', '55.7558'),
+                ('longitude', 'Longitude', 0.0, 'Decimal degrees (-180 to 180)', '37.6173'),
+            ]),
         ]
         for title, filename, fields in groups:
             if title != section:
@@ -1603,16 +1616,41 @@ class Settings(Gtk.Application):
                 data = json.loads(path.read_text())
             except FileNotFoundError:
                 data = {}
-            card, inner = self.card()
-            inner.pack_start(self.label(title, 'card-title'), False, False, 0)
+            card, inner = self.card(pad=18, spacing=14)
+            split = Gtk.Box(spacing=20)
+            inner.pack_start(split, True, True, 0)
+
+            form = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+            split.pack_start(form, True, True, 0)
+
+            initial_preview = {key: data.get(key, default) for key, _, default, _, _ in fields}
+            if title == 'Server':
+                initial_preview['has_token_file'] = bool(data.get('token_file'))
+                stage = previews.ServerRackPreview(lambda: self.colors, self.animations_enabled, initial_preview)
+            elif title == 'Weather':
+                stage = previews.WeatherAtlasPreview(lambda: self.colors, self.animations_enabled, initial_preview)
+            else:
+                stage = previews.GitHubMatrixPreview(lambda: self.colors, self.animations_enabled, initial_preview)
+            stage.set_valign(Gtk.Align.CENTER)
+            split.pack_end(stage, False, False, 0)
+
+            form.pack_start(self.label(title + ' configuration', 'card-title'), False, False, 0)
             entries = {}
-            for key, label, default in fields:
+            for key, label, default, desc, placeholder in fields:
+                field_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+                field_box.pack_start(self.label(label, 'row-title'), False, False, 0)
+                field_box.pack_start(self.label(desc, 'row-desc'), False, False, 0)
                 entry = Gtk.Entry()
-                entry.set_text(str(data.get(key, default)))
+                entry.set_placeholder_text(placeholder)
+                raw_val = data.get(key, default)
+                entry.set_text('' if (raw_val == '' or (key == 'token' and not raw_val)) else str(raw_val))
                 if key == 'token':
                     entry.set_visibility(False)
+                entry.connect('changed', lambda e, k=key, st=stage: st.update_state(**{k: e.get_text()}))
+                field_box.pack_start(entry, False, False, 0)
+                form.pack_start(field_box, False, False, 0)
                 entries[key] = (entry, default)
-                inner.pack_start(self.setting_row(label, controls=(entry,)), False, False, 0)
+
             def save(_, p=path, original=data, controls=entries, name=title):
                 values = {key: entry.get_text().strip() for key, (entry, _) in controls.items()}
                 def task():
@@ -1625,11 +1663,17 @@ class Settings(Gtk.Application):
                     if name == 'Server':
                         if not 1 <= updated['port'] <= 65535:
                             raise ValueError('Port must be 1–65535')
+                        if updated.get('user') and not re.fullmatch(r'[A-Za-z0-9_][A-Za-z0-9_.-]*', updated['user']):
+                            raise ValueError('SSH user may only contain letters, digits, ., _, and -')
                         if values.get('token'):
                             updated.pop('token_file', None)
                     backend.atomic(p, (json.dumps(updated, indent=2) + '\n').encode())
                 self.work(task, name + ' saved. Panel visibility is configured in Waybar.')
-            inner.pack_start(self.button('Save', save), False, False, 0)
+
+            footer = Gtk.Box(spacing=10)
+            footer.set_margin_top(6)
+            footer.pack_start(self.button('Save ' + title, save, 'primary-btn'), False, False, 0)
+            form.pack_start(footer, False, False, 0)
             self.content.pack_start(card, False, False, 0)
 
     def page_dev(self):

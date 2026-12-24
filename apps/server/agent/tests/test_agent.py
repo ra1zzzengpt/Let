@@ -205,13 +205,15 @@ class ClientTest(unittest.TestCase):
         self.assertEqual(client.percent(42.4), "42%")
 
     def test_waybar_payload(self):
-        result = client.waybar(SAMPLE_STATUS, {"host": "srv"})
+        result = client.waybar(SAMPLE_STATUS, {"host": "srv", "port": 2222})
         self.assertEqual(result["class"], "ok")
         self.assertIn("12%", result["text"])
         self.assertIn("31%", result["text"])
         self.assertIn("󰡨 2", result["text"])
-        self.assertIn("Docker 2 running", result["tooltip"])
-        self.assertNotIn("(healthy) (healthy)", result["tooltip"])
+        self.assertEqual(result["tooltip"], "srv:2222")
+        pretty = client.render_text(SAMPLE_STATUS, {"host": "srv"})
+        self.assertIn("Docker 2 running", pretty)
+        self.assertNotIn("(healthy) (healthy)", pretty)
 
     def test_without_metrics_ssh_details_only_appear_in_tooltip(self):
         for reason, fallback in (("timed out", "Status: SSH responding"),
@@ -283,10 +285,15 @@ class ClientTest(unittest.TestCase):
             self.assertEqual(token.read_text(), "secret\n")
             self.assertEqual(stat.S_IMODE(token.stat().st_mode), 0o600)
             self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
-            # Re-pairing without a token keeps the configured token.
+            # Re-pairing without a token keeps the configured token and SSH user.
+            existing = json.loads(path.read_text())
+            existing["user"] = "deploy"
+            path.write_text(json.dumps(existing))
             written = client.pair_config("http://srv:8788", path, token=None, check=False)
             self.assertEqual(written["agent_url"], "http://srv:8788")
+            self.assertEqual(written["user"], "deploy")
             self.assertEqual(client.load_config(path)["token"], "secret")
+            self.assertEqual(client.load_config(path)["user"], "deploy")
 
     def test_fetch_and_auth(self):
         received = {}

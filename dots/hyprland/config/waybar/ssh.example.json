@@ -1,5 +1,6 @@
 {
   "host": "server.example.org",
+  "user": "admin",
   "port": 22,
   "agent_url": "http://server.example.org:8787",
   "token": "replace-with-the-agent-token",

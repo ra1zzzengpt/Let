@@ -59,6 +59,14 @@ class CacheTest(unittest.TestCase):
         self.assertEqual(out['text'], '')
         self.assertIn('--pair', out['tooltip'])
 
+    def test_waybar_tooltip_shows_only_host_and_port(self):
+        out = server_status.waybar(STATUS, {'host': '192.168.1.50', 'user': 'admin', 'port': 2222})
+        self.assertEqual(out['tooltip'], '192.168.1.50:2222')
+        out_ipv6 = server_status.waybar(STATUS, {'host': '2001:db8::1', 'port': 22})
+        self.assertEqual(out_ipv6['tooltip'], '[2001:db8::1]:22')
+        out_embedded = server_status.waybar(STATUS, {'host': 'me@srv.local', 'port': 22})
+        self.assertEqual(out_embedded['tooltip'], 'srv.local:22')
+
 
 if __name__ == '__main__':
     unittest.main()

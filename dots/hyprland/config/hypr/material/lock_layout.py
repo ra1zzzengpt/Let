@@ -83,9 +83,11 @@ background {{
 }}
 animations {{
     enabled = true
+    bezier = gateIn, 0.22, 1, 0.36, 1
+    bezier = gateOut, 0.25, 0.9, 0.2, 1
     bezier = material, 0.3, 0, 0.15, 1
-    animation = fadeIn, 1, 10, material
-    animation = fadeOut, 1, 5, material
+    animation = fadeIn, 1, 9, gateIn
+    animation = fadeOut, 1, 8, gateOut
     animation = inputFieldColors, 1, 3, material
     animation = inputFieldWidth, 1, 3, material
     animation = inputFieldDots, 1, 2, material

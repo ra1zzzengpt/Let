@@ -61,6 +61,12 @@ LEGACY = {
     'hypr/material/display_manager.py': {
         'db15a6c5b0396a8d1d9d2d869f160293bc78396ebb37fe8a43bb04d5855d9ea4',
     },
+    'hypr/material/lock_layout.py': {
+        '5efa4fadf2128b5b54cf6af05b5beb88aa1584f9fb23c29a7f0c26df6a3629fa',
+    },
+    'hypr/hyprlock.conf': {
+        '9d7b3f5bcda129f7427cdc59fdf141d601a22021844059310f508a88dde7fbce',
+    },
     'hypr/material/widget_feeds.py': {'076eb50244a8a738c21c692fdf706db96743f6d62a4eed23d9411ffc49ae620a'},
     'hypr/material/widget_layout.py': {'2052221b40348f8f62d62f851a045b626952b400742fc9c2bbc40bf846f9f240'},
     'waybar/github_commits.py': {'2a792ae7decf222530fd90a5a3f532f8f578ffcc337d4fa760548fbd99a32a78'},

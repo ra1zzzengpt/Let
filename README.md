@@ -63,7 +63,7 @@
 | [**Hyprland Desktop**](dots/hyprland/README.md) | Lua-configured Hyprland, 4-edge Waybar, Pixel Bubble clock, Material Dock, Quick Actions drawer, Displays Studio, native lock animations, Screenshot Studio &amp; Let Clips | [Install &amp; rollback](installers/let/README.md) |
 | [**Server Agent**](apps/server/agent/README.md) | Zero-dependency Python + Docker read-only telemetry daemon feeding Waybar, popups &amp; desktop tiles | [Agent setup](apps/server/agent/README.md) |
 | [**JetBrains Suite**](apps/jetbrains/README.md) | **14** standalone IntelliJ Platform plugins (Project Map, Minimap, Code Replay, Git Galaxy, Build Monitor, Port Manager &amp; more) | [Download ZIPs](#jetbrains) |
-| [**Android**](apps/android/letwidgets/README.md) &amp; [**Wear OS**](apps/wear-os/watchfaces/README.md) | **LetWidgets 4.8** (8 widgets, 10 Material shapes) &amp; **Let Bubble Arcs 1.5** watch face (6 complication slots) | [APKs &amp; pairing](#mobile) |
+| [**Android**](apps/android/letwidgets/README.md) &amp; [**Wear OS**](apps/wear-os/watchfaces/README.md) | **LetWidgets 4.8** (8 widgets, 10 Material shapes) &amp; **Let Bubble Arcs 1.6** watch face (Pixel Inflate digits, 6 upright Material widgets, 6 color palettes) | [APKs &amp; pairing](#mobile) |
 | [**Firefox Add-ons**](apps/firefox/README.md) | **Let Startpage** (shared Focus timer, tasks, 3 search engines) &amp; **Let YouTube** (independent distraction toggles) | [Get extensions](#firefox) |
 | [**Monochrome Themes**](#themes) | **7** coordinated dark themes for CLion, RustRover, Zen, Firefox, Telegram, Discord &amp; Spotify | [Browse themes](#themes) |
 
@@ -333,9 +333,9 @@ Built with zero third-party dependencies. Pick from **10 Material shapes**, stre
 <tr>
 <td width="24%" align="center"><img width="180" src="apps/wear-os/watchfaces/bubble/src/main/res/drawable/preview.png" alt="Let Bubble Arcs Wear OS watch face"></td>
 <td>
-  <b>Let Bubble Arcs 1.5 · Wear OS 4+</b><br><br>
-  Bold tilted bubble digits framed by four curved edge complications and two side slots. Crisp thin outlines keep all six complications legible in Always-On Display.<br><br>
-  <a href="apps/wear-os/watchfaces/dist/Let-Bubble-Arcs-1.5.apk">Download APK</a> · <a href="apps/wear-os/watchfaces/README.md">Watch setup &amp; Wear Installer 2</a>
+  <b>Let Bubble Arcs 1.6 · Wear OS 4+</b><br><br>
+  Large puffy <b>Pixel Inflate</b> bubble digits (custom 2.8 KB vector TTF) framed by <b>6 upright customizable Material 3 widgets</b> — top &amp; bottom capsules with live progress bars plus side squircles &amp; scalloped badges with progress rings. Includes <b>6 on-watch color palettes</b> and crisp 2 px outlines in Always-On Display.<br><br>
+  <a href="apps/wear-os/watchfaces/dist/Let-Bubble-Arcs-1.5.apk">Download latest signed APK (1.5)</a> · <a href="apps/wear-os/watchfaces/README.md">Watch setup &amp; Wear Installer 2</a>
 </td>
 </tr>
 </table>

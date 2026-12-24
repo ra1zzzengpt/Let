@@ -1,9 +1,16 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-  <string name="slot_1">Left · top</string>
-  <string name="slot_2">Left · middle</string>
+  <string name="theme_name">Color palette</string>
+  <string name="theme_mono">Monochrome</string>
+  <string name="theme_indigo">Indigo</string>
+  <string name="theme_plum">Plum</string>
+  <string name="theme_sage">Sage</string>
+  <string name="theme_copper">Copper</string>
+  <string name="theme_ice">Ice</string>
+  <string name="slot_1">Top pill</string>
+  <string name="slot_2">Left · top</string>
   <string name="slot_3">Left · bottom</string>
   <string name="slot_4">Right · top</string>
-  <string name="slot_5">Right · middle</string>
-  <string name="slot_6">Right · bottom</string>
+  <string name="slot_5">Right · bottom</string>
+  <string name="slot_6">Bottom pill</string>
 </resources>

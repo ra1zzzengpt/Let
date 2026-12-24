@@ -1,9 +1,9 @@
 # Let · JetBrains
 
-Плагины для локальных IDE на IntelliJ Platform. Первые одиннадцать требуют **2026.2+** (build 262), Docker Build и License Header — **2025.3+** (build 253).
+Плагины для локальных IDE на IntelliJ Platform. Первые двенадцать требуют **2026.2+** (build 262), Docker Build и License Header — **2025.3+** (build 253).
 Скачай ZIP выбранного плагина из его `dist/`, не распаковывай. В IDE открой
 **Settings → Plugins → ⚙ → Install Plugin from Disk…**, выбери ZIP и перезапусти IDE,
-если она попросит. Отключение и удаление — в Installed. Все тринадцать плагинов устанавливаются независимо.
+если она попросит. Отключение и удаление — в Installed. Все четырнадцать плагинов устанавливаются независимо.
 
 | Плагин | Возможности | Готовый ZIP |
 | --- | --- | --- |
@@ -18,6 +18,7 @@
 | [Let Git Galaxy](git-galaxy/README.md) | Карта истории Git: ветки, слияния, авторы, поиск и копирование SHA | [Скачать](git-galaxy/dist/let-git-galaxy-1.0.0.zip) |
 | [Let Port Manager](port-manager/README.md) | Рядом с Docker Build: локальные порты, PID и каталоги проектов, Linux с iproute2 | [Скачать](port-manager/dist/let-port-manager-1.0.0.zip) |
 | [Let Build Monitor](build-monitor/README.md) | View → Tool Windows: длительность, самый долгий этап и история 100 сборок и синхронизаций IDE | [Скачать](build-monitor/dist/let-build-monitor-1.0.2.zip) |
+| [Let Minimap](minimap/README.md) | Миниатюра кода как в VS Code справа от редактора с подсветкой, скроллом и маркерами | [Скачать](minimap/dist/let-minimap-1.0.0.zip) |
 | [Docker Build](docker-build/README.md) | Выбор Dockerfile в проекте, сборка и отправка образа | [Скачать](docker-build/dist/docker-build-1.3.0.zip) |
 | [License Header](license-header/README.md) | Лицензионные заголовки исходников | [Скачать](license-header/dist/license-header-1.0.0.zip) |
 

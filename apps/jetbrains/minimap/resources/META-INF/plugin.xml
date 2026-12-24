@@ -1,0 +1,16 @@
+<idea-plugin>
+  <id>dev.let.minimap</id><name>Let Minimap</name><version>1.0.0</version>
+  <vendor>Let</vendor><idea-version since-build="262"/>
+  <description>VS Code-style code minimap on the right side of the editor with a right-stripe toggle alongside Database and AI Chat, syntax-colored preview, viewport scrubbing and error markers.</description>
+  <depends>com.intellij.modules.platform</depends>
+  <extensions defaultExtensionNs="com.intellij">
+    <editorFactoryListener implementation="dev.let.minimap.MinimapInstaller"/>
+    <toolWindow id="Let Minimap" anchor="right" doNotActivateOnStart="true" factoryClass="dev.let.minimap.MinimapToolWindow" icon="/icons/minimap.svg"/>
+  </extensions>
+  <actions>
+    <action id="Let.ToggleMinimap" class="dev.let.minimap.ToggleMinimapAction" text="Toggle Let Minimap" description="Show or hide the code minimap on the side of the editor">
+      <add-to-group group-id="ViewMenu" anchor="last"/>
+      <add-to-group group-id="ToolsMenu" anchor="last"/>
+    </action>
+  </actions>
+</idea-plugin>

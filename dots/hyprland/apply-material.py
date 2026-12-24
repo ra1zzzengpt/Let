@@ -118,13 +118,17 @@ LEGACY = {
         '4cd41be97ffe44b0ff8db304868d3a394d5dc43ea53581980988a3818cfeb1e3',
         '20d5e327215af998bea61ac99df64d60012f7d3df91c7902c7ce25a4e2e710a1',
     },
-    'hypr/material/settings.css': {'4407e9459579f073f4fe2a8f0572ddd8373de3ef9454cea33c72321db97411df'},
+    'hypr/material/settings.css': {
+        '4407e9459579f073f4fe2a8f0572ddd8373de3ef9454cea33c72321db97411df',
+        '4d8adaa8e793cb9fc2c3c1ebefc354ed6947f763f178cd2ed9944f6f1e50240d',
+    },
     'hypr/material/settings.py': {
         'bb45da6c6ed1ecd20737f2ce795b41b3acbe84d10bbf81e694e211ec560fc006',
         'bab97e7baa2042f1daab8f42180bdd61b48fc5fad09489e776bb210afa97bcdc',
         '03c1cd22ba5e263fecd99760759d51e7a4a69e9884bc165125ea577d9e4bc33f',
         '4b46c21972949be0e7165853e0521d8ed3de9c78de2cf6c44fdbd960feb4df65',
         'b508660129f882d955f68c2d11abf0248ca87214e7730f834948f822f8ffa408',
+        '754d4488766ed7c05bc7f6e1271b7651b1e4ab620a6420b7ee8421af83c9fce0',
     },
     'hypr/material/system_settings.py': {
         '6ada14f0df0006302755de32245bde27c764909248e48a8546729f8558eea764',
@@ -137,7 +141,13 @@ LEGACY = {
         '937641faef9828b144193d1681e7f343b6f82b5e4ee3f91661f9a056fb4b1f32',
         '952416df7cbb467ab770bd0899abb013237f399d4ee00fd58e84757f577d812d',
         'aeeb3912bb62317ade902b600505459173e455cdc7029eb7457ad5cf5d63145a',
+        '19714fd4fc5ed85d3c0fe3ec15050d67be21340a4cdf97ad3d10256c3ad63e25',
     },
+    'waybar/gpu.frag': {'6792055a226764950375a1f19ae7cb1ea2ad08ad487b3486daebe28d626316e3'},
+    'waybar/cpu.frag': {'8efe53ced61c56e5fcf6c53353062aff3d4b970170a14927de52d4ab05fce4bc'},
+    'waybar/mobo.frag': {'b8d2197f7d42195fa44706b25d8b703ff3b7c8827b1ab9992ce4f360975dba4c'},
+    'waybar/ram.frag': {'142b3ccd9d33987c93cda708cb06476123d8c60acf617c957261cfa263fd7d2c'},
+    'waybar/storage.frag': {'946c50555c0d8129ba31ed38ec1b8ed1acf43cd6d516b0af2c09fa3137e83073'},
 }
 
 def digest(data):

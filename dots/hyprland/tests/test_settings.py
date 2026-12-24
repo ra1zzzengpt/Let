@@ -305,7 +305,7 @@ class SettingsTest(unittest.TestCase):
         self.assertFalse(values['typing_sound'])
         self.assertFalse(system.read()['typing_sound'])
 
-    def test_flat_navigation_and_panel_sections(self):
+    def test_accordion_navigation_and_panel_sections(self):
         import settings
         from gi.repository import Gtk
         if not Gtk.init_check()[0]:
@@ -323,17 +323,31 @@ class SettingsTest(unittest.TestCase):
         app.content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         body.pack_start(app.content, True, True, 0)
         window.show_all()
-        for key, button in app.navigation.items():
-            self.assertTrue(button.get_mapped(), key)
+        for group, state in app.group_widgets.items():
+            self.assertTrue(state['button'].get_mapped(), group)
+        self.assertEqual(app.expanded_groups, {'Desktop'})
+        self.assertTrue(app.group_widgets['Desktop']['revealer'].get_reveal_child())
+        self.assertFalse(app.group_widgets['System']['revealer'].get_reveal_child())
+        for key in app.navigation:
             self.assertTrue(callable(getattr(app, 'page_' + key)))
         with patch.object(settings.GLib, 'idle_add'), patch.object(settings.typing_sound, 'play'):
+            app.group_widgets['System']['button'].clicked()
+            self.assertEqual(app.expanded_groups, {'System'})
+            self.assertTrue(app.group_widgets['System']['revealer'].get_reveal_child())
+            self.assertFalse(app.group_widgets['Desktop']['revealer'].get_reveal_child())
+            self.assertTrue(app.group_widgets['Desktop']['box'].get_style_context().has_class('has-active'))
+            self.assertIn('Appearance', app.group_widgets['Desktop']['subtitle'].get_text())
+            app.group_widgets['System']['button'].clicked()
+            self.assertEqual(app.expanded_groups, set())
             app.search_entry.set_text('тачпад')
             app.search_settings(app.search_entry)
             app.open_first_result(app.search_entry)
             self.assertEqual(app.page, 'input')
             self.assertEqual(app.search_entry.get_text(), '')
+            self.assertEqual(app.expanded_groups, {'Input'})
             self.assertTrue(app.navigation['input'].get_style_context().has_class('selected'))
-            app.navigation['waybar'].clicked()
+            app.show_page('waybar')
+            self.assertEqual(app.expanded_groups, {'Desktop'})
             tabs = next(w for w in app.content.get_children() if w.get_style_context().has_class('section-tabs'))
             for key, tab in zip(b.SECTIONS, tabs.get_children(), strict=True):
                 tab.clicked()

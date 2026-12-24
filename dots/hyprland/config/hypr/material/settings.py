@@ -318,6 +318,8 @@ class Settings(Gtk.Application):
         self.sound_timer = None
         self.saving_sound = False
         self.page = 'appearance'
+        self.expanded_groups = set()
+        self.group_widgets = {}
         self.restart_about = False
         self.search_active = False
         self.panel_section = 'modules-left'
@@ -439,9 +441,17 @@ class Settings(Gtk.Application):
             self.show_page(self.page)
         return False
 
+    def animations_enabled(self):
+        gtk_settings = Gtk.Settings.get_default()
+        gtk_ok = bool(gtk_settings.get_property('gtk-enable-animations')) if gtk_settings else True
+        try:
+            return bool(system.read().get('animations', True)) and gtk_ok
+        except Exception:
+            return gtk_ok
+
     def build_sidebar(self, parent):
         sidebar = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        sidebar.set_size_request(238, -1)
+        sidebar.set_size_request(268, -1)
         sidebar.get_style_context().add_class('nav-sidebar')
         parent.pack_start(sidebar, False, False, 0)
         top = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
@@ -453,13 +463,16 @@ class Settings(Gtk.Application):
         header.set_margin_end(6)
         header.set_margin_bottom(12)
         emblem = Gtk.DrawingArea()
-        emblem.set_size_request(30, 30)
+        emblem.set_size_request(32, 32)
 
         def draw_emblem(_, cr):
             widget.color(cr, self.colors[2])
-            widget.rounded(cr, 0, 0, 30, 30, 10)
+            widget.rounded(cr, 0, 0, 32, 32, 11)
             cr.fill()
+            cr.save()
+            cr.translate(1, 1)
             draw_vector_icon(cr, 'appearance', 30, self.colors[3], self.colors[1])
+            cr.restore()
             return False
 
         emblem.connect('draw', draw_emblem)
@@ -474,48 +487,284 @@ class Settings(Gtk.Application):
         header.pack_start(title_box, True, True, 0)
         top.pack_start(header, False, False, 0)
         top.pack_start(self.search_entry, False, False, 0)
+
         scroll = Gtk.ScrolledWindow()
         scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         sidebar.pack_start(scroll, True, True, 0)
-        inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-        inner.set_margin_start(12)
-        inner.set_margin_end(12)
-        inner.set_margin_bottom(12)
+        inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        inner.set_margin_start(10)
+        inner.set_margin_end(10)
+        inner.set_margin_top(2)
+        inner.set_margin_bottom(14)
         scroll.add(inner)
+
         self.navigation = {}
+        self.group_widgets = {}
+        initial_group = settings_search.group_of(self.page)
+        self.expanded_groups = {initial_group} if initial_group else set()
+
         for group, pages in settings_search.GROUPS.items():
-            if group:
-                section = self.label(group.upper(), 'eyebrow')
-                section.set_margin_start(12)
-                section.set_margin_top(10 if self.navigation else 0)
-                section.set_margin_bottom(4)
-                inner.pack_start(section, False, False, 0)
-            else:
-                inner.pack_start(self.divider(margin=6), False, False, 0)
-            for key, title, description, _ in pages:
+            meta_icon, meta_desc = settings_search.GROUP_META.get(group, (pages[0][0], ''))
+            group_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+            group_box.get_style_context().add_class('nav-group')
+
+            expanded = group in self.expanded_groups
+            state = {
+                'box': group_box,
+                'pages': [p[0] for p in pages],
+                'desc': meta_desc,
+                'angle': 1.0 if expanded else 0.0,
+                'target': 1.0 if expanded else 0.0,
+                'start_angle': 1.0 if expanded else 0.0,
+                'start_time': None,
+                'tick_id': None,
+            }
+
+            group_btn = Gtk.Button()
+            group_btn.get_style_context().add_class('nav-group-btn')
+            group_btn.get_accessible().set_name(group)
+            group_btn.set_tooltip_text(meta_desc)
+
+            head = Gtk.Box(spacing=11)
+            badge = Gtk.DrawingArea()
+            badge.set_size_request(34, 34)
+            badge.set_valign(Gtk.Align.CENTER)
+
+            def paint_badge(_, cr, g=group, icon_kind=meta_icon):
+                is_expanded = g in self.expanded_groups
+                has_active = (not self.search_active) and (self.page in self.group_widgets[g]['pages'])
+                if has_active and not is_expanded:
+                    widget.color(cr, self.colors[3])
+                    widget.rounded(cr, 0, 0, 34, 34, 11)
+                    cr.fill()
+                    fg, bg = self.colors[1], self.colors[3]
+                elif has_active:
+                    widget.color(cr, self.colors[3], 0.18)
+                    widget.rounded(cr, 0, 0, 34, 34, 11)
+                    cr.fill()
+                    fg, bg = self.colors[3], self.colors[2]
+                elif is_expanded:
+                    widget.color(cr, self.colors[1])
+                    widget.rounded(cr, 0, 0, 34, 34, 11)
+                    cr.fill()
+                    fg, bg = self.colors[4], self.colors[1]
+                else:
+                    widget.color(cr, self.colors[1], 0.65)
+                    widget.rounded(cr, 0, 0, 34, 34, 11)
+                    cr.fill()
+                    fg, bg = self.colors[5], self.colors[1]
+                cr.save()
+                cr.translate(7, 7)
+                draw_vector_icon(cr, icon_kind, 20, fg, bg)
+                cr.restore()
+                return False
+
+            badge.connect('draw', paint_badge)
+            head.pack_start(badge, False, False, 0)
+
+            labels = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
+            labels.set_valign(Gtk.Align.CENTER)
+            g_title = Gtk.Label(label=group, xalign=0)
+            g_title.get_style_context().add_class('nav-group-title')
+            g_sub = Gtk.Label(label=meta_desc, xalign=0)
+            g_sub.set_ellipsize(Pango.EllipsizeMode.END)
+            g_sub.get_style_context().add_class('nav-group-sub')
+            labels.pack_start(g_title, False, False, 0)
+            labels.pack_start(g_sub, False, False, 0)
+            head.pack_start(labels, True, True, 0)
+
+            chevron = Gtk.DrawingArea()
+            chevron.set_size_request(20, 20)
+            chevron.set_valign(Gtk.Align.CENTER)
+
+            def paint_chevron(_, cr, g=group):
+                st = self.group_widgets[g]
+                has_active = (not self.search_active) and (self.page in st['pages'])
+                is_expanded = g in self.expanded_groups
+                widget.color(cr, self.colors[3] if has_active else (self.colors[4] if is_expanded else self.colors[5]))
+                cr.save()
+                cr.translate(10, 10)
+                cr.rotate(st['angle'] * (math.pi / 2))
+                cr.set_line_width(1.8)
+                cr.set_line_cap(1)
+                cr.set_line_join(1)
+                cr.move_to(-2.2, -4.4)
+                cr.line_to(2.6, 0.0)
+                cr.line_to(-2.2, 4.4)
+                cr.stroke()
+                cr.restore()
+                return False
+
+            chevron.connect('draw', paint_chevron)
+
+            def cleanup_chevron(_, g=group):
+                st = self.group_widgets.get(g)
+                if st and st['tick_id'] is not None:
+                    st['chevron'].remove_tick_callback(st['tick_id'])
+                    st['tick_id'] = None
+
+            chevron.connect('destroy', cleanup_chevron)
+            head.pack_end(chevron, False, False, 0)
+
+            group_btn.add(head)
+            group_btn.connect('clicked', lambda _, g=group: self.toggle_group(g))
+            group_box.pack_start(group_btn, False, False, 0)
+
+            revealer = Gtk.Revealer()
+            revealer.set_transition_type(Gtk.RevealerTransitionType.SLIDE_DOWN)
+            revealer.set_transition_duration(240 if self.animations_enabled() else 0)
+            revealer.set_reveal_child(expanded)
+
+            children_wrap = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
+            children_wrap.get_style_context().add_class('nav-children')
+            children_wrap.set_margin_start(14)
+            children_wrap.set_margin_end(6)
+            children_wrap.set_margin_top(2)
+            children_wrap.set_margin_bottom(8)
+
+            rail = Gtk.DrawingArea()
+            rail.set_size_request(14, -1)
+            children_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+
+            def paint_rail(area, cr, g=group):
+                h = area.get_allocated_height()
+                if h < 12:
+                    return False
+                top_y, bot_y = 10.0, max(10.0, h - 10.0)
+                widget.color(cr, self.colors[4], 0.14)
+                cr.set_line_width(2.0)
+                cr.set_line_cap(1)
+                cr.move_to(5.0, top_y)
+                cr.line_to(5.0, bot_y)
+                cr.stroke()
+                if not self.search_active and self.page in self.group_widgets[g]['pages']:
+                    active_btn = self.navigation.get(self.page)
+                    if active_btn and active_btn.get_mapped():
+                        coords = active_btn.translate_coordinates(area, 0, 0)
+                        if coords is not None:
+                            bh = active_btn.get_allocated_height()
+                            y0 = max(4.0, coords[1] + 6.0)
+                            y1 = min(h - 4.0, coords[1] + bh - 6.0)
+                            if y1 > y0:
+                                widget.color(cr, self.colors[3])
+                                cr.set_line_width(3.0)
+                                cr.set_line_cap(1)
+                                cr.move_to(5.0, y0)
+                                cr.line_to(5.0, y1)
+                                cr.stroke()
+                return False
+
+            rail.connect('draw', paint_rail)
+            children_wrap.pack_start(rail, False, False, 0)
+            children_wrap.pack_start(children_box, True, True, 0)
+
+            for key, item_title, description, _ in pages:
                 button = Gtk.Button()
                 button.get_style_context().add_class('nav-item')
-                button.get_accessible().set_name(title)
+                button.get_style_context().add_class('nav-subitem')
+                button.get_accessible().set_name(item_title)
                 button.set_tooltip_text(description)
-                row = Gtk.Box(spacing=10)
+                row = Gtk.Box(spacing=9)
                 icon = Gtk.DrawingArea()
-                icon.set_size_request(20, 20)
+                icon.set_size_request(18, 18)
                 icon.set_valign(Gtk.Align.CENTER)
 
                 def paint(_, cr, k=key):
                     selected = self.page == k and not self.search_active
-                    fg = self.colors[1] if selected else self.colors[4]
+                    fg = self.colors[1] if selected else self.colors[5]
                     bg = self.colors[3] if selected else self.colors[2]
-                    draw_vector_icon(cr, k, 20, fg, bg)
+                    draw_vector_icon(cr, k, 18, fg, bg)
                     return False
 
                 icon.connect('draw', paint)
                 row.pack_start(icon, False, False, 0)
-                row.pack_start(Gtk.Label(label=title, xalign=0), True, True, 0)
+                lbl = Gtk.Label(label=item_title, xalign=0)
+                lbl.set_ellipsize(Pango.EllipsizeMode.END)
+                row.pack_start(lbl, True, True, 0)
                 button.add(row)
                 button.connect('clicked', lambda _, page=key: self.show_page(page))
-                inner.pack_start(button, False, False, 0)
+                children_box.pack_start(button, False, False, 0)
                 self.navigation[key] = button
+
+            revealer.add(children_wrap)
+            group_box.pack_start(revealer, False, False, 0)
+            inner.pack_start(group_box, False, False, 0)
+
+            state.update({
+                'button': group_btn,
+                'badge': badge,
+                'subtitle': g_sub,
+                'chevron': chevron,
+                'revealer': revealer,
+                'rail': rail,
+            })
+            self.group_widgets[group] = state
+
+        self.sync_sidebar()
+
+    def _animate_chevron(self, group, target):
+        state = self.group_widgets.get(group)
+        if not state:
+            return
+        state['target'] = target
+        chevron = state['chevron']
+        if state['tick_id'] is not None:
+            chevron.remove_tick_callback(state['tick_id'])
+            state['tick_id'] = None
+        if not self.animations_enabled() or not chevron.get_mapped():
+            state['angle'] = target
+            chevron.queue_draw()
+            return
+        state['start_angle'] = state['angle']
+        state['start_time'] = None
+
+        def step(area, clock):
+            now = clock.get_frame_time()
+            if state['start_time'] is None:
+                state['start_time'] = now
+            t = min(1.0, (now - state['start_time']) / 220_000.0)
+            ease = 1.0 - (1.0 - t) ** 3
+            state['angle'] = state['start_angle'] + (state['target'] - state['start_angle']) * ease
+            area.queue_draw()
+            if t >= 1.0:
+                state['angle'] = state['target']
+                state['tick_id'] = None
+                return False
+            return True
+
+        state['tick_id'] = chevron.add_tick_callback(step)
+
+    def set_group_expanded(self, group, expanded, exclusive=False):
+        if group not in self.group_widgets:
+            return
+        changed = set()
+        if expanded:
+            if exclusive:
+                for other in list(self.expanded_groups):
+                    if other != group:
+                        self.expanded_groups.discard(other)
+                        changed.add(other)
+            if group not in self.expanded_groups:
+                self.expanded_groups.add(group)
+                changed.add(group)
+        else:
+            if group in self.expanded_groups:
+                self.expanded_groups.discard(group)
+                changed.add(group)
+        duration = 240 if self.animations_enabled() else 0
+        for name in changed:
+            state = self.group_widgets[name]
+            is_open = name in self.expanded_groups
+            state['revealer'].set_transition_duration(duration)
+            state['revealer'].set_reveal_child(is_open)
+            self._animate_chevron(name, 1.0 if is_open else 0.0)
+        self.sync_sidebar()
+
+    def toggle_group(self, group):
+        if group in self.expanded_groups:
+            self.set_group_expanded(group, False, exclusive=False)
+        else:
+            self.set_group_expanded(group, True, exclusive=True)
 
     def sync_sidebar(self):
         for name, button in self.navigation.items():
@@ -525,6 +774,25 @@ class Settings(Gtk.Application):
             else:
                 ctx.remove_class('selected')
             button.queue_draw()
+        for group, state in self.group_widgets.items():
+            is_expanded = group in self.expanded_groups
+            has_active = (not self.search_active) and (self.page in state['pages'])
+            ctx = state['box'].get_style_context()
+            if is_expanded:
+                ctx.add_class('expanded')
+            else:
+                ctx.remove_class('expanded')
+            if has_active:
+                ctx.add_class('has-active')
+            else:
+                ctx.remove_class('has-active')
+            if has_active and not is_expanded:
+                state['subtitle'].set_text(f'● {settings_search.page_title(self.page)}')
+            else:
+                state['subtitle'].set_text(state['desc'])
+            state['badge'].queue_draw()
+            state['chevron'].queue_draw()
+            state['rail'].queue_draw()
 
     def label(self, text, style=None):
         lbl = Gtk.Label(label=text, xalign=0)
@@ -642,14 +910,41 @@ class Settings(Gtk.Application):
         self.sync_sidebar()
         self.page_scroll.set_value(0)
         results = settings_search.search(query)
-        self.heading('Search settings', f'{len(results)} results · {query}')
+        self.heading('Search settings', f'{len(results)} results · {query}', eyebrow='SEARCH')
         for key, title, description, _ in results:
             button = Gtk.Button()
-            labels = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-            labels.set_border_width(12)
-            labels.pack_start(self.label(title, 'row-title'), False, False, 0)
+            button.get_style_context().add_class('search-result-btn')
+            row = Gtk.Box(spacing=12)
+            row.set_border_width(8)
+            badge = Gtk.DrawingArea()
+            badge.set_size_request(34, 34)
+            badge.set_valign(Gtk.Align.CENTER)
+
+            def paint_result(_, cr, k=key):
+                widget.color(cr, self.colors[1])
+                widget.rounded(cr, 0, 0, 34, 34, 11)
+                cr.fill()
+                cr.save()
+                cr.translate(7, 7)
+                draw_vector_icon(cr, k, 20, self.colors[3], self.colors[1])
+                cr.restore()
+                return False
+
+            badge.connect('draw', paint_result)
+            row.pack_start(badge, False, False, 0)
+            labels = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
+            labels.set_valign(Gtk.Align.CENTER)
+            top_line = Gtk.Box(spacing=8)
+            top_line.pack_start(self.label(title, 'row-title'), False, False, 0)
+            grp = settings_search.group_of(key)
+            if grp:
+                pill = Gtk.Label(label=grp)
+                pill.get_style_context().add_class('badge-pill')
+                top_line.pack_start(pill, False, False, 0)
+            labels.pack_start(top_line, False, False, 0)
             labels.pack_start(self.label(description, 'row-desc'), False, False, 0)
-            button.add(labels)
+            row.pack_start(labels, True, True, 0)
+            button.add(row)
             button.connect('clicked', lambda _, key=key: self.show_page(key))
             self.content.pack_start(button, False, False, 0)
         if not results:
@@ -666,6 +961,9 @@ class Settings(Gtk.Application):
             self.search_entry.set_text('')
         self.page = key
         self.state_stamp = self.layout_stamp()
+        parent_group = settings_search.group_of(key)
+        if parent_group and parent_group in self.group_widgets:
+            self.set_group_expanded(parent_group, True, exclusive=True)
         for child in self.content.get_children():
             child.destroy()
         try:
@@ -682,9 +980,12 @@ class Settings(Gtk.Application):
             # instead of the first sidebar button (which otherwise shows a ring).
             GLib.idle_add(focus.grab_focus)
 
-    def heading(self, title, description):
+    def heading(self, title, description, eyebrow=None):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         box.set_margin_bottom(4)
+        crumb = eyebrow if eyebrow is not None else settings_search.group_of(self.page)
+        if crumb:
+            box.pack_start(self.label(crumb.upper(), 'eyebrow'), False, False, 0)
         box.pack_start(self.label(title, 'page-title'), False, False, 0)
         box.pack_start(self.label(description, 'row-desc'), False, False, 0)
         self.content.pack_start(box, False, False, 0)

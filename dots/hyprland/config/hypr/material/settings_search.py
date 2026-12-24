@@ -7,11 +7,13 @@ GROUPS = {
         ('waybar', 'Waybar', 'Panel modules, workspace icons and layout', 'панель вейбар микрофон microphone fifine иконки рабочие столы workspaces modules icons'),
     ],
     'System': [
-        ('update', 'Update', 'Available Pacman and AUR packages', 'обновления пакеты arch yay paru checkupdates'),
-        ('backups', 'Backups', 'Create a local archive of desktop preferences', 'копия резервное копирование бэкап архив zip backup'),
         ('displays', 'Displays', 'Scaling for each monitor', 'экран монитор масштаб разрешение scale resolution'),
         ('system', 'Sounds & motion', 'Typing, button sounds and animations', 'система анимация анимации эффекты волна звук звуки печать печати нажатия громкость кнопки кнопок клики sound volume typing click button sfx serpantinum wav custom щелчок свой'),
         ('activity', 'App activity', 'Track time in focused apps and locate the history database', 'статистика активность приложений учёт отслеживание время хранение история папка путь данные tracking database path screen time usage privacy'),
+        ('update', 'Update', 'Available Pacman and AUR packages', 'обновления пакеты arch yay paru checkupdates'),
+        ('backups', 'Backups', 'Create a local archive of desktop preferences', 'копия резервное копирование бэкап архив zip backup'),
+    ],
+    'Input': [
         ('input', 'Keyboard & touchpad', 'Input languages, layout switching, taps and scrolling', 'клавиатура раскладка язык языки ввод тачпад прокрутка touchpad keyboard'),
         ('mouse', 'Mouse', 'Pointer, scrolling and button shortcuts', 'мышь мышка мыши ускорение чувствительность кнопки колесо бинды attack shark r5 ultra mouse speed sensitivity acceleration'),
         ('keybinds', 'Shortcuts', 'Add and edit keyboard shortcuts', 'клавиши клавиш сочетания бинды горячие shortcuts keyboard keybinds keychron q11'),
@@ -22,11 +24,34 @@ GROUPS = {
         ('server', 'Server', 'SSH host, port and monitoring agent', 'сервер подключение хост порт ssh agent monitoring'),
         ('dev', 'Dev session', 'Applications for your development session', 'разработка приложения сессия запуск свои applications commands'),
     ],
-    '': [
+    'About': [
         ('about_system', 'About System', 'Hardware overview and interactive 3D models', 'о системе система железо характеристики видеокарта процессор память плата накопитель gpu cpu ram ssd hdd nvme motherboard rtx 5060 i5 12400f gigabyte h610m xpg system hardware specs about system'),
         ('about', 'About', 'Let desktop version, updates and configuration files', 'о программе версия информация дотсы обновить обновление обновления релиз изменения changelog commits release dots sddm вход'),
     ],
 }
+
+GROUP_META = {
+    'Desktop': ('appearance', 'Theme, widgets & panel'),
+    'System': ('displays', 'Displays, sound & updates'),
+    'Input': ('input', 'Keyboard, mouse & keys'),
+    'Services': ('server', 'Weather, GitHub & server'),
+    'About': ('about', 'Hardware & Let version'),
+}
+
+
+def group_of(page_key):
+    for group, pages in GROUPS.items():
+        if any(item[0] == page_key for item in pages):
+            return group
+    return None
+
+
+def page_title(page_key):
+    for pages in GROUPS.values():
+        for item in pages:
+            if item[0] == page_key:
+                return item[1]
+    return ''
 
 
 def search(query):

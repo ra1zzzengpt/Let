@@ -160,8 +160,11 @@
     "tooltip-format": "System panel · recent notifications and power"
   },
   "custom/activity": {
-    "format": "",
-    "tooltip-format": "App activity · focus time",
+    "exec": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/activity_bar.py\"",
+    "return-type": "json",
+    "interval": 30,
+    "format": "{}",
+    "tooltip": true,
     "on-click": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/popups.py\" activity"
   },
   "custom/keys": {

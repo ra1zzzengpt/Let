@@ -1,16 +1,17 @@
 diff --git a/src/config/ConfigManager.cpp b/src/config/ConfigManager.cpp
-index a7872f5..5c5a83d 100644
+index a7872f5..0211db1 100644
 --- a/src/config/ConfigManager.cpp
 +++ b/src/config/ConfigManager.cpp
-@@ -241,6 +241,7 @@ void CConfigManager::init() {
+@@ -241,6 +241,8 @@ void CConfigManager::init() {
  #define CLICKABLE(name) m_config.addSpecialConfigValue(name, "onclick", Hyprlang::STRING{""});
 
      m_config.addConfigValue("general:text_trim", Hyprlang::INT{1});
 +    m_config.addConfigValue("general:transition_color", Hyprlang::INT{0xffc5c5c5});
++    m_config.addConfigValue("general:transition_style", Hyprlang::STRING{"gates"});
      m_config.addConfigValue("general:hide_cursor", Hyprlang::INT{0});
      m_config.addConfigValue("general:ignore_empty_input", Hyprlang::INT{0});
      m_config.addConfigValue("general:immediate_render", Hyprlang::INT{0});
-@@ -301,6 +302,7 @@ void CConfigManager::init() {
+@@ -301,6 +303,7 @@ void CConfigManager::init() {
      m_config.addSpecialConfigValue("image", "halign", Hyprlang::STRING{"center"});
      m_config.addSpecialConfigValue("image", "valign", Hyprlang::STRING{"center"});
      m_config.addSpecialConfigValue("image", "rotate", Hyprlang::FLOAT{0});
@@ -18,7 +19,7 @@ index a7872f5..5c5a83d 100644
      m_config.addSpecialConfigValue("image", "reload_time", Hyprlang::INT{-1});
      m_config.addSpecialConfigValue("image", "reload_cmd", Hyprlang::STRING{""});
      m_config.addSpecialConfigValue("image", "zindex", Hyprlang::INT{0});
-@@ -474,6 +476,7 @@ std::vector<CConfigManager::SWidgetConfig> CConfigManager::getWidgetConfigs() {
+@@ -474,6 +477,7 @@ std::vector<CConfigManager::SWidgetConfig> CConfigManager::getWidgetConfigs() {
                  {"halign", m_config.getSpecialConfigValue("image", "halign", k.c_str())},
                  {"valign", m_config.getSpecialConfigValue("image", "valign", k.c_str())},
                  {"rotate", m_config.getSpecialConfigValue("image", "rotate", k.c_str())},
@@ -27,12 +28,19 @@ index a7872f5..5c5a83d 100644
                  {"reload_cmd", m_config.getSpecialConfigValue("image", "reload_cmd", k.c_str())},
                  {"zindex", m_config.getSpecialConfigValue("image", "zindex", k.c_str())},
 diff --git a/src/renderer/Renderer.cpp b/src/renderer/Renderer.cpp
-index 44da8b7..5265c71 100644
+index 44da8b7..9593b85 100644
 --- a/src/renderer/Renderer.cpp
 +++ b/src/renderer/Renderer.cpp
-@@ -200,7 +200,8 @@ CRenderer::CRenderer() {
+@@ -199,8 +199,15 @@ CRenderer::CRenderer() {
+ }
 
  //
++std::string CRenderer::transitionStyle() const {
++    const auto  raw = g_pConfigManager->getValue<Hyprlang::STRING>("general:transition_style");
++    const char* s   = *raw;
++    return (s && *s) ? std::string(s) : "gates";
++}
++
  CRenderer::SRenderFeedback CRenderer::renderLock(const CSessionLockSurface& surf) {
 -    projection = Mat3x3::outputProjection(surf.size, HYPRUTILS_TRANSFORM_NORMAL);
 +    projection  = Mat3x3::outputProjection(surf.size, HYPRUTILS_TRANSFORM_NORMAL);
@@ -40,11 +48,14 @@ index 44da8b7..5265c71 100644
 
      g_pEGL->makeCurrent(surf.eglSurface);
      glViewport(0, 0, surf.size.x, surf.size.y);
-@@ -216,19 +217,174 @@ CRenderer::SRenderFeedback CRenderer::renderLock(const CSessionLockSurface& surf
+@@ -215,20 +222,397 @@ CRenderer::SRenderFeedback CRenderer::renderLock(const CSessionLockSurface& surf
+     glEnable(GL_BLEND);
      glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
 
-     SRenderFeedback feedback;
-+    const float     p = std::clamp(opacity->value(), 0.f, 1.f);
+-    SRenderFeedback feedback;
++    SRenderFeedback   feedback;
++    const float       p     = std::clamp(opacity->value(), 0.f, 1.f);
++    const std::string style = transitionStyle();
      // render widgets
      const auto WIDGETS = getOrCreateWidgetsFor(surf);
      for (auto& w : WIDGETS) {
@@ -56,22 +67,49 @@ index 44da8b7..5265c71 100644
 +        const bool isBg = dynamic_cast<CBackground*>(w.get()) != nullptr;
 +        float      widgetOpacity = p;
 +        if (!isBg) {
-+            if (!unlocking) {
-+                const float wp    = std::clamp((p - 0.48f) / 0.52f, 0.f, 1.f);
-+                const float eased = 1.f - std::pow(1.f - wp, 3.f);
-+                const float scale = 0.90f + 0.10f * eased;
++            if (style == "fade") {
++                const float eased = p * p * (3.f - 2.f * p);
++                const float scale = 0.97f + 0.03f * eased;
 +                widgetScale       = scale;
 +                widgetOffset      = {surf.size.x * (1.f - scale) * 0.5f,
-+                                     surf.size.y * (1.f - scale) * 0.5f + 32.f * (1.f - eased)};
++                                     surf.size.y * (1.f - scale) * 0.5f};
 +                widgetOpacity     = eased;
++            } else if (style == "lock") {
++                if (!unlocking) {
++                    const float wp    = std::clamp((p - 0.42f) / 0.56f, 0.f, 1.f);
++                    const float eased = 1.f - std::pow(1.f - wp, 3.f);
++                    const float scale = 0.35f + 0.65f * eased;
++                    widgetScale       = scale;
++                    widgetOffset      = {surf.size.x * (1.f - scale) * 0.5f,
++                                         surf.size.y * (1.f - scale) * 0.5f};
++                    widgetOpacity     = std::clamp((p - 0.46f) / 0.44f, 0.f, 1.f);
++                } else {
++                    const float wp    = std::clamp((p - 0.56f) / 0.44f, 0.f, 1.f);
++                    const float eased = wp * wp;
++                    const float scale = 0.35f + 0.65f * eased;
++                    widgetScale       = scale;
++                    widgetOffset      = {surf.size.x * (1.f - scale) * 0.5f,
++                                         surf.size.y * (1.f - scale) * 0.5f};
++                    widgetOpacity     = eased;
++                }
 +            } else {
-+                const float wp    = std::clamp((p - 0.64f) / 0.36f, 0.f, 1.f);
-+                const float eased = wp * wp;
-+                const float scale = 1.f + 0.055f * (1.f - eased);
-+                widgetScale       = scale;
-+                widgetOffset      = {surf.size.x * (1.f - scale) * 0.5f,
-+                                     surf.size.y * (1.f - scale) * 0.5f - 18.f * (1.f - eased)};
-+                widgetOpacity     = eased;
++                if (!unlocking) {
++                    const float wp    = std::clamp((p - 0.48f) / 0.52f, 0.f, 1.f);
++                    const float eased = 1.f - std::pow(1.f - wp, 3.f);
++                    const float scale = 0.90f + 0.10f * eased;
++                    widgetScale       = scale;
++                    widgetOffset      = {surf.size.x * (1.f - scale) * 0.5f,
++                                         surf.size.y * (1.f - scale) * 0.5f + 32.f * (1.f - eased)};
++                    widgetOpacity     = eased;
++                } else {
++                    const float wp    = std::clamp((p - 0.64f) / 0.36f, 0.f, 1.f);
++                    const float eased = wp * wp;
++                    const float scale = 1.f + 0.055f * (1.f - eased);
++                    widgetScale       = scale;
++                    widgetOffset      = {surf.size.x * (1.f - scale) * 0.5f,
++                                         surf.size.y * (1.f - scale) * 0.5f - 18.f * (1.f - eased)};
++                    widgetOpacity     = eased;
++                }
 +            }
 +        }
 +        if (isBg || widgetOpacity > 0.002f)
@@ -79,6 +117,9 @@ index 44da8b7..5265c71 100644
 +        widgetFBDepth = 0;
      }
 
++    if (style == "lock" && p > 0.f && p < 1.f)
++        renderCaelestiaLockEmblem(p);
++
 +    if (p > 0.f && p < 1.f)
 +        feedback.needsFrame = true;
 +
@@ -87,10 +128,201 @@ index 44da8b7..5265c71 100644
      return feedback;
  }
 
-+void CRenderer::renderGateBackground(const CBox& box, const CTexture& desktopTex, const CTexture* lockTex, const CHyprColor& fallbackCol, float progress) {
++void CRenderer::renderCaelestiaLockEmblem(float progress) {
++    // True Caelestia LockSurface.qml lockIcon: scales & rotates 180 deg with the
++    // squircle container, then fades out as the container expands to fullscreen
++    // (and reverses on unlock with an open shackle).
 +    const float W = (float)surfaceSize.x;
 +    const float H = (float)surfaceSize.y;
 +    const float p = std::clamp(progress, 0.f, 1.f);
++
++    const float cardSize = std::min(W, H) * 0.21f;
++    float       iconScale = 0.f;
++    float       rot       = 0.f;
++    float       alpha     = 0.f;
++    bool        openLock  = false;
++
++    if (!unlocking) {
++        if (p <= 0.005f || p >= 0.70f)
++            return;
++        if (p < 0.36f) {
++            const float t1 = std::clamp(p / 0.36f, 0.f, 1.f);
++            const float e1 = 1.f - std::pow(1.f - t1, 3.f);
++            iconScale      = e1;
++            rot            = (1.f - e1) * 3.14159265f;
++            alpha          = std::clamp(t1 * 2.4f, 0.f, 1.f);
++        } else {
++            const float t2 = std::clamp((p - 0.36f) / 0.32f, 0.f, 1.f);
++            const float e2 = t2 * t2;
++            iconScale      = 1.f - 0.28f * e2;
++            rot            = 0.f;
++            alpha          = 1.f - e2;
++        }
++    } else {
++        openLock = true;
++        if (p <= 0.005f || p >= 0.88f)
++            return;
++        if (p > 0.42f) {
++            const float t2 = std::clamp((0.88f - p) / 0.42f, 0.f, 1.f);
++            const float e2 = 1.f - std::pow(1.f - t2, 3.f);
++            iconScale      = 0.72f + 0.28f * e2;
++            rot            = 0.f;
++            alpha          = e2;
++        } else {
++            const float t1 = std::clamp(p / 0.42f, 0.f, 1.f);
++            const float e1 = t1 * t1 * (3.f - 2.f * t1);
++            iconScale      = e1;
++            rot            = -(1.f - e1) * 3.14159265f;
++            alpha          = std::clamp(t1 * 2.2f, 0.f, 1.f);
++        }
++    }
++
++    if (alpha <= 0.004f || iconScale <= 0.01f)
++        return;
++
++    const float      base = cardSize * iconScale;
++    const float      cx   = W * 0.5f;
++    const float      cy   = H * 0.5f;
++    const float      cs   = std::cos(rot);
++    const float      sn   = std::sin(rot);
++    CHyprColor       fg((uint64_t)*g_pConfigManager->getValue<Hyprlang::INT>("general:transition_color"));
++    fg.a = alpha;
++    const CHyprColor bg(0.09f, 0.09f, 0.11f, alpha);
++
++    auto drawPart = [&](float ox, float oy, float pw, float ph, const CHyprColor& col, float round) {
++        const float rx = cx + ox * cs - oy * sn;
++        const float ry = cy + ox * sn + oy * cs;
++        CBox        b{rx - pw * 0.5f, ry - ph * 0.5f, pw, ph};
++        b.rot = rot;
++        renderRect(b, col, (int)std::round(round));
++    };
++
++    // Bold Material padlock glyph rotated in lockstep with the squircle card.
++    const float shW     = base * 0.31f;
++    const float shH     = base * 0.34f;
++    const float shThick = base * 0.062f;
++    const float lift    = openLock ? base * 0.075f : 0.f;
++    const float shCy    = -base * 0.09f - lift;
++    drawPart(0.f, shCy, shW, shH, fg, shW * 0.5f);
++    drawPart(0.f, shCy + shThick * 0.45f, shW - 2.f * shThick, shH - shThick, bg, (shW - 2.f * shThick) * 0.5f);
++    if (openLock)
++        drawPart(shW * 0.5f - shThick * 0.5f, -base * 0.01f - lift * 0.5f, shThick * 1.35f, base * 0.10f, bg, 0.f);
++
++    const float bodyW = base * 0.46f;
++    const float bodyH = base * 0.34f;
++    const float bodyY = base * 0.12f;
++    drawPart(0.f, bodyY, bodyW, bodyH, fg, base * 0.075f);
++
++    const float holeR = base * 0.048f;
++    drawPart(0.f, bodyY - bodyH * 0.06f, holeR * 2.f, holeR * 2.f, bg, holeR);
++    drawPart(0.f, bodyY + bodyH * 0.12f, holeR * 0.85f, base * 0.095f, bg, holeR * 0.4f);
++}
++
++void CRenderer::renderGateBackground(const CBox& box, const CTexture& desktopTex, const CTexture* lockTex, const CHyprColor& fallbackCol, float progress) {
++    const float       W     = (float)surfaceSize.x;
++    const float       H     = (float)surfaceSize.y;
++    const float       p     = std::clamp(progress, 0.f, 1.f);
++    const std::string style = transitionStyle();
++
++    if (style == "fade") {
++        if (lockTex) {
++            renderTextureMix(box, desktopTex, *lockTex, 1.f, p, 0);
++        } else {
++            renderTexture(box, desktopTex, 1.f, 0, HYPRUTILS_TRANSFORM_FLIPPED_180);
++            CHyprColor col = fallbackCol;
++            col.a *= p;
++            renderRect(CBox{0, 0, W, H}, col, 0);
++        }
++        return;
++    }
++
++    if (style == "lock") {
++        // True Caelestia LockSurface.qml choreography:
++        // Phase 1: m3surface squircle (size x size, r=size/4) scales 0->1 while rotating 180->0.
++        // Phase 2: squircle expands from (size x size, r=size/4) to fullscreen (W x H, r=0),
++        //          revealing the lockscreen wallpaper inside the rounded morphing container.
++        // Unlock reverses both phases cleanly over the live desktop.
++        const float cardSize   = std::min(W, H) * 0.21f;
++        const float cardRadius = cardSize * 0.25f;
++        float       cw = 0.f, ch = 0.f, rad = 0.f, rot = 0.f, wallMix = 0.f, dim = 0.f;
++
++        if (!unlocking) {
++            if (p < 0.36f) {
++                const float t1 = std::clamp(p / 0.36f, 0.f, 1.f);
++                const float e1 = 1.f - std::pow(1.f - t1, 3.f);
++                cw = ch = cardSize * e1;
++                rad     = cardRadius * e1;
++                rot     = (1.f - e1) * 3.14159265f;
++                wallMix = 0.f;
++                dim     = 0.22f * e1;
++            } else {
++                const float t2 = std::clamp((p - 0.36f) / 0.56f, 0.f, 1.f);
++                const float e2 = 1.f - std::pow(1.f - t2, 3.f);
++                cw      = cardSize + (W - cardSize) * e2;
++                ch      = cardSize + (H - cardSize) * e2;
++                rad     = cardRadius * (1.f - e2);
++                rot     = 0.f;
++                wallMix = std::clamp(t2 * 1.35f, 0.f, 1.f);
++                dim     = 0.22f + 0.22f * e2;
++            }
++        } else {
++            if (p > 0.42f) {
++                const float t2 = std::clamp((p - 0.42f) / 0.58f, 0.f, 1.f);
++                const float e2 = t2 * t2 * (3.f - 2.f * t2);
++                cw      = cardSize + (W - cardSize) * e2;
++                ch      = cardSize + (H - cardSize) * e2;
++                rad     = cardRadius * (1.f - e2);
++                rot     = 0.f;
++                wallMix = std::clamp(e2 * 1.25f, 0.f, 1.f);
++                dim     = 0.22f + 0.22f * e2;
++            } else {
++                const float t1 = std::clamp(p / 0.42f, 0.f, 1.f);
++                const float e1 = t1 * t1 * (3.f - 2.f * t1);
++                cw = ch = cardSize * e1;
++                rad     = cardRadius * e1;
++                rot     = -(1.f - e1) * 3.14159265f;
++                wallMix = 0.f;
++                dim     = 0.22f * e1;
++            }
++        }
++
++        // Live desktop behind the morphing Caelestia container.
++        if (cw < W - 1.f || ch < H - 1.f || wallMix < 0.999f) {
++            renderTexture(box, desktopTex, 1.f, 0, HYPRUTILS_TRANSFORM_FLIPPED_180);
++            if (dim > 0.002f)
++                renderRect(CBox{0, 0, W, H}, CHyprColor(0.02f, 0.02f, 0.03f, dim), 0);
++        }
++
++        if (cw > 1.f && ch > 1.f) {
++            CBox cardBox{(W - cw) * 0.5f, (H - ch) * 0.5f, cw, ch};
++            cardBox.rot = rot;
++
++            // Subtle accent outline around the squircle while not fullscreen.
++            if (rad > 1.f) {
++                CHyprColor rim((uint64_t)*g_pConfigManager->getValue<Hyprlang::INT>("general:transition_color"));
++                rim.a = 0.35f * std::clamp(rad / std::max(1.f, cardRadius), 0.f, 1.f);
++                CBox rimBox{cardBox.x - 2.f, cardBox.y - 2.f, cw + 4.f, ch + 4.f};
++                rimBox.rot = rot;
++                renderRect(rimBox, rim, (int)std::round(rad + 2.f));
++            }
++
++            // Base m3surface container card.
++            const CHyprColor surfCol(0.09f, 0.09f, 0.11f, 0.97f);
++            renderRect(cardBox, surfCol, (int)std::round(rad));
++
++            // Lockscreen wallpaper smoothly fills the expanding rounded card.
++            if (wallMix > 0.004f) {
++                if (lockTex) {
++                    renderTexture(cardBox, *lockTex, wallMix, (int)std::round(rad));
++                } else {
++                    CHyprColor col = fallbackCol;
++                    col.a *= wallMix;
++                    renderRect(cardBox, col, (int)std::round(rad));
++                }
++            }
++        }
++        return;
++    }
 +
 +    // Split top/bottom gate choreography (Caelestia depth + Serpantinum curtain easing).
 +    float gate = 0.f;
@@ -217,7 +449,7 @@ index 44da8b7..5265c71 100644
      Mat3x3     matrix     = projMatrix.projectBox(ROUNDEDBOX, HYPRUTILS_TRANSFORM_NORMAL, box.rot);
      Mat3x3     glMatrix   = projection.copy().multiply(matrix);
 
-@@ -257,7 +413,7 @@ void CRenderer::renderRect(const CBox& box, const CHyprColor& col, int rounding)
+@@ -257,7 +641,7 @@ void CRenderer::renderRect(const CBox& box, const CHyprColor& col, int rounding)
  }
 
  void CRenderer::renderBorder(const CBox& box, const CGradientValueData& gradient, int thickness, int rounding, float alpha) {
@@ -226,7 +458,7 @@ index 44da8b7..5265c71 100644
      Mat3x3     matrix     = projMatrix.projectBox(ROUNDEDBOX, HYPRUTILS_TRANSFORM_NORMAL, box.rot);
      Mat3x3     glMatrix   = projection.copy().multiply(matrix);
 
-@@ -294,7 +450,7 @@ void CRenderer::renderBorder(const CBox& box, const CGradientValueData& gradient
+@@ -294,7 +678,7 @@ void CRenderer::renderBorder(const CBox& box, const CGradientValueData& gradient
  }
 
  void CRenderer::renderTexture(const CBox& box, const CTexture& tex, float a, int rounding, std::optional<eTransform> tr) {
@@ -235,7 +467,7 @@ index 44da8b7..5265c71 100644
      Mat3x3     matrix     = projMatrix.projectBox(ROUNDEDBOX, tr.value_or(HYPRUTILS_TRANSFORM_FLIPPED_180), box.rot);
      Mat3x3     glMatrix   = projection.copy().multiply(matrix);
 
-@@ -335,7 +491,7 @@ void CRenderer::renderTexture(const CBox& box, const CTexture& tex, float a, int
+@@ -335,7 +719,7 @@ void CRenderer::renderTexture(const CBox& box, const CTexture& tex, float a, int
  }
 
  void CRenderer::renderTextureMix(const CBox& box, const CTexture& tex, const CTexture& tex2, float a, float mixFactor, int rounding, std::optional<eTransform> tr) {
@@ -244,7 +476,7 @@ index 44da8b7..5265c71 100644
      Mat3x3     matrix     = projMatrix.projectBox(ROUNDEDBOX, tr.value_or(HYPRUTILS_TRANSFORM_FLIPPED_180), box.rot);
      Mat3x3     glMatrix   = projection.copy().multiply(matrix);
 
-@@ -412,7 +568,7 @@ std::vector<ASP<IWidget>>& CRenderer::getOrCreateWidgetsFor(const CSessionLockSu
+@@ -412,7 +796,7 @@ std::vector<ASP<IWidget>>& CRenderer::getOrCreateWidgetsFor(const CSessionLockSu
              } else if (c.type == "shape") {
                  createWidget<CShape>(widgets[surf.m_outputID]);
              } else if (c.type == "image") {
@@ -253,7 +485,7 @@ index 44da8b7..5265c71 100644
              } else {
                  Log::logger->log(Log::ERR, "Unknown widget type: {}", c.type);
                  continue;
-@@ -601,12 +757,14 @@ void CRenderer::reconfigureWidgetsFor(OUTPUTID id) {
+@@ -601,12 +985,14 @@ void CRenderer::reconfigureWidgetsFor(OUTPUTID id) {
 
  void CRenderer::startFadeIn() {
      Log::logger->log(Log::INFO, "Starting fade in");
@@ -269,18 +501,20 @@ index 44da8b7..5265c71 100644
 
      if (unlock)
 diff --git a/src/renderer/Renderer.hpp b/src/renderer/Renderer.hpp
-index df1ba59..10f349b 100644
+index df1ba59..9eec2fa 100644
 --- a/src/renderer/Renderer.hpp
 +++ b/src/renderer/Renderer.hpp
-@@ -34,6 +34,7 @@ class CRenderer {
+@@ -34,6 +34,9 @@ class CRenderer {
      void            renderBorder(const CBox& box, const CGradientValueData& gradient, int thickness, int rounding = 0, float alpha = 1.0);
      void            renderTexture(const CBox& box, const CTexture& tex, float a = 1.0, int rounding = 0, std::optional<eTransform> tr = {});
      void renderTextureMix(const CBox& box, const CTexture& tex, const CTexture& tex2, float a = 1.0, float mixFactor = 0.0, int rounding = 0, std::optional<eTransform> tr = {});
 +    void renderGateBackground(const CBox& box, const CTexture& desktopTex, const CTexture* lockTex, const CHyprColor& fallbackCol, float progress);
++    void renderCaelestiaLockEmblem(float progress);
++    std::string transitionStyle() const;
      void blurFB(const CFramebuffer& outfb, SBlurParams params);
 
      std::chrono::system_clock::time_point firstFullFrameTime;
-@@ -63,6 +64,12 @@ class CRenderer {
+@@ -63,6 +66,12 @@ class CRenderer {
 
      Mat3x3             projMatrix = Mat3x3::identity();
      Mat3x3             projection;

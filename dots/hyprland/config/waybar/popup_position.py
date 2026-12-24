@@ -1,10 +1,22 @@
 """Capture the panel click once and place menus in monitor-local logical pixels."""
 import json
+import os
+from pathlib import Path
 import subprocess
 
 
 def left_margin(pointer_x, width, screen_width, gap=8):
     return round(max(gap, min(pointer_x - width / 2, max(gap, screen_width - width - gap))))
+
+
+def bar_position():
+    """Read the configured Waybar edge (top, bottom, left, right)."""
+    cfg = Path(os.getenv('XDG_CONFIG_HOME', Path.home() / '.config')) / 'waybar/config.jsonc'
+    try:
+        pos = str(json.loads(cfg.read_text()).get('position', 'top')).strip().lower()
+    except (OSError, ValueError, AttributeError):
+        return 'top'
+    return pos if pos in ('top', 'bottom', 'left', 'right') else 'top'
 
 
 def logical_size(monitor):
@@ -26,12 +38,12 @@ def capture():
             width, height = logical_size(monitor)
             x, y = cursor['x'] - monitor['x'], cursor['y'] - monitor['y']
             if 0 <= x < width and 0 <= y < height:
-                return {'name': monitor['name'], 'x': x, 'width': width,
+                return {'name': monitor['name'], 'x': x, 'y': y, 'width': width, 'height': height,
                         'global_x': cursor['x'], 'global_y': cursor['y']}
         monitor = next((m for m in monitors if m.get('focused')), None)
         if monitor:
             width, height = logical_size(monitor)
-            return {'name': monitor['name'], 'x': width / 2, 'width': width,
+            return {'name': monitor['name'], 'x': width / 2, 'y': height / 2, 'width': width, 'height': height,
                     'global_x': monitor['x'] + width / 2,
                     'global_y': monitor['y'] + height / 2}
     except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
@@ -76,27 +88,56 @@ def bind_monitor(window, monitor):
 
 def attach(window, origin):
     from gi.repository import GtkLayerShell as Layer
-    Layer.set_anchor(window, Layer.Edge.TOP, True)
+    edge_name = bar_position()
+    edge_map = {
+        'top': Layer.Edge.TOP,
+        'bottom': Layer.Edge.BOTTOM,
+        'left': Layer.Edge.LEFT,
+        'right': Layer.Edge.RIGHT,
+    }
+    primary_edge = edge_map[edge_name]
+    Layer.set_anchor(window, primary_edge, True)
     # The compositor already offsets us by Waybar's exclusive zone.
-    Layer.set_margin(window, Layer.Edge.TOP, 8)
+    Layer.set_margin(window, primary_edge, 8)
     bind_monitor(window, resolve_monitor(origin))
     if origin is None:
         return
-    Layer.set_anchor(window, Layer.Edge.LEFT, True)
-    def position(widget, allocation):
-        margin = left_margin(origin['x'], allocation.width, origin['width'])
-        if Layer.get_margin(window, Layer.Edge.LEFT) != margin:
-            Layer.set_margin(window, Layer.Edge.LEFT, margin)
+    if edge_name in ('top', 'bottom'):
+        Layer.set_anchor(window, Layer.Edge.LEFT, True)
+
+        def position(widget, allocation):
+            margin = left_margin(origin['x'], allocation.width, origin['width'])
+            if Layer.get_margin(window, Layer.Edge.LEFT) != margin:
+                Layer.set_margin(window, Layer.Edge.LEFT, margin)
+    else:
+        Layer.set_anchor(window, Layer.Edge.TOP, True)
+
+        def position(widget, allocation):
+            py = origin.get('y', origin.get('height', 1080) / 2)
+            sh = origin.get('height', 1080)
+            margin = left_margin(py, allocation.height, sh)
+            if Layer.get_margin(window, Layer.Edge.TOP) != margin:
+                Layer.set_margin(window, Layer.Edge.TOP, margin)
     window.connect('size-allocate', position)
 
 
 def fuzzel_args(origin):
+    edge_name = bar_position()
     if origin is None:
-        return ['--anchor=top', '--y-margin=8']
+        if edge_name in ('left', 'right'):
+            return [f'--anchor={edge_name}', '--x-margin=8']
+        return [f'--anchor={edge_name}', '--y-margin=8']
     # Fixed character width of the connection menus, including horizontal padding.
     width = min(460, max(120, origin['width'] - 16))
-    return ['--anchor=top-left', '--y-margin=8', '--output=' + origin['name'],
-            '--width=' + str(max(8, int((width - 40) / 10))),
+    chars = str(max(8, int((width - 40) / 10)))
+    if edge_name in ('left', 'right'):
+        py = origin.get('y', origin.get('height', 1080) / 2)
+        sh = origin.get('height', 1080)
+        return [f'--anchor=top-{edge_name}', '--x-margin=8', '--output=' + origin['name'],
+                '--width=' + chars,
+                '--y-margin=' + str(left_margin(py, 360, sh))]
+    return [f'--anchor={edge_name}-left', '--y-margin=8', '--output=' + origin['name'],
+            '--width=' + chars,
             '--x-margin=' + str(left_margin(origin['x'], width, origin['width']))]
 
 

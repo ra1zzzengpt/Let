@@ -35,9 +35,21 @@ class PositionTest(unittest.TestCase):
         self.assertIn('--anchor=top',p.fuzzel_args(None))
 
     def test_connection_menus_use_clicked_output(self):
-        args=p.fuzzel_args({'name':'DP-1','x':1900,'width':1920})
-        self.assertIn('--output=DP-1',args)
-        self.assertIn('--x-margin=1452',args)
+        with patch.object(p, 'bar_position', return_value='top'):
+            args=p.fuzzel_args({'name':'DP-1','x':1900,'width':1920})
+            self.assertIn('--output=DP-1',args)
+            self.assertIn('--x-margin=1452',args)
+            self.assertIn('--anchor=top-left',args)
+        with patch.object(p, 'bar_position', return_value='bottom'):
+            args=p.fuzzel_args({'name':'DP-1','x':960,'width':1920})
+            self.assertIn('--anchor=bottom-left',args)
+        with patch.object(p, 'bar_position', return_value='right'):
+            args=p.fuzzel_args({'name':'DP-1','x':1900,'y':400,'width':1920,'height':1080})
+            self.assertIn('--anchor=top-right',args)
+            self.assertIn('--x-margin=8',args)
+        with patch.object(p, 'bar_position', return_value='left'):
+            args=p.fuzzel_args(None)
+            self.assertIn('--anchor=left',args)
 
     def test_three_outputs_mixed_scale_and_rotation(self):
         monitors = [

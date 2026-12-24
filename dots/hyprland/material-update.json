@@ -121,6 +121,7 @@
   "waybar/key_count.py": null,
   "waybar/key_stats.py": null,
   "waybar/app_activity.py": null,
+  "waybar/activity_bar.py": null,
   "waybar/activity_popup.py": null,
   "waybar/activity_apps.py": null,
   "waybar/activity_chart.py": null,

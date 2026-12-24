@@ -48,6 +48,29 @@ class SettingsTest(unittest.TestCase):
             with self.assertRaises(RuntimeError):b.edit_module('modules-right','cpu',False)
         self.assertEqual(self.target.read_bytes(),before)
 
+    def test_waybar_position_switches_edges_and_orientations(self):
+        self.assertEqual(b.waybar_position(),'top')
+        with patch.object(b,'_restart_waybar'):
+            b.set_waybar_position('left')
+            left=b.read_bar()
+            self.assertEqual(left['position'],'left')
+            self.assertEqual(left['width'],44)
+            self.assertNotIn('height',left)
+            self.assertEqual(left['group/workspaces']['orientation'],'vertical')
+            self.assertEqual(left['custom/media-title']['rotate'],90)
+            self.assertEqual(left['custom/ssh']['on-click'],'personal command')
+            b.set_waybar_position('right')
+            self.assertEqual(b.read_bar()['custom/media-title']['rotate'],270)
+            b.set_waybar_position('bottom')
+            bottom=b.read_bar()
+            self.assertEqual(bottom['position'],'bottom')
+            self.assertEqual(bottom['height'],40)
+            self.assertNotIn('width',bottom)
+            self.assertEqual(bottom['group/workspaces']['orientation'],'horizontal')
+            self.assertNotIn('rotate',bottom['custom/media-title'])
+        with self.assertRaises(ValueError):
+            b.set_waybar_position('center')
+
     def test_scale_persists_only_after_success(self):
         with patch.object(b,'monitors',side_effect=[[{'name':'DP-1','scale':1.5}],[{'name':'DP-1','scale':2}]]),patch.object(b,'run',return_value='ok'),patch.object(b.time,'sleep'):
             self.assertEqual(b.set_scale('DP-1',2),1.5)

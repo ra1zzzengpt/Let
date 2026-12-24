@@ -1571,11 +1571,96 @@ class Settings(Gtk.Application):
 
 
     def page_lockscreen(self):
+        import lock_layout
+        import time as _time
         self.heading(
             'Lock screen',
-            'Arrange your clock, password pill and widgets on the lock screen separately from the desktop.',
+            'Choose lock/unlock transition animations and arrange widgets separately from the desktop.',
         )
         self.idle_lock_card()
+
+        # Lock & unlock animation style picker
+        anim_state = {
+            'style': lock_layout.load_settings()['animation'],
+            'playing': False,
+            'start': 0.0,
+            'tick_id': None,
+        }
+        anim_card = self.blob()
+        anim_buttons = {}
+        anim_desc_lbl = self.label('', 'row-desc')
+        style_box = Gtk.Box(spacing=6)
+        style_desc_map = {k: d for k, _, d in lock_layout.ANIMATION_STYLES}
+
+        def _sync_anim_buttons():
+            cur = anim_state['style']
+            for key, btn in anim_buttons.items():
+                ctx = btn.get_style_context()
+                if key == cur:
+                    ctx.add_class('display-chip-active')
+                else:
+                    ctx.remove_class('display-chip-active')
+            anim_desc_lbl.set_text(style_desc_map.get(cur, ''))
+
+        def _rebuild_lock_runtime():
+            monitors, _ = self.read_monitors()
+            scaled = {
+                m['name']: (
+                    max(1, int(m['width'] / m['scale'])),
+                    max(1, int(m['height'] / m['scale'])),
+                    float(m['scale']),
+                )
+                for m in monitors
+            }
+            if scaled:
+                lock_layout.prepare(scaled, self.preview_context())
+
+        preview_triggers = []
+
+        def select_animation(_, key):
+            if anim_state['style'] == key:
+                if preview_triggers:
+                    preview_triggers[0]()
+                return
+            anim_state['style'] = key
+            _sync_anim_buttons()
+            if preview_triggers:
+                preview_triggers[0]()
+
+            def task():
+                lock_layout.save_settings({'animation': key})
+                _rebuild_lock_runtime()
+
+            label = next(title for k, title, _ in lock_layout.ANIMATION_STYLES if k == key)
+            self.work(task, f'Lock animation set to {label}.')
+
+        for key, title, _ in lock_layout.ANIMATION_STYLES:
+            btn = Gtk.Button(label=title)
+            btn.get_style_context().add_class('pill-btn')
+            btn.connect('clicked', select_animation, key)
+            style_box.pack_start(btn, False, False, 0)
+            anim_buttons[key] = btn
+
+        anim_card.pack_start(
+            self.setting_row(
+                'Lock & unlock animation',
+                'Native Hyprlock OpenGL transition played when locking and unlocking.',
+                'lockscreen',
+                (style_box,),
+            ),
+            False,
+            False,
+            0,
+        )
+        desc_wrap = Gtk.Box()
+        desc_wrap.set_margin_start(18)
+        desc_wrap.set_margin_end(18)
+        desc_wrap.set_margin_bottom(12)
+        desc_wrap.pack_start(anim_desc_lbl, False, False, 0)
+        anim_card.pack_start(desc_wrap, False, False, 0)
+        _sync_anim_buttons()
+        self.content.pack_start(anim_card, False, False, 0)
+
         screens = self.monitor_screens()
         layouts_by_monitor = {name: backend.lock_widgets(name, screen) for name, screen in screens.items()}
 
@@ -1597,29 +1682,94 @@ class Settings(Gtk.Application):
             stage = Gtk.DrawingArea()
             stage.set_size_request(-1, 220)
 
-            def draw_lock_preview(area, cr):
-                aw, ah = area.get_allocated_width(), area.get_allocated_height()
-                sw, sh = screen
-                widget.rounded(cr, 0, 0, aw, ah, 16)
-                cr.clip()
+            def _stop_preview(*_):
+                if anim_state['tick_id'] is not None:
+                    try:
+                        stage.remove_tick_callback(anim_state['tick_id'])
+                    except Exception:
+                        pass
+                    anim_state['tick_id'] = None
+                anim_state['playing'] = False
+
+            def start_preview(*_):
+                _stop_preview()
+                anim_state['playing'] = True
+                anim_state['start'] = _time.monotonic()
+
+                def step(area, _clock):
+                    if not area.get_mapped() or not anim_state['playing']:
+                        anim_state['tick_id'] = None
+                        anim_state['playing'] = False
+                        return False
+                    elapsed = _time.monotonic() - anim_state['start']
+                    if elapsed >= 2.2:
+                        anim_state['playing'] = False
+                        anim_state['tick_id'] = None
+                        area.queue_draw()
+                        return False
+                    area.queue_draw()
+                    return True
+
+                anim_state['tick_id'] = stage.add_tick_callback(step)
+                stage.queue_draw()
+
+            preview_triggers.append(start_preview)
+            stage.connect('unmap', _stop_preview)
+            stage.connect('destroy', _stop_preview)
+
+            def _draw_wallpaper(cr, aw, ah, y_shift=0.0, z_scale=1.0, alpha=1.0):
                 if wp_pixbuf:
-                    factor = max(aw / wp_pixbuf.get_width(), ah / wp_pixbuf.get_height())
+                    factor = max(aw / wp_pixbuf.get_width(), ah / wp_pixbuf.get_height()) * z_scale
                     cr.save()
-                    cr.translate((aw - wp_pixbuf.get_width() * factor) / 2, (ah - wp_pixbuf.get_height() * factor) / 2)
+                    cr.translate(
+                        (aw - wp_pixbuf.get_width() * factor) / 2,
+                        (ah - wp_pixbuf.get_height() * factor) / 2 + y_shift,
+                    )
                     cr.scale(factor, factor)
                     Gdk.cairo_set_source_pixbuf(cr, wp_pixbuf, 0, 0)
-                    cr.paint()
+                    cr.paint_with_alpha(alpha)
                     cr.restore()
                 else:
-                    widget.color(cr, self.colors[1])
+                    widget.color(cr, self.colors[1], alpha)
                     cr.paint()
-                cr.set_source_rgba(0, 0, 0, 0.25)
+
+            def _draw_mock_desktop(cr, aw, ah, z_scale=1.0):
+                cr.save()
+                cr.translate(aw * (1 - z_scale) / 2, ah * (1 - z_scale) / 2)
+                cr.scale(z_scale, z_scale)
+                widget.color(cr, self.colors[1])
                 cr.paint()
+                # Stylized Waybar + tiled windows representing the unlocked desktop
+                widget.rounded(cr, 12, 8, aw - 24, 14, 7)
+                widget.color(cr, self.colors[2], 0.95)
+                cr.fill()
+                widget.rounded(cr, 16, 30, aw * 0.56 - 20, ah - 42, 10)
+                widget.color(cr, self.colors[2], 0.72)
+                cr.fill_preserve()
+                widget.color(cr, self.colors[3], 0.35)
+                cr.set_line_width(1.2)
+                cr.stroke()
+                widget.rounded(cr, aw * 0.56 + 6, 30, aw * 0.44 - 22, (ah - 48) * 0.55, 10)
+                widget.color(cr, self.colors[2], 0.60)
+                cr.fill()
+                widget.rounded(cr, aw * 0.56 + 6, 36 + (ah - 48) * 0.55, aw * 0.44 - 22, (ah - 48) * 0.45, 10)
+                widget.color(cr, self.colors[2], 0.50)
+                cr.fill()
+                cr.restore()
+
+            def _draw_widgets(cr, aw, ah, w_alpha=1.0, w_scale=1.0, w_dy=0.0):
+                if w_alpha <= 0.01:
+                    return
+                sw, sh = screen
                 scale = min(aw / sw, ah / sh)
                 ox, oy = (aw - sw * scale) / 2, (ah - sh * scale) / 2
                 painter = object.__new__(widget.Surface)
                 painter.app = preview_ctx
                 painter.lock = True
+                cr.save()
+                cr.push_group()
+                cr.translate(aw * (1 - w_scale) / 2, ah * (1 - w_scale) / 2 + w_dy)
+                cr.scale(w_scale, w_scale)
                 for item in sorted(
                     preview_items,
                     key=lambda i: 2 if i['kind'] == 'password' else int(i['kind'] in widget.layouts.LOCK_SPECS),
@@ -1634,19 +1784,230 @@ class Settings(Gtk.Application):
                     cr.scale(iw / bw, ih / bh)
                     painter.draw_item(cr, bw, bh, item)
                     cr.restore()
+                cr.pop_group_to_source()
+                cr.paint_with_alpha(w_alpha)
+                cr.restore()
+
+            def draw_lock_preview(area, cr):
+                aw, ah = area.get_allocated_width(), area.get_allocated_height()
+                widget.rounded(cr, 0, 0, aw, ah, 16)
+                cr.clip()
+
+                if not anim_state['playing']:
+                    _draw_wallpaper(cr, aw, ah)
+                    cr.set_source_rgba(0, 0, 0, 0.25)
+                    cr.paint()
+                    _draw_widgets(cr, aw, ah)
+                    return False
+
+                # 0.0..0.95s Lock, 0.95..1.30s Hold locked, 1.30..2.20s Unlock
+                elapsed = _time.monotonic() - anim_state['start']
+                if elapsed < 0.95:
+                    unlocking = False
+                    p = max(0.0, min(1.0, elapsed / 0.95))
+                elif elapsed < 1.30:
+                    unlocking = False
+                    p = 1.0
+                else:
+                    unlocking = True
+                    p = max(0.0, min(1.0, 1.0 - (elapsed - 1.30) / 0.90))
+
+                style = anim_state['style']
+                accent = self.colors[3]
+
+                if style == 'gates':
+                    if not unlocking:
+                        raw = min(1.0, p / 0.72)
+                        gate = 1.0 - (1.0 - raw) ** 3
+                    else:
+                        raw = min(1.0, p / 0.84)
+                        gate = raw * raw * (3.0 - 2.0 * raw)
+                    gate_h = round(ah * 0.5 * gate)
+                    if gate < 0.999:
+                        _draw_mock_desktop(cr, aw, ah, 1.0 + 0.045 * gate)
+                        cr.set_source_rgba(0.02, 0.02, 0.03, 0.42 * gate)
+                        cr.paint()
+                    if gate_h > 0:
+                        shift = ah * 0.5 - gate_h
+                        for clip_y, dy in ((0, -shift), (ah - gate_h, shift)):
+                            cr.save()
+                            cr.rectangle(0, clip_y, aw, gate_h)
+                            cr.clip()
+                            _draw_wallpaper(cr, aw, ah, y_shift=dy, z_scale=1.0 + 0.022 * (1.0 - gate))
+                            cr.set_source_rgba(0, 0, 0, 0.25)
+                            cr.paint()
+                            cr.restore()
+                    if 0.006 < gate < 0.996:
+                        ea = 0.85 * min(1.0, gate / 0.12) * min(1.0, (1.0 - gate) / 0.07)
+                        widget.color(cr, accent, ea)
+                        cr.rectangle(0, max(0, gate_h - 2), aw, 2)
+                        cr.rectangle(0, ah - gate_h, aw, 2)
+                        cr.fill()
+                    if not unlocking and 0.62 < p < 0.95:
+                        t = (p - 0.62) / 0.33
+                        span = aw * (1.0 - t * 0.72)
+                        widget.color(cr, accent, math.sin(t * math.pi) * 0.85)
+                        widget.rounded(cr, (aw - span) / 2, ah / 2 - 1.5, span, 3, 1.5)
+                        cr.fill()
+                    elif unlocking and 0.76 < p < 0.98:
+                        t = 1.0 - (p - 0.76) / 0.22
+                        eased = 1.0 - (1.0 - t) ** 3
+                        span = aw * eased
+                        widget.color(cr, accent, 0.35 + 0.60 * eased)
+                        widget.rounded(cr, (aw - span) / 2, ah / 2 - 1.5, span, 3, 1.5)
+                        cr.fill()
+                    if not unlocking:
+                        wp = max(0.0, min(1.0, (p - 0.48) / 0.52))
+                        e = 1.0 - (1.0 - wp) ** 3
+                        _draw_widgets(cr, aw, ah, e, 0.90 + 0.10 * e, 16.0 * (1.0 - e))
+                    else:
+                        wp = max(0.0, min(1.0, (p - 0.64) / 0.36))
+                        e = wp * wp
+                        _draw_widgets(cr, aw, ah, e, 1.0 + 0.055 * (1.0 - e), -10.0 * (1.0 - e))
+                elif style == 'lock':
+                    # True Caelestia LockSurface.qml preview: rotating squircle with padlock
+                    # morphing into fullscreen (and collapsing back into the spinning squircle on unlock).
+                    card_size = min(aw, ah) * 0.42
+                    card_rad = card_size * 0.25
+                    if not unlocking:
+                        if p < 0.36:
+                            t1 = max(0.0, min(1.0, p / 0.36))
+                            e1 = 1.0 - (1.0 - t1) ** 3
+                            cw = ch = card_size * e1
+                            rad = card_rad * e1
+                            rot = (1.0 - e1) * math.pi
+                            wall_mix = 0.0
+                            dim = 0.22 * e1
+                            icon_scale = e1
+                            icon_alpha = min(1.0, t1 * 2.4)
+                        else:
+                            t2 = max(0.0, min(1.0, (p - 0.36) / 0.56))
+                            e2 = 1.0 - (1.0 - t2) ** 3
+                            cw = card_size + (aw - card_size) * e2
+                            ch = card_size + (ah - card_size) * e2
+                            rad = card_rad * (1.0 - e2)
+                            rot = 0.0
+                            wall_mix = min(1.0, t2 * 1.35)
+                            dim = 0.22 + 0.22 * e2
+                            it = max(0.0, min(1.0, (p - 0.36) / 0.32))
+                            icon_scale = 1.0 - 0.28 * (it * it)
+                            icon_alpha = 1.0 - it * it
+                        open_lock = False
+                        wp = max(0.0, min(1.0, (p - 0.42) / 0.56))
+                        we = 1.0 - (1.0 - wp) ** 3
+                        w_alpha = max(0.0, min(1.0, (p - 0.46) / 0.44))
+                        w_scale = 0.35 + 0.65 * we
+                    else:
+                        if p > 0.42:
+                            t2 = max(0.0, min(1.0, (p - 0.42) / 0.58))
+                            e2 = t2 * t2 * (3.0 - 2.0 * t2)
+                            cw = card_size + (aw - card_size) * e2
+                            ch = card_size + (ah - card_size) * e2
+                            rad = card_rad * (1.0 - e2)
+                            rot = 0.0
+                            wall_mix = min(1.0, e2 * 1.25)
+                            dim = 0.22 + 0.22 * e2
+                            it = max(0.0, min(1.0, (0.88 - p) / 0.42))
+                            ie = 1.0 - (1.0 - it) ** 3
+                            icon_scale = 0.72 + 0.28 * ie
+                            icon_alpha = ie
+                        else:
+                            t1 = max(0.0, min(1.0, p / 0.42))
+                            e1 = t1 * t1 * (3.0 - 2.0 * t1)
+                            cw = ch = card_size * e1
+                            rad = card_rad * e1
+                            rot = -(1.0 - e1) * math.pi
+                            wall_mix = 0.0
+                            dim = 0.22 * e1
+                            icon_scale = e1
+                            icon_alpha = min(1.0, t1 * 2.2)
+                        open_lock = True
+                        wp = max(0.0, min(1.0, (p - 0.56) / 0.44))
+                        we = wp * wp
+                        w_alpha = we
+                        w_scale = 0.35 + 0.65 * we
+
+                    _draw_mock_desktop(cr, aw, ah)
+                    cr.set_source_rgba(0.02, 0.02, 0.03, dim)
+                    cr.paint()
+
+                    if cw > 1.0 and ch > 1.0:
+                        cr.save()
+                        cr.translate(aw / 2, ah / 2)
+                        cr.rotate(rot)
+                        widget.rounded(cr, -cw / 2, -ch / 2, cw, ch, rad)
+                        cr.set_source_rgba(0.09, 0.09, 0.11, 0.97)
+                        cr.fill_preserve()
+                        if rad > 1.0:
+                            widget.color(cr, accent, 0.35 * min(1.0, rad / max(1.0, card_rad)))
+                            cr.set_line_width(1.6)
+                            cr.stroke_preserve()
+                        cr.clip()
+                        if wall_mix > 0.01:
+                            cr.save()
+                            cr.rotate(-rot)
+                            cr.translate(-aw / 2, -ah / 2)
+                            _draw_wallpaper(cr, aw, ah, alpha=wall_mix)
+                            cr.set_source_rgba(0, 0, 0, 0.25 * wall_mix)
+                            cr.paint()
+                            cr.restore()
+                        cr.restore()
+
+                    _draw_widgets(cr, aw, ah, w_alpha, w_scale)
+
+                    if icon_alpha > 0.01 and icon_scale > 0.01:
+                        base = card_size * icon_scale
+                        cr.save()
+                        cr.translate(aw / 2, ah / 2)
+                        cr.rotate(rot)
+                        sh_w, sh_h = base * 0.31, base * 0.34
+                        sh_th = base * 0.062
+                        lift = base * 0.075 if open_lock else 0.0
+                        sh_y = -base * 0.26 - lift
+                        widget.rounded(cr, -sh_w / 2, sh_y, sh_w, sh_h, sh_w / 2)
+                        widget.color(cr, accent, icon_alpha)
+                        cr.fill()
+                        widget.rounded(cr, -sh_w / 2 + sh_th, sh_y + sh_th, sh_w - 2 * sh_th, sh_h - sh_th, (sh_w - 2 * sh_th) / 2)
+                        cr.set_source_rgba(0.09, 0.09, 0.11, icon_alpha)
+                        cr.fill()
+                        if open_lock:
+                            cr.rectangle(sh_w / 2 - sh_th - 1, -base * 0.04 - lift * 0.5, sh_th + 2, base * 0.10)
+                            cr.fill()
+                        bw_, bh_ = base * 0.46, base * 0.34
+                        by_ = -base * 0.05
+                        widget.rounded(cr, -bw_ / 2, by_, bw_, bh_, base * 0.075)
+                        widget.color(cr, accent, icon_alpha)
+                        cr.fill()
+                        hr = base * 0.048
+                        hy = by_ + bh_ * 0.44
+                        cr.set_source_rgba(0.09, 0.09, 0.11, icon_alpha)
+                        cr.arc(0, hy, hr, 0, math.tau)
+                        cr.fill()
+                        widget.rounded(cr, -hr * 0.42, hy, hr * 0.85, base * 0.095, hr * 0.4)
+                        cr.fill()
+                        cr.restore()
+                else:
+                    eased = p * p * (3.0 - 2.0 * p)
+                    _draw_mock_desktop(cr, aw, ah)
+                    _draw_wallpaper(cr, aw, ah, alpha=eased)
+                    cr.set_source_rgba(0, 0, 0, 0.25 * eased)
+                    cr.paint()
+                    _draw_widgets(cr, aw, ah, eased, 0.97 + 0.03 * eased)
                 return False
 
             stage.connect('draw', draw_lock_preview)
             preview_inner.pack_start(stage, False, False, 0)
 
-            footer = Gtk.Box(spacing=12)
+            footer = Gtk.Box(spacing=10)
             lbl = self.label(f'Live preview · {preview_mon} ({screen[0]} × {screen[1]})', 'row-desc')
             lbl.set_valign(Gtk.Align.CENTER)
             footer.pack_start(lbl, True, True, 0)
+            preview_btn = self.button('Preview animation', start_preview, 'pill-btn')
             edit_btn = self.button(
                 'Edit lock screen', lambda *_: self.open_editor('lock-edit', monitor=preview_mon), 'primary-btn'
             )
             footer.pack_end(edit_btn, False, False, 0)
+            footer.pack_end(preview_btn, False, False, 0)
             preview_inner.pack_start(footer, False, False, 0)
             self.content.pack_start(preview_card, False, False, 0)
 
@@ -1855,6 +2216,43 @@ class Settings(Gtk.Application):
         inner = self.blob()
         arrange = self.button('Arrange panel…', self.open_panel_editor, 'primary-btn')
         inner.pack_start(self.setting_row('Layout', 'Drag modules between panel sections.', 'waybar', (arrange,)), False, False, 0)
+        inner.pack_start(self.divider(), False, False, 0)
+        pos_box = Gtk.Box(spacing=6)
+        pos_buttons = {}
+        cur_pos = [backend.waybar_position()]
+
+        def _sync_pos_buttons():
+            for key, btn in pos_buttons.items():
+                ctx = btn.get_style_context()
+                if key == cur_pos[0]:
+                    ctx.add_class('display-chip-active')
+                else:
+                    ctx.remove_class('display-chip-active')
+
+        def choose_position(_, pos):
+            if pos == cur_pos[0]:
+                return
+            cur_pos[0] = pos
+            _sync_pos_buttons()
+            self.work(
+                lambda p=pos: backend.set_waybar_position(p),
+                f'Waybar moved to {pos}.',
+                done=lambda *_: self.show_page('waybar'),
+            )
+
+        for key, title in (('top', 'Top'), ('bottom', 'Bottom'), ('left', 'Left'), ('right', 'Right')):
+            btn = Gtk.Button(label=title)
+            btn.get_style_context().add_class('pill-btn')
+            btn.connect('clicked', choose_position, key)
+            pos_box.pack_start(btn, False, False, 0)
+            pos_buttons[key] = btn
+        _sync_pos_buttons()
+        inner.pack_start(
+            self.setting_row('Panel position', 'Dock Waybar along the top, bottom, left or right edge.', 'displays', (pos_box,)),
+            False,
+            False,
+            0,
+        )
         inner.pack_start(self.divider(), False, False, 0)
         mode = Gtk.ComboBoxText()
         for key, title in [('numbers', 'Numbers'), ('icons', 'Application icons'), ('mixed', 'Number + icons')]:

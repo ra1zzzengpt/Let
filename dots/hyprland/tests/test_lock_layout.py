@@ -13,7 +13,7 @@ import widgets
 class LockTest(unittest.TestCase):
     def setUp(self):
         temp=tempfile.TemporaryDirectory();self.addCleanup(temp.cleanup);self.root=Path(temp.name)
-        for module,name,value in [(lock,'STATE',self.root/'lock.json'),(lock,'RUNTIME',self.root/'runtime'),(layouts,'STATE',self.root/'desktop.json')]:
+        for module,name,value in [(lock,'STATE',self.root/'lock.json'),(lock,'SETTINGS_STATE',self.root/'lock-settings.json'),(lock,'RUNTIME',self.root/'runtime'),(layouts,'STATE',self.root/'desktop.json')]:
             patcher=patch.object(module,name,value);patcher.start();self.addCleanup(patcher.stop)
 
     def test_password_cannot_be_removed_or_duplicated(self):
@@ -38,8 +38,10 @@ class LockTest(unittest.TestCase):
         self.assertIn('position = 150, -240',custom)
         self.assertIn('size = 480, 90',custom)
         self.assertIn('reload_time_ms = 50',custom)
+        self.assertIn('transition_style = gates',custom)
         self.assertNotIn('reload_time_ms',fallback)
         self.assertNotIn('transition_color',fallback)
+        self.assertNotIn('transition_style',fallback)
         self.assertNotIn('dots_text_format = ✦', fallback)
         self.assertIn('dots_text_format = ✦', custom)
         self.assertIn('inner_color = rgb(14221d)',custom)
@@ -47,6 +49,17 @@ class LockTest(unittest.TestCase):
         self.assertTrue(jobs)
         for job in jobs:self.assertTrue(Path(job['path']).read_bytes().startswith(b'\x89PNG'))
         self.assertNotIn('onclick',custom)
+
+    def test_lock_animation_setting_persists_and_strips_from_fallback(self):
+        app=widgets.Widgets();app.colors=widgets.palettes.PALETTES['forest'];widgets.font_setup()
+        self.assertEqual(lock.load_settings()['animation'], 'gates')
+        with self.assertRaises(ValueError):
+            lock.save_settings({'animation': 'unknown'})
+        lock.save_settings({'animation': 'lock'})
+        self.assertEqual(lock.load_settings()['animation'], 'lock')
+        lock.prepare({'DP-1':(1000,800,1.0)},app)
+        self.assertIn('transition_style = lock', (lock.RUNTIME/'lock.conf').read_text())
+        self.assertNotIn('transition_style', (lock.RUNTIME/'fallback.conf').read_text())
 
 class SessionTest(unittest.TestCase):
     def test_locker_starts_before_worker_and_worker_stops(self):

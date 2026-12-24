@@ -8,7 +8,36 @@ import tempfile
 import widget_layout as layouts
 
 STATE=layouts.STATE.with_name('lock-widgets.json')
+SETTINGS_STATE=STATE.with_name('lock-settings.json')
 RUNTIME=Path(os.getenv('XDG_RUNTIME_DIR',f'/run/user/{os.getuid()}'))/'homelet-lock'
+ANIMATION_STYLES=(
+    ('gates', 'Split gates', 'Top and bottom curtain gates with accent rim (Caelestia + Serpantinum).'),
+    ('lock', 'Caelestia lock', 'Rotating squircle padlock morphing to and from fullscreen (Caelestia).'),
+    ('fade', 'Crossfade', 'Minimalist soft fade without extra transition artwork.'),
+)
+VALID_ANIMATIONS={key for key, _, _ in ANIMATION_STYLES}
+
+
+def load_settings():
+    try:
+        data=json.loads(SETTINGS_STATE.read_text())
+    except (OSError, ValueError):
+        data={}
+    if not isinstance(data, dict):
+        data={}
+    animation=data.get('animation', 'gates')
+    if animation not in VALID_ANIMATIONS:
+        animation='gates'
+    return {'animation': animation}
+
+
+def save_settings(values):
+    animation=str((values or {}).get('animation', 'gates')).strip()
+    if animation not in VALID_ANIMATIONS:
+        raise ValueError('Unknown lock animation style')
+    result={'animation': animation}
+    write(SETTINGS_STATE, json.dumps(result, indent=2) + '\n')
+    return result
 
 
 def defaults(screen):
@@ -71,10 +100,13 @@ def prepare(screens,app):
     colors=app.colors;rgb=lambda n:'rgb('+colors[n][1:]+')'
     background=wallpapers/'current.png'
     if not background.exists():background=DEFAULT
+    anim=load_settings()['animation']
+    fade_in, fade_out=(6, 4) if anim == 'fade' else (9, 8)
     common=f'''# Generated from lock-widgets.json. PAM and session ownership belong to Hyprlock.
 general {{
     hide_cursor = true
     #TRANSITION_COLOR
+    #TRANSITION_STYLE
 }}
 background {{
     path = {background}
@@ -86,8 +118,8 @@ animations {{
     bezier = gateIn, 0.22, 1, 0.36, 1
     bezier = gateOut, 0.25, 0.9, 0.2, 1
     bezier = material, 0.3, 0, 0.15, 1
-    animation = fadeIn, 1, 9, gateIn
-    animation = fadeOut, 1, 8, gateOut
+    animation = fadeIn, 1, {fade_in}, gateIn
+    animation = fadeOut, 1, {fade_out}, gateOut
     animation = inputFieldColors, 1, 3, material
     animation = inputFieldWidth, 1, 3, material
     animation = inputFieldDots, 1, 2, material
@@ -132,6 +164,6 @@ animations {{
     if not screens:return
     full=common+'\n'.join(blocks)
     # Stock fallback accepts only upstream options.
-    write(RUNTIME/'fallback.conf',full.replace('    #FAST_RELOAD\n','').replace('    #TRANSITION_COLOR\n','').replace('dots_text_format = ✦', 'dots_text_format ='))
-    write(RUNTIME/'lock.conf',full.replace('#FAST_RELOAD','reload_time_ms = 50').replace('#TRANSITION_COLOR','transition_color = 0xff'+colors[3][1:]))
+    write(RUNTIME/'fallback.conf',full.replace('    #FAST_RELOAD\n','').replace('    #TRANSITION_COLOR\n','').replace('    #TRANSITION_STYLE\n','').replace('dots_text_format = ✦', 'dots_text_format ='))
+    write(RUNTIME/'lock.conf',full.replace('#FAST_RELOAD','reload_time_ms = 50').replace('#TRANSITION_COLOR','transition_color = 0xff'+colors[3][1:]).replace('#TRANSITION_STYLE',f'transition_style = {anim}'))
     write(RUNTIME/'jobs.json',json.dumps({'jobs':jobs,'colors':colors,'weather':app.weather_data}))

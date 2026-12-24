@@ -138,6 +138,83 @@ def apply_panel_layout():
         atomic(path,before);raise
 
 
+WAYBAR_POSITIONS=('top','bottom','left','right')
+
+
+def waybar_position():
+    try:
+        pos=str(read_bar().get('position','top')).strip().lower()
+    except (OSError,ValueError):
+        return 'top'
+    return pos if pos in WAYBAR_POSITIONS else 'top'
+
+
+def _restart_waybar():
+    """Restart the stock Waybar instance so orientation/edge changes take effect cleanly."""
+    uid=str(os.getuid())
+    lookup=subprocess.run(['pgrep','-u',uid,'-fx','(/usr/bin/)?waybar'],capture_output=True,text=True,timeout=5)
+    if lookup.returncode not in (0,1):
+        raise RuntimeError('Could not inspect Waybar process')
+    pids=lookup.stdout.split()
+    if len(pids)==1:
+        pid=int(pids[0])
+        try:
+            os.kill(pid,15)
+        except ProcessLookupError:
+            pass
+        for _ in range(40):
+            cur=subprocess.run(['pgrep','-u',uid,'-fx','(/usr/bin/)?waybar'],capture_output=True,text=True,timeout=5).stdout.split()
+            if str(pid) not in cur:
+                if not cur:
+                    subprocess.run(['hyprctl','eval','hl.exec_cmd("waybar")'],check=True,capture_output=True,timeout=5)
+                return
+            time.sleep(.05)
+    result=subprocess.run(['pkill','-USR2','-u',uid,'-x','waybar'],capture_output=True,timeout=5)
+    if result.returncode not in (0,1):
+        raise RuntimeError('Could not reload Waybar')
+
+
+def set_waybar_position(position):
+    pos=str(position or '').strip().lower()
+    if pos not in WAYBAR_POSITIONS:
+        raise ValueError('Panel position must be top, bottom, left, or right')
+    path=bar_path();data=read_bar();before=backup(path)
+    vertical=pos in ('left','right')
+    data['position']=pos
+    if vertical:
+        data.pop('height',None)
+        data['width']=44
+        data['margin-top']=8
+        data['margin-bottom']=8
+        data['margin-left']=6 if pos=='left' else 0
+        data['margin-right']=6 if pos=='right' else 0
+    else:
+        data.pop('width',None)
+        data['height']=40
+        data['margin-top']=6 if pos=='top' else 0
+        data['margin-bottom']=6 if pos=='bottom' else 0
+        data['margin-left']=8
+        data['margin-right']=8
+    orientation='vertical' if vertical else 'horizontal'
+    for key,value in data.items():
+        if key.startswith('group/') and isinstance(value,dict):
+            value['orientation']=orientation
+    media_title=data.get('custom/media-title')
+    if isinstance(media_title,dict):
+        if vertical:
+            media_title['rotate']=90 if pos=='left' else 270
+            media_title['max-length']=18
+        else:
+            media_title.pop('rotate',None)
+            media_title['max-length']=32
+    atomic(path,(json.dumps(data,ensure_ascii=False,indent=2)+'\n').encode())
+    try:
+        _restart_waybar()
+    except Exception:
+        atomic(path,before);raise
+    return pos
+
+
 def desktop_widgets():
     import widget_layout as layouts
     return layouts.load()

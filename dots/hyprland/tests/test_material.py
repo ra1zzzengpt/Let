@@ -212,12 +212,13 @@ class MaterialTest(unittest.TestCase):
     def test_activity_upgrades_only_the_stock_icon(self):
         data = json.loads(self.bar.read_text())
         data['modules-right'].remove('custom/activity')
-        for old, expected in [('', ''), ('personal', 'personal')]:
-            data['custom/activity'].update({'format': old, 'on-click': 'custom'})
+        for old, expected_fmt, expect_exec in [('', '{}', True), ('', '{}', True), ('personal', 'personal', False)]:
+            data['custom/activity'] = {'format': old, 'on-click': 'custom'}
             self.bar.write_text(json.dumps(data))
             self.run_update()
             updated = json.loads(self.bar.read_text())
-            self.assertEqual(updated['custom/activity']['format'], expected)
+            self.assertEqual(updated['custom/activity']['format'], expected_fmt)
+            self.assertEqual('exec' in updated['custom/activity'], expect_exec)
             self.assertEqual(updated['custom/activity']['on-click'], 'custom')
             self.assertNotIn('custom/activity', updated['modules-right'])
 

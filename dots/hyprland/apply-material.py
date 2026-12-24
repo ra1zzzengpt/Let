@@ -64,6 +64,7 @@ LEGACY = {
         'aa64b19e2d66fdc74ce76eb7e7fc6f1a0efd052ecf8213a654a2470c9e7b285b',
         'dfa70d656423ab21ec48e8e6d5eaff079522fe3e224db109fdf05e226f34737e',
         'e52d284b8ca6a6bc7a3aeba784c0e9b1491a659e491066f867ab83caa22e51cb',
+        'a5731ae66570c101115487515e5fa4ef3cfdf4c2fe75bf2161a2d25ef1928863',
     },
     'hypr/material/display_settings.lua': {
         'd124bfc795d039401b22089bc0961a7343e0acf0357b8d6b0a8d4b8b15094428',
@@ -73,6 +74,8 @@ LEGACY = {
     },
     'hypr/material/lock_layout.py': {
         '5efa4fadf2128b5b54cf6af05b5beb88aa1584f9fb23c29a7f0c26df6a3629fa',
+        '635e2ec6c53929df8542005abcb7001109b890ace1656e24634e58ca5fb82038',
+        'b5da3707c080ad559e29f1c66aa85d9de482cb7cf0e35f62febe48fbe4a9b11d',
     },
     'hypr/hyprlock.conf': {
         '9d7b3f5bcda129f7427cdc59fdf141d601a22021844059310f508a88dde7fbce',
@@ -123,6 +126,8 @@ LEGACY = {
         '55807c290b83b34651644c9ee87323b0347787a90dcee4c40b8b95beaaf657e0',
         '01ac853d4a61280ed8004df2f2f80956886ccaca4436a64d8490c7dc304aec0b',
         '217194316e7bc7e0712f8a98007278a99a3c5f792e8fd5d6769a169c3f28abbc',
+        '37f62a6b3a72f3ee43d74a13388a4222b1507951890271d208a507ea9c1a140b',
+        '74ccd81936d20965239c9d08e8ceb8f5d331ad2f8a4b4e79ee63e3d1773346ab',
     },
     'waybar/workspaces.py': {
         '77ddf0f4f53bc76739491e0ea9da550e4905af0d06c32718cf3db5438ce0928c',
@@ -163,7 +168,10 @@ LEGACY = {
         '4e5e92654e535d5e1b95d9077f65d5a680897503246c5a82bbe4741ee7353169',
         '7e6d9e7375bfd2dbf3e9786950d7f54415f7e3946203160ced9b0a5695ad1fbc',
     },
-    'waybar/popup_position.py': {'f81edd5cdacdf53b2a708c97516ccc348e9db64e4bebb18ba521db7a7f82fcc7'},
+    'waybar/popup_position.py': {
+        'f81edd5cdacdf53b2a708c97516ccc348e9db64e4bebb18ba521db7a7f82fcc7',
+        'f627fb745d66bc6cf712ed61ad660a70deb3cbc1fc2b90b8c6251ae10c22c6eb',
+    },
     'hypr/material/launcher.py': {
         '07e06e4fe6ddf51a9126a5b1e7691a5405f527f80e31ef3352aa99f02ba96dc8',
         '708c03330f9b98cbc2a4ac2622cd16b5db8b038e6e2631c4a4cb1a96e831e00b',
@@ -206,6 +214,8 @@ LEGACY = {
         '9911751b8a6bf728cc8db64ae7d28438c501415adbb7fbf34e4293f3c7ef432d',
         '079597b0e4c19d9bf55a62a232cfa5b33c04c6a3063225f8512be5e80daca947',
         '1436a1a08b4b54bd9fb85ff322c351af5f31a5b0d7dcbde4759d7be1a5db7651',
+        '91b3ccef0f56d5e9a2215093e3bbd09821e7b30d44a8fd9144c00a4814c83945',
+        '0a15b1987ee0946c44130c999010ce3479c78fd4f9f6ef859fc39a581ec99905',
     },
     'hypr/material/system_settings.py': {
         '6ada14f0df0006302755de32245bde27c764909248e48a8546729f8558eea764',
@@ -222,6 +232,8 @@ LEGACY = {
         '175f06c606726a8c1aac931f290c7edd2c03a218f1444601b080c7adf2aed924',
         'dbf34308a3eb862ab02d3bdc3391cf9b5f316400a2c745479f797622bd161327',
         '6310bf7366bde2bed6292364103ca8b0317583319f97c62fd044a08c9a34ea13',
+        '394fbb6b0c5890cdaf3882afca0ef6ccb3f36d0efb878d6acfd618d619add366',
+        '1ee02f91f8206647ee2c2f00cf60102a0fc275a9e8c99bc809234ffbd1ea7ebf',
     },
     'waybar/gpu.frag': {
         'f99992a28093ca7b29ef7a2ad021ac3326a9040206b6bf585c8963dfcfc66faf',
@@ -507,8 +519,9 @@ def changes(config, state, tag=None):
                 right = current.setdefault('modules-right', [])
                 if 'custom/activity' not in right:
                     right.insert(right.index('custom/github')+1 if 'custom/github' in right else 0, 'custom/activity')
-            elif isinstance(current['custom/activity'], dict) and current['custom/activity'].get('format') == '':
-                current['custom/activity']['format'] = theme['custom/activity']['format']
+            elif isinstance(current['custom/activity'], dict) and current['custom/activity'].get('format') in ('', '') and 'exec' not in current['custom/activity']:
+                current['custom/activity'].update({k: v for k, v in theme['custom/activity'].items() if k != 'on-click'})
+                current['custom/activity'].pop('tooltip-format', None)
             if isinstance(current.get('custom/github'), dict) and current['custom/github'].get('format') == '' and 'exec' not in current['custom/github']:
                 current['custom/github'].update({k: v for k, v in theme['custom/github'].items() if k != 'on-click'})
                 current['custom/github'].pop('tooltip-format', None)

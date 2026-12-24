@@ -53,7 +53,7 @@ window#waybar { background: transparent; color: @text; }
 #clock.date { color: @muted; }
 #clock.time { background: #333333; color: #e2e2e2; font-weight: 700; padding: 0 12px; }
 #custom-keys { font-weight: 700; }
-#custom-keys.paused { color: @muted; }
+#custom-keys.paused, #custom-activity.paused { color: @muted; }
 #custom-weather { color: @sage; }
 #cpu, #memory { color: @muted; padding: 0 5px; font-size: 11px; }
 #language { color: @muted; font-size: 11px; font-weight: 700; }
@@ -203,3 +203,53 @@ window#waybar box:hover > label.module,
 #custom-mic-indicator.active { color: #5ce68a; }
 #custom-mic-indicator.idle { color: #f06e6e; }
 #tray > * { border-radius: 12px; }
+
+/* Vertical panel layout when Waybar is docked on the left or right edge. */
+window#waybar.left .modules-left,
+window#waybar.left .modules-center,
+window#waybar.left .modules-right,
+window#waybar.right .modules-left,
+window#waybar.right .modules-center,
+window#waybar.right .modules-right {
+    padding: 6px 3px;
+}
+window#waybar.left .modules-right label,
+window#waybar.right .modules-right label {
+    min-height: 0;
+    padding: 4px 2px;
+}
+window#waybar.left #clock, window#waybar.left #language, window#waybar.left #cpu,
+window#waybar.left #memory, window#waybar.left #network, window#waybar.left #bluetooth,
+window#waybar.left #custom-wireless-battery, window#waybar.left #custom-weather,
+window#waybar.left #pulseaudio, window#waybar.left #backlight, window#waybar.left #battery,
+window#waybar.left #custom-power, window#waybar.left #custom-keys, window#waybar.left #custom-activity,
+window#waybar.left #custom-github, window#waybar.left #custom-ssh, window#waybar.left #custom-notifications,
+window#waybar.left #custom-session, window#waybar.left #custom-vpn,
+window#waybar.right #clock, window#waybar.right #language, window#waybar.right #cpu,
+window#waybar.right #memory, window#waybar.right #network, window#waybar.right #bluetooth,
+window#waybar.right #custom-wireless-battery, window#waybar.right #custom-weather,
+window#waybar.right #pulseaudio, window#waybar.right #backlight, window#waybar.right #battery,
+window#waybar.right #custom-power, window#waybar.right #custom-keys, window#waybar.right #custom-activity,
+window#waybar.right #custom-github, window#waybar.right #custom-ssh, window#waybar.right #custom-notifications,
+window#waybar.right #custom-session, window#waybar.right #custom-vpn {
+    padding: 4px 2px;
+    margin: 1px 0;
+}
+window#waybar.left #clock.time, window#waybar.right #clock.time { padding: 6px 2px; }
+window#waybar.left #custom-weather, window#waybar.right #custom-weather { padding: 6px 2px; margin: 2px 0; font-size: 12px; }
+window#waybar.left #custom-media-control, window#waybar.right #custom-media-control {
+    border-radius: 16px 16px 0 0; min-width: 0; min-height: 24px; padding: 6px 2px; margin: 4px 0 0 0;
+}
+window#waybar.left #custom-media-title, window#waybar.right #custom-media-title {
+    border-radius: 0 0 16px 16px; padding: 2px 2px 8px 2px; margin: 0 0 4px 0;
+}
+window#waybar.left #custom-mic-indicator, window#waybar.right #custom-mic-indicator {
+    border-radius: 16px 16px 0 0; padding: 6px 2px 1px 2px; margin: 2px 0 0 0;
+}
+window#waybar.left #pulseaudio.microphone, window#waybar.right #pulseaudio.microphone {
+    border-radius: 0 0 16px 16px; padding: 1px 2px 6px 2px; margin: 0 0 2px 0;
+}
+window#waybar.left #tray, window#waybar.right #tray { padding: 6px 0; }
+window#waybar.left #workspaces label, window#waybar.right #workspaces label {
+    min-width: 28px; min-height: 26px; padding: 2px 0; margin: 1px 0;
+}

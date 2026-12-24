@@ -235,6 +235,15 @@ def draw_vector_icon(cr, kind, size, hex_color, accent_color=None):
         cr.line_to(c - s, c + s)
         cr.line_to(c - s, c + s * 0.2)
         cr.stroke()
+    elif kind == 'dock':
+        w, h = size * 0.78, size * 0.54
+        x, y = (size - w) / 2, (size - h) / 2
+        widget.rounded(cr, x, y, w, h, size * 0.12)
+        cr.stroke()
+        pill_w, pill_h = w * 0.72, size * 0.14
+        px, py = c - pill_w / 2, y + h - pill_h - size * 0.08
+        widget.rounded(cr, px, py, pill_w, pill_h, pill_h / 2)
+        cr.fill()
     elif kind == 'quick_actions':
         w, h = size * 0.72, size * 0.62
         x, y = (size - w) / 2, (size - h) / 2
@@ -435,8 +444,9 @@ class Settings(Gtk.Application):
         win.present()
 
     def layout_stamp(self):
+        import dock_config
         stamps = []
-        for path in (widget.layouts.STATE, widget.lock_layout.STATE):
+        for path in (widget.layouts.STATE, widget.lock_layout.STATE, dock_config.STATE):
             try:
                 stamps.append(path.stat().st_mtime_ns)
             except OSError:
@@ -450,7 +460,7 @@ class Settings(Gtk.Application):
             # Waybar can change the same switch while Settings is in the background.
             self.show_page(self.page)
             return False
-        if self.page not in ('widgets', 'lockscreen'):
+        if self.page not in ('widgets', 'lockscreen', 'dock'):
             return False
         stamp = self.layout_stamp()
         if stamp != self.state_stamp:
@@ -1448,6 +1458,10 @@ class Settings(Gtk.Application):
         layouts_by_monitor = {name: desktop_data.get(name, []) for name in screens}
         self.monitor_layout_cards('edit', screens, layouts_by_monitor)
         self.widget_gallery_card('widgets', 'edit', widget.layouts.SPECS, screens)
+
+    def page_dock(self):
+        import dock_settings
+        dock_settings.build_page(self)
 
     def page_quick_actions(self):
         self.heading(
@@ -2827,6 +2841,15 @@ if __name__ == '__main__':
     if '--about' in sys.argv:
         sys.argv.remove('--about')
         app.page = 'about'
+    if '--page' in sys.argv:
+        idx = sys.argv.index('--page')
+        if idx + 1 < len(sys.argv):
+            requested = sys.argv[idx + 1]
+            del sys.argv[idx:idx + 2]
+            if settings_search.group_of(requested):
+                app.page = requested
+        else:
+            del sys.argv[idx]
     result = app.run(sys.argv)
     if app.restart_about:
         os.execv(sys.executable, [sys.executable, str(backend.CONFIG / 'hypr/material/settings.py'), '--about'])

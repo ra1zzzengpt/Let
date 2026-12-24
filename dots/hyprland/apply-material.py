@@ -16,6 +16,9 @@ import time
 ROOT = Path(__file__).resolve().parent
 # Exact shipped revisions accepted without overwriting personal edits.
 LEGACY = {
+    'hypr/material/desktop_backup.py': {
+        'e207e55d043a7f250e0c81980f78114f52da052b1ea79277ffcd3a9e650014c1',
+    },
     'hypr/material/system_overview.py': {'e942e9320c2648d2ef6815a07f4b069520c3570688fc7d5a8d81c2fd0922ae31'},
     'waybar/server_popup.py': {
         '11873fae93eb9a3a055667596bb0ae64e75b6e855878df5a5cdc5a18818cefaf',
@@ -45,6 +48,7 @@ LEGACY = {
     'waybar/system_stats.py': {'d745893ce59faa589e99d7a3f34f8f237e2596341d9edd55ff1954046f022ba5'},
     'hypr/hyprland.lua': {
         '0dab1028b6346ce0ef63d9c6a50935562548ce78a4db5f65baf92e19c4d4b579',
+        '1a20b47d1f2649e35cb9bc746f9ee08915d231fd3a9e9486c9abf8056e5c8053',
     },
     'hypr/material/bindings.lua': {
         'a0b8e80ad366a5a37b612d4f184ffde5922dab9f0b873cf3518995b2aa3f1518',
@@ -200,6 +204,8 @@ LEGACY = {
         '1cf93b60e665e9af3de2446929c11d41d2deda037abec97bb533c7590487f5bc',
         'a64828c5300407f0a4ac2339921f5d7c543a6a3e4d021520178377c337b5e07a',
         '9911751b8a6bf728cc8db64ae7d28438c501415adbb7fbf34e4293f3c7ef432d',
+        '079597b0e4c19d9bf55a62a232cfa5b33c04c6a3063225f8512be5e80daca947',
+        '1436a1a08b4b54bd9fb85ff322c351af5f31a5b0d7dcbde4759d7be1a5db7651',
     },
     'hypr/material/system_settings.py': {
         '6ada14f0df0006302755de32245bde27c764909248e48a8546729f8558eea764',
@@ -215,6 +221,7 @@ LEGACY = {
         '19714fd4fc5ed85d3c0fe3ec15050d67be21340a4cdf97ad3d10256c3ad63e25',
         '175f06c606726a8c1aac931f290c7edd2c03a218f1444601b080c7adf2aed924',
         'dbf34308a3eb862ab02d3bdc3391cf9b5f316400a2c745479f797622bd161327',
+        '6310bf7366bde2bed6292364103ca8b0317583319f97c62fd044a08c9a34ea13',
     },
     'waybar/gpu.frag': {
         'f99992a28093ca7b29ef7a2ad021ac3326a9040206b6bf585c8963dfcfc66faf',
@@ -311,14 +318,23 @@ def workers(config, clipboard=False):
     return commands
 
 
+def dock_pattern(config):
+    return r'(/usr/bin/)?python3 ' + re.escape(str(config / 'hypr/material/dock.py'))
+
+
 def reload_release(config, stock):
     """Strict counterpart of the best-effort CLI reload, including login-only services."""
     def run(*command):
         return subprocess.run(command, capture_output=True, text=True, timeout=10, check=True).stdout.strip()
 
     expected = workers(config, clipboard=True)
-    stop_processes('|'.join(expected.values()))
-    run('hyprctl', 'reload')  # hyprland.lua restarts the five singletons above.
+    dock_pat = dock_pattern(config)
+    dock_was_running = bool(process_ids(dock_pat))
+    stop_patterns = list(expected.values()) + ([dock_pat] if dock_was_running else [])
+    stop_processes('|'.join(stop_patterns))
+    run('hyprctl', 'reload')  # hyprland.lua restarts the singletons above.
+    if dock_was_running:
+        expected['dock'] = dock_pat
     errors = run('hyprctl', 'configerrors')
     if errors:
         raise RuntimeError('Hyprland: ' + errors)
@@ -345,7 +361,7 @@ def reload_release(config, stock):
 
 
 def reload_session(config, font_changed=False):
-    stop_processes('|'.join(workers(config).values()))
+    stop_processes('|'.join((*workers(config).values(), dock_pattern(config))))
     for command in (["hyprctl", "reload"], ["python3", str(config / "hypr/material/settings.py"), "--install-launcher"], ["makoctl", "reload"],
                     ["pkill", "-USR1", "-u", str(os.getuid()), "-x", "kitty"]):
         try:

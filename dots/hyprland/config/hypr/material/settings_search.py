@@ -5,6 +5,7 @@ GROUPS = {
         ('widgets', 'Desktop widgets', 'Add, move and resize desktop widgets', 'виджет виджеты рабочий стол календарь часы музыка температура график сети widget desktop analog clock music player network graph system uptime gpu temperature'),
         ('lockscreen', 'Lock screen', 'Idle lock timer and lock screen widgets', 'блокировка блокировки замок сон таймер экран lock timeout widgets'),
         ('waybar', 'Waybar', 'Panel modules, workspace icons and layout', 'панель вейбар микрофон microphone fifine иконки рабочие столы workspaces modules icons'),
+        ('dock', 'Dock', 'Application dock, auto-hide and pinned apps', 'док докбар панель приложений закрепленные приложения автоскрытие dock taskbar pinned autohide intellihide floating edge serpantinum'),
         ('quick_actions', 'Quick Actions', 'Edge-hover scratchpad for notes, drawing, tasks and math', 'быстрые действия заметки рисование доска холст край экрана наведение ховер задачи калькулятор notes draw sketchpad canvas edge hover serpantinum tasks calc'),
     ],
     'System': [

@@ -60,6 +60,23 @@ class MaterialTest(unittest.TestCase):
         self.run_update('--restore',backups[0])
         self.assertEqual(self.bar.read_bytes(),self.original)
 
+    def test_old_side_panel_migrates_once_without_horizontal_geometry(self):
+        data = json.loads(self.bar.read_text())
+        data['position'] = 'left'
+        data['custom/media-title'].update({'rotate':90, 'max-length':18})
+        self.bar.write_text(json.dumps(data))
+        self.run_update()
+        updated = json.loads(self.bar.read_text())
+        self.assertNotIn('height', updated)
+        self.assertEqual(updated['width'], 44)
+        self.assertEqual(updated['margin-bottom'], 8)
+        self.assertEqual(updated['group/date-weather']['orientation'], 'vertical')
+        self.assertEqual(updated['let-horizontal-faces']['clock#date']['format'], '{:%A}')
+        self.assertEqual(updated['let-horizontal-faces']['custom/media-title']['max-length'], 32)
+        self.assertNotIn('custom/ssh', updated['modules-right'])
+        self.run_update()
+        self.assertEqual(len(list(self.state.iterdir())), 1)
+
     def test_workspace_overview_upgrade_preserves_personal_clicks(self):
         bar = json.loads(self.bar.read_text())
         for i in range(1, 10):

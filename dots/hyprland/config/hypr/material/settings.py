@@ -358,7 +358,7 @@ class Settings(Gtk.Application):
         self.group_widgets = {}
         self.restart_about = False
         self.search_active = False
-        self.panel_section = 'modules-left'
+        self.panel_section = 'panel'
         self.gallery_filter = {'widgets': 'all', 'lockscreen': 'all'}
         self.selected_monitor = {'widgets': None, 'lockscreen': None}
         self.state_stamp = None
@@ -2200,58 +2200,11 @@ class Settings(Gtk.Application):
         inner.pack_start(self.button('Save Dev session', save_session, 'primary-btn'), False, False, 0)
         self.content.pack_start(card, False, False, 0)
 
-    def open_panel_editor(self, *_):
-        if self.busy:
-            return
-        import panel_editor
-        panel_editor.open_editor(self)
-
     def page_waybar(self):
-        self.heading(
-            'Waybar',
-            'Show, hide and reorder modules. Changes apply immediately; module actions and personal settings are preserved.',
-        )
+        import panel_editor
+        self.heading('Waybar', 'Drag the bar to a screen edge. Drag modules to arrange them or move them to Hidden, then save.')
+        panel_editor.build(self)
         inner = self.blob()
-        arrange = self.button('Arrange panel…', self.open_panel_editor, 'primary-btn')
-        inner.pack_start(self.setting_row('Layout', 'Drag modules between panel sections.', 'waybar', (arrange,)), False, False, 0)
-        inner.pack_start(self.divider(), False, False, 0)
-        pos_box = Gtk.Box(spacing=6)
-        pos_buttons = {}
-        cur_pos = [backend.waybar_position()]
-
-        def _sync_pos_buttons():
-            for key, btn in pos_buttons.items():
-                ctx = btn.get_style_context()
-                if key == cur_pos[0]:
-                    ctx.add_class('display-chip-active')
-                else:
-                    ctx.remove_class('display-chip-active')
-
-        def choose_position(_, pos):
-            if pos == cur_pos[0]:
-                return
-            cur_pos[0] = pos
-            _sync_pos_buttons()
-            self.work(
-                lambda p=pos: backend.set_waybar_position(p),
-                f'Waybar moved to {pos}.',
-                done=lambda *_: self.show_page('waybar'),
-            )
-
-        for key, title in (('top', 'Top'), ('bottom', 'Bottom'), ('left', 'Left'), ('right', 'Right')):
-            btn = Gtk.Button(label=title)
-            btn.get_style_context().add_class('pill-btn')
-            btn.connect('clicked', choose_position, key)
-            pos_box.pack_start(btn, False, False, 0)
-            pos_buttons[key] = btn
-        _sync_pos_buttons()
-        inner.pack_start(
-            self.setting_row('Panel position', 'Dock Waybar along the top, bottom, left or right edge.', 'displays', (pos_box,)),
-            False,
-            False,
-            0,
-        )
-        inner.pack_start(self.divider(), False, False, 0)
         overview = self.button('Open', lambda *_: self.launch(backend.CONFIG / 'waybar/popups.py', 'workspaces'), 'pill-btn')
         inner.pack_start(self.setting_row('Workspace overview', 'Super+Tab · Switch spaces with Super+Ctrl+1…0',
                                           'widgets', (overview,)), False, False, 0)
@@ -2260,74 +2213,21 @@ class Settings(Gtk.Application):
         for key, title in [('numbers', 'Numbers'), ('icons', 'Application icons'), ('mixed', 'Number + icons')]:
             mode.append(key, title)
         mode.set_active_id(backend.workspace_mode())
-        mode.connect('changed', lambda control: self.work(
-            lambda value=control.get_active_id(): backend.set_workspace_mode(value), 'Workspace style saved'))
+
+        def change_mode(control):
+            value = control.get_active_id()
+
+            def revert(_):
+                with control.handler_block(mode_handler):
+                    control.set_active_id(backend.workspace_mode())
+
+            # Refreshing the page for a style change would discard the layout draft.
+            self.work(lambda: backend.set_workspace_mode(value), 'Workspace style saved',
+                      done=lambda _: None, failed=revert)
+
+        mode_handler = mode.connect('changed', change_mode)
         inner.pack_start(self.setting_row('Workspace style', 'Show numbers, app icons or both.', 'widgets', (mode,)), False, False, 0)
         self.content.pack_start(inner, False, False, 0)
-        data = backend.read_bar()
-        tabs = Gtk.Box(spacing=6)
-        tabs.get_style_context().add_class('section-tabs')
-        self.content.pack_start(tabs, False, False, 0)
-        modules = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        self.content.pack_start(modules, False, False, 0)
-        buttons = {}
-
-        def select(section):
-            self.panel_section = section
-            for key, btn in buttons.items():
-                style = btn.get_style_context()
-                if key == section:
-                    style.add_class('active-pill')
-                else:
-                    style.remove_class('active-pill')
-            for old in modules.get_children():
-                old.destroy()
-            title = backend.SECTIONS[section]
-            card = self.blob()
-            enabled = backend.module_list(data, section)
-            count_badge = Gtk.Label(label=f'{len(enabled)} active')
-            count_badge.get_style_context().add_class('badge-pill')
-            card.pack_start(self.setting_row(title, None, 'waybar', (count_badge,)), False, False, 0)
-
-            def update(name, enabled=None, direction=0):
-                self.work(lambda: backend.edit_module(section, name, enabled, direction), 'Panel updated.')
-
-            def module_title(name):
-                return backend.LABELS.get(name, name.replace('custom/ws', 'Workspace '))
-
-            for pos, name in enumerate(enabled):
-                card.pack_start(self.divider(), False, False, 0)
-                label = module_title(name)
-                up = self.button('↑', lambda _, n=name: update(n, direction=-1), 'icon-btn')
-                down = self.button('↓', lambda _, n=name: update(n, direction=1), 'icon-btn')
-                up.set_sensitive(pos > 0)
-                down.set_sensitive(pos < len(enabled) - 1)
-                up.get_accessible().set_name('Move up: ' + label)
-                down.get_accessible().set_name('Move down: ' + label)
-                switch = self.switch(True)
-                switch.get_accessible().set_name(label)
-                switch.connect('notify::active', lambda control, _, n=name: update(n, control.get_active()))
-                card.pack_start(self.setting_row(label, controls=(up, down, switch)), False, False, 0)
-            modules.pack_start(card, False, False, 0)
-            available = [name for name in backend.candidates(data, section) if name not in enabled]
-            if available:
-                add_card, body = self.card()
-                add_card.set_margin_top(14)
-                body.pack_start(self.label('Add to ' + title, 'card-title'), False, False, 0)
-                choices = Gtk.FlowBox(column_spacing=6, row_spacing=6)
-                choices.set_selection_mode(Gtk.SelectionMode.NONE)
-                choices.set_min_children_per_line(1)
-                for name in available:
-                    choices.add(self.button('+ ' + module_title(name), lambda _, n=name: update(n, True), 'pill-btn'))
-                body.pack_start(choices, False, False, 0)
-                modules.pack_start(add_card, False, False, 0)
-            modules.show_all()
-
-        for key, label in backend.SECTIONS.items():
-            btn = self.button(label, lambda _, k=key: select(k), 'pill-btn')
-            tabs.pack_start(btn, True, True, 0)
-            buttons[key] = btn
-        select(self.panel_section)
 
     def finish_keybind(self):
         self.show_page('mouse' if self.page == 'mouse' else 'keybinds')

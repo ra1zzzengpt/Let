@@ -106,7 +106,7 @@ def candidates(data,section):
 
 def edit_module(section,module,enabled=None,direction=0):
     if section not in SECTIONS:raise ValueError('Unknown panel section')
-    path=bar_path();data=read_bar();names=module_list(data,section)
+    data=read_bar();names=module_list(data,section)
     if module not in candidates(data,section):raise ValueError('Unknown module')
     if enabled is False:names=[name for name in names if name!=module]
     elif enabled is True and module not in names:names.append(module)
@@ -115,27 +115,16 @@ def edit_module(section,module,enabled=None,direction=0):
         names[a],names[b]=names[b],names[a]
     if section.startswith('group/'):data[section]['modules']=names
     else:data[section]=names
-    before=backup(path)
-    atomic(path,(json.dumps(data,ensure_ascii=False,indent=2)+'\n').encode())
-    try:
-        result=subprocess.run(['pkill','-USR2','-u',str(os.getuid()),'-x','waybar'],capture_output=True,timeout=5)
-        if result.returncode not in (0,1):raise RuntimeError('Could not reload Waybar')
-    except Exception:
-        atomic(path,before);raise
+    write_bar(data)
 
 
 def apply_panel_layout():
-    path=bar_path();data=read_bar();before=backup(path)
+    data=read_bar()
     for key in ('modules-left','modules-center','modules-right'):
         data[key]=list(DEFAULTS[key])
     if 'cffi/let-motion' in data:data['modules-right'].append('cffi/let-motion')
     data.setdefault('tray',{'icon-size':18,'spacing':10})
-    atomic(path,(json.dumps(data,ensure_ascii=False,indent=2)+'\n').encode())
-    try:
-        result=subprocess.run(['pkill','-USR2','-u',str(os.getuid()),'-x','waybar'],capture_output=True,timeout=5)
-        if result.returncode not in (0,1):raise RuntimeError('Could not reload Waybar')
-    except Exception:
-        atomic(path,before);raise
+    write_bar(data)
 
 
 WAYBAR_POSITIONS=('top','bottom','left','right')
@@ -174,44 +163,107 @@ def _restart_waybar():
         raise RuntimeError('Could not reload Waybar')
 
 
-def set_waybar_position(position):
-    pos=str(position or '').strip().lower()
+# Narrow faces for stock modules. Waybar keeps running their original commands,
+# including the full tooltips, scroll actions and per-state CSS classes.
+SIDE_FACES = {
+    'clock#date': {'format': '{:%d}', 'tooltip-format': '{:%A, %d %B}'},
+    'clock#time': {'format': '{0:%H}\n{0:%M}', 'justify': 'center'},
+    'custom/weather': {'format': '{alt}'},
+    'cpu': {'format': '\n{usage}%', 'justify': 'center'},
+    'memory': {'format': '󰍛\n{percentage}%', 'justify': 'center'},
+    'network': {'format-wifi': '', 'format-ethernet': '', 'format-disconnected': ''},
+    'bluetooth': {'format': '', 'format-on': '', 'format-off': '', 'format-disabled': '',
+                  'format-connected': '', 'format-no-controller': ''},
+    'pulseaudio': {'format': '{icon}'},
+    'backlight': {'format': ''},
+    'battery': {'format': '{icon}', 'format-charging': '', 'format-full': ''},
+    'tray': {'spacing': 2, 'icon-size': 16},
+    'hyprland/language': {'max-length': 3},
+    'custom/ssh': {'format': '', 'hide-empty-text': True},
+    'custom/github': {'format': ''},
+    'custom/activity': {'format': '󰔟'},
+    'custom/keys': {'format': ''},
+    'custom/vpn': {'format': '{text:.1}'},
+    'custom/wireless-battery': {'format': '', 'hide-empty-text': True},
+    'custom/media-title': {'format': '', 'hide-empty-text': True, 'rotate': 0, 'max-length': 3},
+    'custom/recording': {'format': '●', 'hide-empty-text': True},
+    'custom/equalizer': {'max-length': 4},
+    **{f'custom/ws{i}': {'max-length': 4} for i in range(1, 11)},
+}
+
+
+def _side_faces(data, vertical):
+    # Store only overridden presentation fields, never a copy of the user's
+    # module definitions. Missing fields are removed again on undocking.
+    saved = data.get('let-horizontal-faces')
+    media = data.get('custom/media-title', {})
+    if (saved is None and data.get('position') in ('left', 'right')
+            and media.get('rotate') in (90, 270) and media.get('max-length') == 18):
+        # Pre-compact Let sidebars rotated the original title.
+        media.pop('rotate')
+        media['max-length'] = 32
+    if saved is not None:
+        for name, fields in saved.items():
+            module = data.get(name)
+            if not isinstance(module, dict):
+                continue
+            for key, value in SIDE_FACES.get(name, {}).items():
+                if module.get(key) == value:  # Keep edits made while docked.
+                    if key in fields:
+                        module[key] = fields[key]
+                    else:
+                        module.pop(key)
+    if not vertical:
+        data.pop('let-horizontal-faces', None)
+        return
+    saved = data['let-horizontal-faces'] = {}
+    for name, overrides in SIDE_FACES.items():
+        module = data.get(name)
+        if isinstance(module, dict):
+            saved[name] = {key: module[key] for key in overrides if key in module}
+            module.update(overrides)
+
+
+def position_bar(data, pos):
+    """Apply edge geometry and faces in memory, also used to migrate old bars."""
     if pos not in WAYBAR_POSITIONS:
         raise ValueError('Panel position must be top, bottom, left, or right')
-    path=bar_path();data=read_bar();before=backup(path)
-    vertical=pos in ('left','right')
-    data['position']=pos
-    if vertical:
-        data.pop('height',None)
-        data['width']=44
-        data['margin-top']=8
-        data['margin-bottom']=8
-        data['margin-left']=6 if pos=='left' else 0
-        data['margin-right']=6 if pos=='right' else 0
-    else:
-        data.pop('width',None)
-        data['height']=40
-        data['margin-top']=6 if pos=='top' else 0
-        data['margin-bottom']=6 if pos=='bottom' else 0
-        data['margin-left']=8
-        data['margin-right']=8
-    orientation='vertical' if vertical else 'horizontal'
-    for key,value in data.items():
-        if key.startswith('group/') and isinstance(value,dict):
-            value['orientation']=orientation
-    media_title=data.get('custom/media-title')
-    if isinstance(media_title,dict):
-        if vertical:
-            media_title['rotate']=90 if pos=='left' else 270
-            media_title['max-length']=18
-        else:
-            media_title.pop('rotate',None)
-            media_title['max-length']=32
-    atomic(path,(json.dumps(data,ensure_ascii=False,indent=2)+'\n').encode())
+    vertical = pos in ('left', 'right')
+    _side_faces(data, vertical)
+    data['position'] = pos
+    data.pop('height' if vertical else 'width', None)
+    data['width' if vertical else 'height'] = 44 if vertical else 40
+    for edge in WAYBAR_POSITIONS:
+        end = (edge in ('top', 'bottom')) == vertical
+        data['margin-' + edge] = 8 if end else (6 if edge == pos else 0)
+    data['spacing'] = 0 if vertical else 2
+    for key in ('group/workspaces', 'group/date-weather', 'group/media'):
+        if isinstance(data.get(key), dict):
+            data[key]['orientation'] = 'vertical' if vertical else 'horizontal'
+
+
+def write_bar(data, restart=False):
+    path = bar_path()
+    before = backup(path)
+    atomic(path, (json.dumps(data, ensure_ascii=False, indent=2) + '\n').encode())
     try:
-        _restart_waybar()
+        if restart:
+            _restart_waybar()
+        else:
+            result = subprocess.run(['pkill', '-USR2', '-u', str(os.getuid()), '-x', 'waybar'],
+                                    capture_output=True, timeout=5)
+            if result.returncode not in (0, 1):
+                raise RuntimeError('Could not reload Waybar')
     except Exception:
-        atomic(path,before);raise
+        atomic(path, before)
+        raise
+
+
+def set_waybar_position(position):
+    pos = str(position or '').strip().lower()
+    data = read_bar()
+    position_bar(data, pos)
+    write_bar(data, restart=True)
     return pos
 
 

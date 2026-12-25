@@ -16,6 +16,7 @@ import time
 ROOT = Path(__file__).resolve().parent
 # Exact shipped revisions accepted without overwriting personal edits.
 LEGACY = {
+    'hypr/material/panel_editor.py': {'78ce90443c94a8f4204623acbd60fd4ca993fa33e3fd05b34a9aa154afb471d7'},
     'sddm/minimal-hyprland/Main.qml': {'8f2e20ed6a4d0c57fd468d1e48dfc9657b44d1e59c9f2562f169d9cd31264334'},
     'waybar/settings-logo.svg': {'df99b9ba9ebeff0ec3a31c0d951e2f41411407494c3ffabfb159463f2ff901b0'},
     'hypr/material/keybinds.py': {'0b9d60c2fbb2257f7ecfda53509f2d8bee51efa587b0c3c9608134293d661063'},
@@ -49,6 +50,7 @@ LEGACY = {
     },
     'waybar/audio_popup.py': {'2ce4342d4def59afd4d57fea44a73a6cd3e95098ee636827f1fcc5f13341c1b3'},
     'waybar/weather.py': {
+        '2e623dd672597e48cfb275aa951da56a5b2de2ae41c30982e094e132a42d8005',
         'bb98c3d19d79a40f982ddb9283287cecea782e32e0fdcb890f5a8758f0347284',
         'f27e8dbcb86d9cd1267b12dae86b789b9dcad12df6d4f227bcc6fb9d40d36e8d',
         '687aec59eb5cc193fe252c0eb331380687723ae1d39692b8953dfca1f56c49a3',
@@ -88,6 +90,7 @@ LEGACY = {
     'waybar/activity_popup.py': {'9fbb0493baa40c62c45c3a5e315b4fd1a783b2fccebe113a6f6a881c3e9e5d4c'},
     'waybar/app_activity.py': {'885882a4c595009deef1915afce469b85147f0c75f0069b455b83984a7275966'},
     'hypr/material/settings_backend.py': {
+        '115b0dbd2ee06d117d282d5486de62405e294d0b5f4567672463e2cb938d7b37',
         '7bce812206cb6ecb5e06476451c388770e19e327d941caf591a395c989ea6925',
         'aa64b19e2d66fdc74ce76eb7e7fc6f1a0efd052ecf8213a654a2470c9e7b285b',
         'dfa70d656423ab21ec48e8e6d5eaff079522fe3e224db109fdf05e226f34737e',
@@ -153,6 +156,7 @@ LEGACY = {
         'f483181fd266451b65a502194b66966e0e775f2ac11debef7c6891e62b80cb2f',
     },
     'waybar/style.css': {
+        '7a71bec386db1cf64a3d977e7eec866f554000bd2c182df2fe1d29208bd9caee',
         '5142fbe0de41e75c345473d4d465de6cc923f05468e481c000c45e91c986f40f',
         'eacb2ae4d9f24c6a9b673bf9d44607f1c56ce44156bdb98896a41bfc9ff6fa1f',
         'a64208f96ff49feff358c4c8792fcb711504f03b4d5424fb4a51a42008ea2f78',
@@ -235,6 +239,7 @@ LEGACY = {
         '91edb4b82c84bdc890daf4a36875c3b77dd4fcddb47fd5a322403b760484e7f9',
     },
     'hypr/material/settings.css': {
+        '249b3c45002b08963812b54f1c51d96cf0d9b55b331e14e9c447967bd3c84387',
         '4407e9459579f073f4fe2a8f0572ddd8373de3ef9454cea33c72321db97411df',
         '4d8adaa8e793cb9fc2c3c1ebefc354ed6947f763f178cd2ed9944f6f1e50240d',
         '9fc1b7ae9e3d4931998f6308728d2522cce32fc03f14f8fb56f7e54681d5cfd3',
@@ -243,6 +248,7 @@ LEGACY = {
         '6ca2a768495be28b4a01b4f4e0ec5e72445221bfe239e83233959f609f95322e',
     },
     'hypr/material/settings.py': {
+        '57cdc5d46ce4a595a9169b89ce82c29196dafde09690c8a1e937e61998ab7418',
         '67385ad3f3a8e2ae1575f6ef69c17fc6afb8f5a408cf825b3b6c7811651f9944',
         '6d6a55af0736ac218ba245e1eb683534696193d9a2713cd26c71f3a3ff3963f5',
         '64164be4e47bb3a55e2621fb58e4c0cbb586a971ff7796b23fdfc1b2c6974e9f',
@@ -268,6 +274,7 @@ LEGACY = {
         '5c32ad0cb5022ecc85fa3145aa0d0c862eddb06e03802c1f8bd53e3de810f2c3',
     },
     'hypr/material/settings_search.py': {
+        '25b7cd083cbe2740a105f57927e6cf234c2c3640e5a3a5cb077c9adf1a24e22d',
         'f0f55429264994ea51f3b5570caf4f4198d0556c52924ab7f142c857ea45272a',
         '496b46a3198db5170d96b1c74ec4c117588f38a234c940081a40af766171da99',
         '9594c6a49d53cdc482aa621e4dc015069c3b304ab7e4b863d0da551fe6e61010',
@@ -523,8 +530,9 @@ def changes(config, state, tag=None):
             if bell.get('on-click') == stock['on-click-right']:
                 bell['on-click'] = stock['on-click']
                 bell.setdefault('on-click-right', stock['on-click-right'])
-            for key in ('height', 'spacing', 'margin-top', 'margin-left', 'margin-right'):
-                current[key] = theme[key]
+            if current.get('position', 'top') == 'top':
+                for key in ('height', 'spacing', 'margin-top', 'margin-left', 'margin-right'):
+                    current[key] = theme[key]
             for key in ('cpu', 'memory', 'backlight', 'hyprland/language', 'custom/weather', 'custom/media-title', 'battery'):
                 if key in current and 'on-click' not in current[key]:
                     current[key]['on-click'] = theme[key]['on-click']
@@ -615,6 +623,9 @@ def changes(config, state, tag=None):
             for key in ('clock#date', 'clock#time'):
                 if key in current:
                     current[key]['format'] = current[key].get('format', '').removesuffix(' |')
+            if current.get('position') in ('left', 'right'):
+                backend = runpy.run_path(str(ROOT / 'config/hypr/material/settings_backend.py'))
+                backend['position_bar'](current, current['position'])
             new = (json.dumps(current, ensure_ascii=False, indent=2) + '\n').encode()
         elif relative == 'mako/config' and old is not None:
             text = old.decode()

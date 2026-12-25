@@ -805,12 +805,18 @@ to the preceding value; unsupported scales are not saved. Disconnected monitors
 retain their saved overrides. This is display scaling, so it affects the entire
 output rather than only Settings.
 
-Choose **Left**, **Center**, **Right**, **Workspaces** or **Date & weather** to
-edit one Waybar section at a time. Use the arrows to reorder modules, switch
-one off to hide it, or use **+** to add it back. Waybar changes preserve
-module definitions, commands and user values. Every
-change saves a backup in `~/.local/state/homelet/settings-backups` and reloads
-Waybar. The current Settings panel supports Let's single-bar, JSON-formatted
+In **Waybar**, drag the panel in the miniature desktop to any edge, or use the
+four edge buttons. Left and right use a vertical strip with upright icons, a
+stacked clock and compact temperature, CPU and memory readouts. Moving back to
+the top or bottom restores the horizontal labels.
+
+Drag modules between the three sections and **Hidden**. To move one without
+dragging, select it, then click another module to insert before it or **+**
+to append. **Workspaces** and **Date & weather** edit the contents of those
+groups. The preview uses sample values; changing tabs keeps the draft.
+**Cancel** discards it. **Save** backs up the config in
+`~/.local/state/homelet/settings-backups` and reloads Waybar, preserving
+personal commands and untouched groups. The current Settings panel supports Let's single-bar, JSON-formatted
 `config.jsonc`; custom multi-bar files or added JSONC comments are left untouched
 and reported as unsupported. Hiding the power menu does not remove access to
 Settings: **Super+I** and its app launcher entry remain available.
@@ -977,8 +983,6 @@ The GitHub popup lists the five latest public authored commits below the contrib
 Server popup → **Open SSH** launches Kitty with the configured host and SSH port. The host can be an SSH config alias or `user@host`; authentication stays in the terminal. With only an agent URL configured, set the SSH host in Settings → Server first.
 
 Settings has a search field (**Ctrl+F**, **Esc** to clear). Search page names or setting keywords in English or Russian, then select a result to open its section.
-
-Settings → Waybar → **Arrange panel…** opens the drag-and-drop editor. Move modules between Left, Center, Right and Hidden; the preview updates as you arrange them. **Save** applies the draft with a backup; **Cancel** leaves the panel untouched. Group contents and custom module actions are preserved.
 
 **Super+C** opens clipboard history with text search, image thumbnails, All/Text/Images/Pinned filters and per-entry deletion. Click an entry or press Enter to copy the first result, then paste normally. ☆ keeps a separate pinned copy; × on a pin unpins it. Text and image watchers share the existing 200-item Cliphist database; pinned copies live privately in `$XDG_STATE_HOME/homelet/clipboard-pins`. Previews and pinning support entries up to 20 MB. Escape closes without changing the clipboard.
 

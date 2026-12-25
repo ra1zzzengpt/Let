@@ -167,7 +167,7 @@ def panel(temperature,code,day,tooltip):
     # Pango character colors approximate the subtle text gradient in Serpantinum's bar.
     label=''.join(f'<span foreground="{blend(foreground,accent,i/max(1,len(value)-1))}">{char}</span>' for i,char in enumerate(value))
     return {'text':f'<span font_desc="Symbols Nerd Font Mono 16" foreground="{blend(shade,accent,.4)}">{glyph}</span>  <b>{label}</b>',
-            'class':kind,'tooltip':html.escape(tooltip+'\nClick for forecast')}
+            'alt':value,'class':kind,'tooltip':html.escape(tooltip+'\nClick for forecast')}
 
 
 def run_panel(watch=False):
@@ -177,7 +177,7 @@ def run_panel(watch=False):
             result = weather()
             retry = 0
         except ERRORS:
-            result = {"text": "—°", "class": "offline", "tooltip": "Weather unavailable. Check your connection and waybar/weather.json"}
+            result = {"text": "—°", "alt": "—°", "class": "offline", "tooltip": "Weather unavailable. Check your connection and waybar/weather.json"}
             retry = retry_delay(retry)
         print(json.dumps(result, ensure_ascii=False), flush=True)
         if not watch:

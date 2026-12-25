@@ -29,6 +29,7 @@ class WeatherTest(unittest.TestCase):
         self.assertEqual([call.args[0] for call in sleep.call_args_list], [5,10,20,40,60,60,1800,5])
         rows = [json.loads(line) for line in output.getvalue().splitlines()]
         self.assertEqual(rows[0]['class'], 'offline')
+        self.assertEqual(rows[0]['alt'], '—°')
         self.assertEqual(rows[6], online)
 
     def test_one_shot_still_exits_offline(self):
@@ -41,7 +42,8 @@ class WeatherTest(unittest.TestCase):
 
     def test_panel_contract(self):
         result=self.fetch()
-        self.assertEqual(set(result),{'text','tooltip','class'})
+        self.assertEqual(set(result),{'text','tooltip','class','alt'})
+        self.assertEqual(result['alt'],'-3°')
         import xml.etree.ElementTree as ET
         self.assertIn('-3°',''.join(ET.fromstring('<root>'+result['text']+'</root>').itertext()))
         self.assertEqual(result['class'],'snow')

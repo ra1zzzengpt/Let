@@ -57,10 +57,20 @@ class SettingsTest(unittest.TestCase):
             self.assertEqual(left['width'],44)
             self.assertNotIn('height',left)
             self.assertEqual(left['group/workspaces']['orientation'],'vertical')
-            self.assertEqual(left['custom/media-title']['rotate'],90)
+            self.assertEqual(left['custom/media-title']['rotate'],0)
+            self.assertEqual(left['group/media']['orientation'], 'vertical')
+            self.assertIn('\n',left['clock#time']['format'])
+            self.assertIn('\n',left['cpu']['format'])
+            self.assertIn('\n',left['memory']['format'])
+            self.assertEqual(left['custom/weather']['format'],'{alt}')
+            self.assertNotIn('{ipaddr}',left['network']['format-ethernet'])
             self.assertEqual(left['custom/ssh']['on-click'],'personal command')
             b.set_waybar_position('right')
-            self.assertEqual(b.read_bar()['custom/media-title']['rotate'],270)
+            right=b.read_bar()
+            self.assertEqual(right['let-horizontal-faces'],left['let-horizontal-faces'])
+            self.assertEqual(right['margin-right'],6)
+            self.assertEqual(right['margin-left'],0)
+            self.assertEqual(right['custom/media-title'],left['custom/media-title'])
             b.set_waybar_position('bottom')
             bottom=b.read_bar()
             self.assertEqual(bottom['position'],'bottom')
@@ -68,8 +78,27 @@ class SettingsTest(unittest.TestCase):
             self.assertNotIn('width',bottom)
             self.assertEqual(bottom['group/workspaces']['orientation'],'horizontal')
             self.assertNotIn('rotate',bottom['custom/media-title'])
+            self.assertNotIn('let-horizontal-faces',bottom)
+            for key in b.SIDE_FACES:
+                self.assertEqual(bottom[key],self.data[key],key)
         with self.assertRaises(ValueError):
             b.set_waybar_position('center')
+
+    def test_side_faces_keep_edits_and_restore_custom_formats(self):
+        data = self.data
+        data['clock#time']['format'] = '{:%I:%M %p}'
+        data['custom/media-title']['max-length'] = 51
+        data['group/personal'] = {'orientation':'inherit', 'modules':['custom/foo']}
+        b.position_bar(data, 'right')
+        data['cpu']['format'] = 'personal'
+        data['network']['on-click'] = 'other action'
+        b.position_bar(data, 'left')
+        b.position_bar(data, 'top')
+        self.assertEqual(data['clock#time']['format'], '{:%I:%M %p}')
+        self.assertEqual(data['custom/media-title']['max-length'], 51)
+        self.assertEqual(data['cpu']['format'], 'personal')
+        self.assertEqual(data['network']['on-click'], 'other action')
+        self.assertEqual(data['group/personal']['orientation'], 'inherit')
 
     def test_scale_persists_only_after_success(self):
         with patch.object(b,'monitors',side_effect=[[{'name':'DP-1','scale':1.5}],[{'name':'DP-1','scale':2}]]),patch.object(b,'run',return_value='ok'),patch.object(b.time,'sleep'):
@@ -375,11 +404,29 @@ class SettingsTest(unittest.TestCase):
             app.show_page('waybar')
             self.assertEqual(app.expanded_groups, {'Desktop'})
             tabs = next(w for w in app.content.get_children() if w.get_style_context().has_class('section-tabs'))
-            for key, tab in zip(b.SECTIONS, tabs.get_children(), strict=True):
+            def buttons(widget):
+                if isinstance(widget, Gtk.Button):
+                    yield widget
+                elif isinstance(widget, Gtk.Container):
+                    for child in widget.get_children():
+                        yield from buttons(child)
+
+            def button(label):
+                return next(btn for btn in buttons(app.content) if btn.get_label() == label)
+
+            self.assertFalse(button('Save').get_sensitive())
+            button('Left').clicked()
+            button('⠿  CPU').clicked()
+            button('Drop here').clicked()
+            self.assertTrue(button('Save').get_sensitive())
+            for key, tab in zip(('panel', 'group/workspaces', 'group/date-weather'), tabs.get_children(), strict=True):
                 tab.clicked()
                 self.assertEqual(app.panel_section, key)
                 self.assertTrue(tab.get_style_context().has_class('active-pill'))
-            app.show_page('waybar')
+            self.assertTrue(button('Left').get_style_context().has_class('active-pill'))
+            button('Cancel').clicked()
+            self.assertTrue(button('Top').get_style_context().has_class('active-pill'))
+            self.assertFalse(button('Save').get_sensitive())
             self.assertEqual(app.panel_section, 'group/date-weather')
             self.assertEqual(b.read_bar(), self.data)
 

@@ -205,9 +205,14 @@ Rectangle {
                 MaterialButton { text: "Cancel"; onClicked: root.powerAction = "" }
             }
         }
-        Text {
-            anchors.bottom: parent.bottom; anchors.bottomMargin: 24; anchors.horizontalCenter: parent.horizontalCenter
-            text: "LET  /  MATERIAL"; color: "#969696"; font.family: root.uiFont; font.pixelSize: 11; font.letterSpacing: 2
+        Row {
+            anchors.bottom: parent.bottom; anchors.bottomMargin: 20; anchors.horizontalCenter: parent.horizontalCenter
+            spacing: 8
+            Image { source: "settings-logo.svg"; sourceSize.width: 24; sourceSize.height: 24 }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: "LET  /  MATERIAL"; color: "#969696"; font.family: root.uiFont; font.pixelSize: 11; font.letterSpacing: 2
+            }
         }
     }
 }

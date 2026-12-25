@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1440" height="560" viewBox="0 0 1440 560" role="img" aria-labelledby="title desc">
-  <title id="title">Let 3.1.0 — Make yourself at home.</title>
-  <desc id="desc">An ivory Let wordmark next to a lavender scalloped clock, an activity grid, a waveform and an orbital map.</desc>
+  <title id="title">Let — Make yourself at home.</title>
+  <desc id="desc">The folded Let symbol and wordmark next to a lavender scalloped clock, an activity grid, a waveform and an orbital map.</desc>
   <defs>
     <clipPath id="cover"><rect width="1440" height="560" rx="48"/></clipPath>
     <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r="1.7" fill="#494653"/></pattern>
@@ -16,12 +16,20 @@
     <rect width="1440" height="560" fill="#19181e"/>
     <path d="M510 0H1440V560H595Q780 310 510 0" fill="url(#dots)"/>
     <g font-family="Arial, sans-serif" font-weight="bold">
-      <rect x="72" y="63" width="106" height="42" rx="21" fill="#d3bcff"/>
-      <text x="125" y="91" font-size="23" fill="#282037" text-anchor="middle">v3.1.0</text>
-      <text x="206" y="91" fill="#cbc6cf" font-size="18" letter-spacing="3">ARCH LINUX   /   HYPRLAND</text>
+      <text x="74" y="91" fill="#cbc6cf" font-size="18" letter-spacing="3">ARCH LINUX   /   HYPRLAND</text>
     </g>
     <!-- Custom wordmark, independent of the viewer's fonts. -->
-    <g fill="#f5f0e7">
+    <g transform="translate(-6 119) scale(.224)">
+  <defs>
+    <linearGradient id="fold" gradientUnits="userSpaceOnUse" x1="436" y1="290" x2="781" y2="535">
+      <stop stop-color="#f1f1f1"/><stop offset=".26" stop-color="#dfdfdf"/>
+      <stop offset=".71" stop-color="#949494"/><stop offset="1" stop-color="#747474"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#fold)" d="M346 386C346 265 436 180 544 180C630 180 698 228 729 307L940 819C991 946 907 1074 790 1074H437C384 1074 346 1030 346 972ZM477 386V901H839L605 347C580 285 477 299 477 386Z" fill-rule="evenodd"/>
+  <path fill="#f1f1f1" d="M346 386H477V900H839L855 938C879 997 850 1074 790 1074H437C384 1074 346 1030 346 972Z"/>
+    </g>
+    <g transform="translate(190 64) scale(.67)" fill="#f5f0e7">
       <path d="M75 156h61v177h94v52H75Z"/>
       <path fill-rule="evenodd" d="M408 312H286q5 32 40 32q22 0 40-19l38 29q-26 37-81 37q-93 0-93-93q0-42 26-68q25-26 66-26q43 0 65 27q24 27 21 81ZM286 278h67q-5-29-32-29q-29 0-35 29Z"/>
       <path d="M440 165h56v45h48v46h-48v60q0 26 25 26q11 0 21-4v47q-17 6-37 6q-65 0-65-66v-69h-26v-46h26Z"/>

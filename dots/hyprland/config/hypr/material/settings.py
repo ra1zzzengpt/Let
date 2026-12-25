@@ -32,7 +32,7 @@ def install_launcher():
             'Name=Let Settings\n'
             'Comment=Personalize your desktop, displays and widgets\n'
             'Exec=python3 "' + quoted('hypr/material/settings.py') + '"\n'
-            'Icon=preferences-desktop\n'
+            f'Icon={backend.CONFIG / "waybar/settings-logo.svg"}\n'
             'Terminal=false\n'
             'Categories=Settings;DesktopSettings;\n'
             'StartupWMClass=local.homelet.Settings\n'
@@ -63,6 +63,20 @@ import keybinds
 import q11
 import system_settings as system
 import wallpaper_library as wallpapers
+
+
+def let_icon(size):
+    try:
+        return GdkPixbuf.Pixbuf.new_from_file_at_scale(
+            str(HERE.parents[1] / 'waybar/settings-logo.svg'), size, size, True)
+    except GLib.Error:  # Mixed-version or partial desktop installation.
+        return Gtk.IconTheme.get_default().load_icon('preferences-desktop', size, Gtk.IconLookupFlags.FORCE_SIZE)
+
+
+def let_emblem(size):
+    image = Gtk.Image.new_from_pixbuf(let_icon(size))
+    image.set_valign(Gtk.Align.CENTER)
+    return image
 
 
 def draw_vector_icon(cr, kind, size, hex_color, accent_color=None):
@@ -272,11 +286,10 @@ def widget_category(kind):
 
 class OpeningOverlay(Gtk.Overlay):
     """Leave window motion to the compositor; repaint only a small cached emblem."""
-    def __init__(self, colors, enabled=True):
+    def __init__(self, enabled=True):
         super().__init__()
         self.content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         self.add(self.content)
-        self.palette = colors
         self.progress = 0. if enabled else 1.
         self.started = None
         self.tick_id = None
@@ -299,11 +312,9 @@ class OpeningOverlay(Gtk.Overlay):
         self.art = widget.cairo.ImageSurface(widget.cairo.FORMAT_ARGB32,144*scale,144*scale)
         self.art.set_device_scale(scale,scale)
         cr = widget.cairo.Context(self.art)
-        colors = self.palette()
-        widget.color(cr,colors[3])
-        widget.rounded(cr,24,24,96,96,29);cr.fill()
-        cr.translate(37,37)
-        draw_vector_icon(cr,'appearance',70,colors[1],colors[3])
+        cr.scale(1 / scale, 1 / scale)
+        Gdk.cairo_set_source_pixbuf(cr, let_icon(96 * scale), 24 * scale, 24 * scale)
+        cr.paint()
         self.tick_id = self.area.add_tick_callback(self.advance)
 
     def advance(self, _, clock):
@@ -372,6 +383,7 @@ class Settings(Gtk.Application):
         )
         win = Gtk.ApplicationWindow(application=self, title='Let Settings')
         self.window = win
+        win.set_icon(let_icon(128))
         win.set_default_size(1020, 760)
         win.set_size_request(680, 480)
         header = Gtk.HeaderBar(title='Let', subtitle='Settings')
@@ -399,7 +411,7 @@ class Settings(Gtk.Application):
 
         gtk_settings = Gtk.Settings.get_default()
         motion_enabled = system.read()['animations'] and gtk_settings.get_property('gtk-enable-animations')
-        opening = OpeningOverlay(lambda: self.colors, enabled=motion_enabled)
+        opening = OpeningOverlay(enabled=motion_enabled)
         outer = opening.content
         win.add(opening)
         body = Gtk.Box(spacing=0)
@@ -488,21 +500,7 @@ class Settings(Gtk.Application):
         header.set_margin_start(6)
         header.set_margin_end(6)
         header.set_margin_bottom(12)
-        emblem = Gtk.DrawingArea()
-        emblem.set_size_request(32, 32)
-
-        def draw_emblem(_, cr):
-            widget.color(cr, self.colors[2])
-            widget.rounded(cr, 0, 0, 32, 32, 11)
-            cr.fill()
-            cr.save()
-            cr.translate(1, 1)
-            draw_vector_icon(cr, 'appearance', 30, self.colors[3], self.colors[1])
-            cr.restore()
-            return False
-
-        emblem.connect('draw', draw_emblem)
-        header.pack_start(emblem, False, False, 0)
+        header.pack_start(let_emblem(32), False, False, 0)
         title_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
         eyebrow = Gtk.Label(label='LET', xalign=0)
         eyebrow.get_style_context().add_class('eyebrow')
@@ -3112,22 +3110,7 @@ class Settings(Gtk.Application):
         self.heading('About', 'Let desktop information and updates.')
         hero, hero_inner = self.card(pad=18, spacing=12)
         hero_row = Gtk.Box(spacing=16)
-        emblem = Gtk.DrawingArea()
-        emblem.set_size_request(52, 52)
-        emblem.set_valign(Gtk.Align.CENTER)
-
-        def draw_hero(_, cr):
-            widget.color(cr, self.colors[1])
-            widget.rounded(cr, 0, 0, 52, 52, 16)
-            cr.fill()
-            cr.save()
-            cr.translate(8, 8)
-            draw_vector_icon(cr, 'appearance', 36, self.colors[3], self.colors[1])
-            cr.restore()
-            return False
-
-        emblem.connect('draw', draw_hero)
-        hero_row.pack_start(emblem, False, False, 0)
+        hero_row.pack_start(let_emblem(52), False, False, 0)
         info = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
         info.set_valign(Gtk.Align.CENTER)
         info.pack_start(self.label('Let Desktop', 'card-title'), False, False, 0)

@@ -1,1 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><path d="M16 2C20 2 20 6 24 6S30 11 28 15S30 22 26 25S20 26 17 29S11 27 7 26S2 20 4 16S2 10 6 7S12 6 13 3Z" fill="#c5c5c5"/><path d="M12 10V22H21" fill="none" stroke="#1f1f1f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="138 115 1024 1024">
+  <defs>
+    <linearGradient id="fold" gradientUnits="userSpaceOnUse" x1="436" y1="290" x2="781" y2="535">
+      <stop stop-color="#f1f1f1"/><stop offset=".26" stop-color="#dfdfdf"/>
+      <stop offset=".71" stop-color="#949494"/><stop offset="1" stop-color="#747474"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#fold)" d="M346 386C346 265 436 180 544 180C630 180 698 228 729 307L940 819C991 946 907 1074 790 1074H437C384 1074 346 1030 346 972ZM477 386V901H839L605 347C580 285 477 299 477 386Z" fill-rule="evenodd"/>
+  <path fill="#f1f1f1" d="M346 386H477V900H839L855 938C879 997 850 1074 790 1074H437C384 1074 346 1030 346 972Z"/>
+</svg>

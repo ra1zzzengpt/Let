@@ -16,6 +16,8 @@ import time
 ROOT = Path(__file__).resolve().parent
 # Exact shipped revisions accepted without overwriting personal edits.
 LEGACY = {
+    'sddm/minimal-hyprland/Main.qml': {'8f2e20ed6a4d0c57fd468d1e48dfc9657b44d1e59c9f2562f169d9cd31264334'},
+    'waybar/settings-logo.svg': {'df99b9ba9ebeff0ec3a31c0d951e2f41411407494c3ffabfb159463f2ff901b0'},
     'hypr/material/keybinds.py': {'0b9d60c2fbb2257f7ecfda53509f2d8bee51efa587b0c3c9608134293d661063'},
     'hypr/material/dock_config.py': {'aa141ef03a2d1b91636b396ab85bbe3eba22b4ed7a3317f29bb242743d875cf3'},
     'hypr/config/keybinds.lua': {'39b5c03d1659a8b69b00e7946090958d532700dc4d068f99ba2e594af9c80ba7'},
@@ -234,6 +236,7 @@ LEGACY = {
         '6ca2a768495be28b4a01b4f4e0ec5e72445221bfe239e83233959f609f95322e',
     },
     'hypr/material/settings.py': {
+        '6d6a55af0736ac218ba245e1eb683534696193d9a2713cd26c71f3a3ff3963f5',
         '64164be4e47bb3a55e2621fb58e4c0cbb586a971ff7796b23fdfc1b2c6974e9f',
         '5a45242d31b2f195047e766cb6078e59e3180a457c735155e754a805611f4b2c',
         'bb45da6c6ed1ecd20737f2ce795b41b3acbe84d10bbf81e694e211ec560fc006',

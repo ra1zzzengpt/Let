@@ -19,7 +19,11 @@ LEGACY = {
     'hypr/material/desktop_backup.py': {
         'e207e55d043a7f250e0c81980f78114f52da052b1ea79277ffcd3a9e650014c1',
     },
-    'hypr/material/system_overview.py': {'e942e9320c2648d2ef6815a07f4b069520c3570688fc7d5a8d81c2fd0922ae31'},
+    'hypr/material/system_overview.py': {
+        'e942e9320c2648d2ef6815a07f4b069520c3570688fc7d5a8d81c2fd0922ae31',
+        '09f7524f4fa8627a249eca1968d923ea2d3eccdc57e1279963e4539baa19aa23',
+    },
+    'waybar/headset_view.py': {'11e7fde30c5a7b11587f04f97c5f9423c5d379ac3489418674f4ed8cf3579ff9'},
     'waybar/server_popup.py': {
         '11873fae93eb9a3a055667596bb0ae64e75b6e855878df5a5cdc5a18818cefaf',
         '52ee0692c22f51fc2fc453d8b2e376863d1bb3d7670f6de4e69d019b565697f1',
@@ -101,6 +105,7 @@ LEGACY = {
         '8546b24feb9a307c3b928770a9a91ff4b525464eee0676d33531b7dcd2806c05',
     },
     'waybar/vpn_popup.py': {
+        'b0b24c0fc32bd0c915f7fece7d4c619bbf65aae2c01ebbe65dc7735ea79c245a',
         '10e69c084a3b2ae56a87a9ad7375e2c0cfaf5761d86f023e70cc4193398a49e4',
     },
     'waybar/popups.css': {
@@ -228,6 +233,7 @@ LEGACY = {
         '5c32ad0cb5022ecc85fa3145aa0d0c862eddb06e03802c1f8bd53e3de810f2c3',
     },
     'hypr/material/settings_search.py': {
+        '9594c6a49d53cdc482aa621e4dc015069c3b304ab7e4b863d0da551fe6e61010',
         'f2099ca4c7311266afd6c1d451de45e6e34d8b1975a7b5330801783c346bcedd',
         '9d48518be86bd844674425cfa884dd7bbb9c3d8c0314abf53ebc70c93f8509ea',
         '937641faef9828b144193d1681e7f343b6f82b5e4ee3f91661f9a056fb4b1f32',

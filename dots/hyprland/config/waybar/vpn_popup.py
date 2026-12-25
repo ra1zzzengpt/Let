@@ -7,7 +7,6 @@ import threading
 import time
 
 import cairo
-from PIL import Image
 import gi
 gi.require_version('Gtk', '3.0')
 from gi.repository import Gtk, GLib, Pango
@@ -113,6 +112,8 @@ def find_mullvad_icon():
 
 def tint_mullvad_image(source_path, colors, active=True, pixel_size=192):
     """Map the original Mullvad icon's luminance ramp cleanly onto the selected Let palette."""
+    from PIL import Image
+
     _, surface_hex, raised_hex, accent_hex, text_hex, muted_hex = colors
     surface = _rgb255(surface_hex)
     raised = _rgb255(raised_hex)
@@ -169,11 +170,16 @@ def _tinted_surface(colors, active, pixel_size, icon_path=None):
     if cached is not None:
         return cached
     try:
-        tinted = tint_mullvad_image(path, colors, active=active, pixel_size=pixel_size)
-        buf = io.BytesIO()
-        tinted.save(buf, format='PNG')
-        buf.seek(0)
-        surface = cairo.ImageSurface.create_from_png(buf)
+        try:
+            tinted = tint_mullvad_image(path, colors, active=active, pixel_size=pixel_size)
+        except ImportError:
+            # Pillow is only needed for tinting, never for the VPN controls.
+            surface = cairo.ImageSurface.create_from_png(str(path))
+        else:
+            buf = io.BytesIO()
+            tinted.save(buf, format='PNG')
+            buf.seek(0)
+            surface = cairo.ImageSurface.create_from_png(buf)
         if len(_LOGO_CACHE) > 24:
             _LOGO_CACHE.clear()
         _LOGO_CACHE[key] = surface

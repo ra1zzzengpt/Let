@@ -38,10 +38,24 @@ class PopupStateTest(unittest.TestCase):
         disconnected=presentation({'state':'disconnected','details':{'location':{'hostname':'se-sto-wg-001'},'endpoint':{'tunnel_type':'wireguard'}}})
         self.assertEqual((disconnected['relay'],disconnected['protocol']),('',''))
 
+    def test_popup_uses_original_icon_without_pillow(self):
+        import tempfile
+        import cairo
+        import palettes
+        from vpn_popup import _tinted_surface
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(sys.modules, {'PIL': None}):
+            path = Path(tmp) / 'logo.png'
+            cairo.ImageSurface(cairo.FORMAT_ARGB32, 32, 32).write_to_png(str(path))
+            surface = _tinted_surface(palettes.PALETTES['mono'], True, 96, path)
+            self.assertEqual(surface.get_width(), 32)
+
     def test_mullvad_stage_and_icon_recolor_follow_palette(self):
         import tempfile
         import cairo
-        from PIL import Image
+        try:
+            from PIL import Image
+        except ModuleNotFoundError:
+            self.skipTest("Pillow unavailable; original PNG fallback tested separately")
         import palettes
         from vpn_popup import draw_mullvad_stage, tint_mullvad_image
         with tempfile.TemporaryDirectory() as tmp:

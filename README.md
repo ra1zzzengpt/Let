@@ -215,9 +215,11 @@ Open with <kbd>Super</kbd> + <kbd>I</kbd>. Built as a standalone GTK 3 applicati
   <a href="docs/assets/let-models.webp"><img src="docs/assets/let-models.webp" width="100%" alt="Five real-time GLSL 3D hardware models: GPU, CPU, RAM, M.2 SSD and Motherboard"></a>
 </p>
 
-Open **Let Settings → About System** to inspect your live CPU, GPU, memory, storage and motherboard telemetry alongside five interactive **GLSL 3.30 raymarched 3D models**. Click any component badge (such as **CPU → LGA pads** or **GPU → DP / HDMI**) to smoothly swing the camera to its inspection angle; drag to orbit, scroll to zoom and press <kbd>Home</kbd> to reset.
+Open **Let Settings → About System** to see detected hardware and inspect five interactive 3D illustrations. Click a component badge to change the inspection angle, drag to orbit, scroll to zoom and press <kbd>Home</kbd> to reset.
 
-Explore the shaders: [GPU (MSI Ventus 2X)](dots/hyprland/config/waybar/gpu.frag) · [CPU (LGA 1700)](dots/hyprland/config/waybar/cpu.frag) · [Motherboard](dots/hyprland/config/waybar/mobo.frag) · [RAM](dots/hyprland/config/waybar/ram.frag) · [M.2 NVMe SSD](dots/hyprland/config/waybar/storage.frag)
+On the Huawei FLMH-XX with a Core Ultra 7 155H, the [laptop models](dots/hyprland/config/hypr/material/laptop_models.py) show the integrated Arc graphics tile, processor package, logic board, soldered memory and bare NVMe drive. They share one lightweight GLSL 3.30 program. The illustrations are selected locally from hardware information, not synced between machines.
+
+Desktop raymarching shaders: [GPU (MSI Ventus 2X)](dots/hyprland/config/waybar/gpu.frag) · [CPU (LGA 1700)](dots/hyprland/config/waybar/cpu.frag) · [Motherboard](dots/hyprland/config/waybar/mobo.frag) · [RAM](dots/hyprland/config/waybar/ram.frag) · [M.2 NVMe SSD](dots/hyprland/config/waybar/storage.frag)
 
 ---
 

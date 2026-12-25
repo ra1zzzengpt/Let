@@ -22,6 +22,7 @@
   "waybar/mic_indicator.py": null,
   "hypr/material/mouse_settings.py": null,
   "hypr/material/system_overview.py": null,
+  "hypr/material/laptop_models.py": null,
   "waybar/g435.png": null,
   "waybar/notifications.py": null,
   "waybar/ssh_check.py": null,

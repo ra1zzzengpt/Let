@@ -7,12 +7,14 @@ import re
 import shutil
 import socket
 import subprocess
+import threading
 
 import gi
 gi.require_version('Gtk', '3.0')
 gi.require_version('Gdk', '3.0')
 from gi.repository import Gdk, GLib, Gtk
-from headset_view import DeviceStage
+from headset_view import DeviceStage, DeviceView
+import laptop_models
 import settings_backend as backend
 import system_stats
 
@@ -51,6 +53,29 @@ INSPECT_VIEWS = {
     'ram': {1: (.12, .14, 1.10), 2: (.46, .95, 1.10), 3: (.20, -.58, 1.10)},
     'storage': {1: (.14, 1.22, 1.10), 2: (-.56, .72, 1.05), 3: (.14, -1.19, 1.09)},
 }
+
+
+def laptop_components(info):
+    """Choose each illustration independently, including mixed or upgraded systems."""
+    board = info['board']
+    gpu = info['gpu']
+    flmh = board['name'].upper().startswith('FLMH-XX')
+    ultra = 'Core Ultra 7 155H' in info['cpu']['short_model']
+    notebook = flmh or board['chassis'] in ('Laptop', 'Notebook', 'Portable', 'Convertible', 'Sub Notebook')
+    parts = set()
+    if ultra or flmh:
+        parts.update(('cpu', 'mobo', 'ram'))
+    # Arc alone is not sufficient: Intel also sells discrete Arc cards.
+    name = gpu['name'].casefold()
+    if (ultra or flmh) and ('meteor lake' in name or 'intel arc graphics' in name
+                           or name in ('integrated / unknown gpu', 'device 7d55')):
+        parts.add('gpu')
+    if info['disks']:
+        disk = info['disks'][0]
+        model = disk['model'].upper()
+        if 'PCIE-411' in model or (notebook and disk['kind'] == 'NVMe SSD' and 'GAMMIX S11' not in model):
+            parts.add('storage')
+    return parts
 
 
 def read_text(path):
@@ -378,15 +403,19 @@ def package_count():
     return None
 
 
-def live_vitals():
-    temps = read_hwmon_temps()
-    mem = parse_meminfo(read_text('/proc/meminfo'))
-    gpu = parse_nvidia_csv(run_cmd([
+def nvidia_stats():
+    return parse_nvidia_csv(run_cmd([
         'nvidia-smi',
         '--query-gpu=name,memory.total,memory.used,driver_version,temperature.gpu,'
         'power.draw,power.limit,clocks.gr,clocks.mem,utilization.gpu',
         '--format=csv,noheader,nounits',
     ], timeout=1.8))
+
+
+def live_vitals(nvidia):
+    temps = read_hwmon_temps()
+    mem = parse_meminfo(read_text('/proc/meminfo'))
+    gpu = nvidia_stats() if nvidia else None
     load = 0.0
     try:
         load = os.getloadavg()[0]
@@ -415,14 +444,11 @@ def collect():
     temps = read_hwmon_temps()
 
     pci_devices = parse_lspci_vmm(run_cmd(['lspci', '-vmm'], timeout=2.0))
-    gpu_pci = next((d for d in pci_devices if any(k in d.get('class', '').lower() for k in ('vga', '3d', 'display'))), {})
+    graphics = [d for d in pci_devices if any(k in d.get('class', '').lower() for k in ('vga', '3d', 'display'))]
     eth_pci = next((d for d in pci_devices if 'ethernet' in d.get('class', '').lower()), {})
-    gpu_live = parse_nvidia_csv(run_cmd([
-        'nvidia-smi',
-        '--query-gpu=name,memory.total,memory.used,driver_version,temperature.gpu,'
-        'power.draw,power.limit,clocks.gr,clocks.mem,utilization.gpu',
-        '--format=csv,noheader,nounits',
-    ], timeout=2.0))
+    nvidia = next((d for d in graphics if 'nvidia' in d.get('vendor', '').lower()), None)
+    gpu_live = nvidia_stats() if nvidia or not graphics else None
+    gpu_pci = nvidia if gpu_live and nvidia else next(iter(graphics), {})
     gpu_vendor = shorten_vendor(gpu_pci.get('svendor') or gpu_pci.get('vendor') or '')
     if gpu_live:
         gpu = {**gpu_live, 'subvendor': gpu_vendor, 'pci_vendor': shorten_vendor(gpu_pci.get('vendor', ''))}
@@ -475,6 +501,7 @@ def collect():
         'uptime': uptime,
         'packages': package_count(),
         'cpu': cpu,
+        'cpu_snapshot': system_stats.cpu_snapshot(read_text('/proc/stat')),
         'cpu_temp': temps.get('cpu'),
         'nvme_temp': temps.get('nvme'),
         'gpu': gpu,
@@ -510,13 +537,15 @@ def summary_text(info):
     return '\n'.join(lines)
 
 
-def _model_meta(info, key):
+def _model_meta(info, key, mobile=False):
     gpu = info['gpu']
     cpu = info['cpu']
     board = info['board']
     mem = info['mem']
     disks = info['disks']
     if key == 'gpu':
+        if mobile:
+            return 'INTEGRATED GRAPHICS · INTEL', 'Intel Arc Graphics', 'Graphics tile · Shared system memory', []
         eyebrow = 'GRAPHICS CARD' + (f" · {gpu['subvendor'].upper()}" if gpu.get('subvendor') else '')
         title = gpu['short_name']
         sub_parts = []
@@ -557,7 +586,7 @@ def _model_meta(info, key):
         badges = ['UEFI / DMI']
         return eyebrow, title, '   ·   '.join(sub_parts), badges
     if key == 'ram':
-        eyebrow = 'SYSTEM MEMORY'
+        eyebrow = 'SYSTEM MEMORY · LPDDR' if mobile else 'SYSTEM MEMORY'
         title = f"{format_bytes(mem['total'])} RAM"
         sub_parts = [f"{format_bytes(mem['used'])} used", f"{format_bytes(mem['available'])} available"]
         badges = [f"{mem['percent']:.0f}% used"]
@@ -624,12 +653,37 @@ def _metric_card(app, title, initial_value, initial_sub, initial_fraction):
 
 
 def page(app):
-    info = collect()
+    app.heading('About System', 'Complete hardware overview with interactive 3D models.')
+    loading = app.label('Detecting hardware…', 'muted')
+    app.content.pack_start(loading, False, False, 0)
+
+    def ready(info):
+        # Navigation or refresh destroys this page's placeholder.
+        if loading.get_parent() is None:
+            return False
+        if info is None:
+            loading.set_text('Could not read system information.')
+            return False
+        loading.destroy()
+        populate(app, info)
+        app.content.show_all()
+        return False
+
+    def load():
+        try:
+            info = collect()
+        except (OSError, ValueError, subprocess.SubprocessError):
+            info = None
+        GLib.idle_add(ready, info)
+
+    threading.Thread(target=load, daemon=True).start()
+
+
+def populate(app, info):
+    mobile = laptop_components(info)
     selected_key = getattr(app, 'about_system_model', 'gpu')
     if selected_key not in {m[0] for m in MODELS}:
         selected_key = 'gpu'
-
-    app.heading('About System', 'Complete hardware overview with interactive 3D models.')
 
     toolbar = Gtk.Box(spacing=10)
     tabs = Gtk.Box(spacing=4)
@@ -692,18 +746,36 @@ def page(app):
         entry = next(m for m in MODELS if m[0] == key)
         _, _, _, pose, fallback_icon, parts = entry
 
-        for child in stage_slot.get_children():
-            child.destroy()
-        stage = DeviceStage(key, key.upper(), pose, fallback_icon, 286)
-        stage_slot.pack_start(stage, False, False, 0)
-        stage_slot.show_all()
-        current_stage[0] = stage
+        stage = current_stage[0]
+        if stage and stage.view.model == key:
+            stage.view.reset()
+            return
+        if key in mobile:
+            pose, inspections = laptop_models.VIEWS[key]
+            parts = [(label, i) for i, (label, _) in enumerate(inspections, 1)]
+            views = {i: view for i, (_, view) in enumerate(inspections, 1)}
+        else:
+            views = INSPECT_VIEWS[key]
+
+        if key in mobile and stage and isinstance(stage.view, laptop_models.LaptopView):
+            # Keep the GL context and linked program across all laptop tabs.
+            stage.view.select(key, pose)
+            stage.view.set_view_name(key.upper())
+            stage.stack.get_child_by_name('icon').set_from_icon_name(fallback_icon, Gtk.IconSize.DIALOG)
+        else:
+            if stage:
+                stage.destroy()
+            view_class = laptop_models.LaptopView if key in mobile else DeviceView
+            stage = DeviceStage(key, key.upper(), pose, fallback_icon, 286, view_class)
+            stage_slot.pack_start(stage, False, False, 0)
+            stage_slot.show_all()
+            current_stage[0] = stage
 
         if reset_handler[0] is not None:
             reset_btn.disconnect(reset_handler[0])
         reset_handler[0] = reset_btn.connect('clicked', lambda *_: stage.view.reset())
 
-        eye, title, sub, badges = _model_meta(info, key)
+        eye, title, sub, badges = _model_meta(info, key, key in mobile)
         eyebrow.set_text(eye)
         title_lbl.set_text(title)
         subtitle_lbl.set_text(sub)
@@ -719,7 +791,7 @@ def page(app):
         for label_text, fid in parts:
             btn = Gtk.Button(label=label_text)
             btn.get_style_context().add_class('pill-btn')
-            btn.connect('clicked', lambda _, f=fid: stage.view.set_view(*INSPECT_VIEWS[key][f]))
+            btn.connect('clicked', lambda _, f=fid: stage.view.set_view(*views[f]))
             btn.connect('enter-notify-event', lambda *_, f=fid, s=stage: s.view.highlight(f))
             btn.connect('leave-notify-event', lambda *_, s=stage: s.view.highlight(0))
             btn.connect('focus-in-event', lambda *_, f=fid, s=stage: s.view.highlight(f))
@@ -763,13 +835,9 @@ def page(app):
     vitals.pack_start(gpu_card, True, True, 0)
 
     # Lightweight non-blocking live refresh while this page stays mounted.
-    import threading
     alive = [True]
     polling = [False]
-    try:
-        prev_cpu = [system_stats.cpu_snapshot(Path('/proc/stat').read_text())]
-    except OSError:
-        prev_cpu = [None]
+    prev_cpu = [info['cpu_snapshot']]
 
     def apply_vitals(pct, data):
         if not alive[0] or vitals.get_parent() is None:
@@ -812,7 +880,7 @@ def page(app):
                     prev_cpu[0] = now
                 except OSError:
                     pass
-            data = live_vitals()
+            data = live_vitals(gpu['pci_vendor'] == 'NVIDIA' or 'nvidia' in gpu['name'].lower())
             if alive[0]:
                 GLib.idle_add(apply_vitals, pct, data)
         finally:

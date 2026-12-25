@@ -12,13 +12,11 @@ void main() {
 }'''
 
 
-def program(gl, model):
-    """Compile a fullscreen triangle; GTK owns the context and framebuffer."""
+def program(gl, vertex, fragment):
+    """Compile a shader pair; GTK owns the context and framebuffer."""
     handle = gl.glCreateProgram()
     try:
-        studio = Path(__file__).with_name('studio.frag').read_bytes()
-        fragment = studio.replace(b'// DEVICE', Path(__file__).with_name(model + '.frag').read_bytes())
-        for kind, source in ((0x8B31, VERTEX), (0x8B30, fragment)):
+        for kind, source in ((0x8B31, vertex), (0x8B30, fragment)):
             shader = gl.glCreateShader(kind)
             gl.glShaderSource(shader, 1, c.byref(c.c_char_p(source)), None)
             gl.glCompileShader(shader)
@@ -54,7 +52,7 @@ class DeviceView(Gtk.GLArea):
         self.set_has_alpha(True)
         self.set_auto_render(False)
         self.set_can_focus(True)
-        self.get_accessible().set_name(name + ' 3D view. Arrow keys rotate, plus and minus zoom, Home resets.')
+        self.set_view_name(name)
         self.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK |
                         Gdk.EventMask.BUTTON1_MOTION_MASK | Gdk.EventMask.SCROLL_MASK |
                         Gdk.EventMask.SMOOTH_SCROLL_MASK)
@@ -69,6 +67,14 @@ class DeviceView(Gtk.GLArea):
         self.connect('key-press-event', self.key)
         self.reset()
 
+    def set_view_name(self, name):
+        self.get_accessible().set_name(name + ' 3D view. Arrow keys rotate, plus and minus zoom, Home resets.')
+
+    def create_program(self, gl):
+        studio = Path(__file__).with_name('studio.frag').read_bytes()
+        fragment = studio.replace(b'// DEVICE', Path(__file__).with_name(self.model + '.frag').read_bytes())
+        return program(gl, VERTEX, fragment)
+
     def setup(self, *_):
         self.make_current()
         if self.get_error():
@@ -77,7 +83,7 @@ class DeviceView(Gtk.GLArea):
         try:
             self.gl = gl = c.CDLL('libGL.so.1')
             self.vao = c.c_uint()
-            self.handle = program(gl, self.model)
+            self.handle = self.create_program(gl)
             self.feature_location = gl.glGetUniformLocation(self.handle, b'feature')
             gl.glGenVertexArrays(1, c.byref(self.vao))
             self.view_location = gl.glGetUniformLocation(self.handle, b'view')
@@ -110,10 +116,13 @@ class DeviceView(Gtk.GLArea):
         gl.glUniform4f(self.view_location, *map(c.c_float, (w, h, self.yaw, self.pitch)))
         gl.glUniform1f(self.zoom_location, c.c_float(self.zoom))
         gl.glBindVertexArray(self.vao)
-        gl.glDrawArrays(4, 0, 3)  # GL_TRIANGLES
+        self.draw_geometry(gl)
         gl.glBindVertexArray(0)
         gl.glUseProgram(0)
         return True
+
+    def draw_geometry(self, gl):
+        gl.glDrawArrays(4, 0, 3)  # GL_TRIANGLES
 
     def reset(self, *_):
         self.set_view(*self.pose)
@@ -180,7 +189,7 @@ class HeadsetView(DeviceView):
 
 class DeviceStage(Gtk.Overlay):
     """Palette-lit turntable with an icon fallback on non-GL displays."""
-    def __init__(self, model, name, pose, icon, size):
+    def __init__(self, model, name, pose, icon, size, view_class=DeviceView):
         super().__init__(halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER)
         backdrop = Gtk.DrawingArea()
         backdrop.set_size_request(size, size)
@@ -190,7 +199,7 @@ class DeviceStage(Gtk.Overlay):
         self.add_overlay(self.stack)
         fallback = Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.DIALOG)
         fallback.set_pixel_size(size // 3)
-        self.view = DeviceView(lambda: self.stack.set_visible_child(fallback), model, name, pose)
+        self.view = view_class(lambda: self.stack.set_visible_child(fallback), model, name, pose)
         self.view.set_tooltip_text('Drag to rotate · Scroll to zoom · Double-click to reset')
         self.stack.add_named(self.view, 'model')
         self.stack.add_named(fallback, 'icon')

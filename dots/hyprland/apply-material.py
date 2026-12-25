@@ -60,6 +60,11 @@ LEGACY = {
         '944b69a13a6f0ef1ea82a57d7837bd4ca137588f2be91664e746e149806ed126',
         'c45b8e30cfba1a70caa2527770be6e19a24da7cb78cb4012dd7a0a6af3423dcd',
     },
+    'waybar/vibe_audio.py': {'65bd2311ea3f558a6c806668e170afa82a10782193225bec27563ed6b7410d38'},
+    'waybar/vibe_popup.py': {
+        '8fbc54e77d3e04ced8f8187277eac56ec84adf824c17e668715605b24e19fbb1',
+        '97e45e75b25abd16898b6ee56560108ef30df24962ec65e46cf0b546820479e6',
+    },
     'waybar/media_popup.py': {
         '3b16cf8e68346cc20c369ac831f03a401e2243e3298b72772af3fd6c38803f24',
         '633c5002dc4b256c6d5b807a791eb00431afe8779caed0205c36ad28cb041adc',
@@ -71,6 +76,7 @@ LEGACY = {
         '1a20b47d1f2649e35cb9bc746f9ee08915d231fd3a9e9486c9abf8056e5c8053',
     },
     'hypr/material/bindings.lua': {
+        '19de0b74463dca5c71b81047dd4f328cd3f1fb9e19e860e866a6386d90a28848',
         '9fca0cd435ea6dd96442a362137c50641ca8f7d12be5df07d17f7cb3258024da',
         'a0b8e80ad366a5a37b612d4f184ffde5922dab9f0b873cf3518995b2aa3f1518',
         '7c55b75e93f2cd9400fccb4ed49465dcc0d5b858acdff8982ad265e0318a66bd',
@@ -182,6 +188,7 @@ LEGACY = {
         'f6f3d41097c979f0864564b86cba1c17c2e41f520cc55e06ef22f1c32ab2a1a3',
     },
     'waybar/popups.py': {
+        'f7ec58e7096ed390d09ca4da627054cd3c749afadbdf407ae7fec2293f6e10f8',
         '8de846dde764afef0e83e115e1942991d1b3a3aeab9a16e3a983e7c0d491ed27',
         '9ef8a6f8a927c8854200498c7ac489f0aeb53cd73a530ca043b88edac887b821',
         '4f1ae24a0b1fff5762775790dd4218246fdf85fa6624f5bb3a7fd3b82c31b7b4',
@@ -236,6 +243,7 @@ LEGACY = {
         '6ca2a768495be28b4a01b4f4e0ec5e72445221bfe239e83233959f609f95322e',
     },
     'hypr/material/settings.py': {
+        '67385ad3f3a8e2ae1575f6ef69c17fc6afb8f5a408cf825b3b6c7811651f9944',
         '6d6a55af0736ac218ba245e1eb683534696193d9a2713cd26c71f3a3ff3963f5',
         '64164be4e47bb3a55e2621fb58e4c0cbb586a971ff7796b23fdfc1b2c6974e9f',
         '5a45242d31b2f195047e766cb6078e59e3180a457c735155e754a805611f4b2c',

@@ -2356,7 +2356,8 @@ class Settings(Gtk.Application):
         }
         for title, panel in [('Workspaces', 'workspaces'), ('Palettes', 'themes'), ('App Activity', 'activity'), ('GitHub', 'github'),
                              ('Clock & Focus', 'clock'), ('Calendar', 'calendar'), ('Weather', 'weather'),
-                             ('Notifications', 'notifications'), ('Media', 'media'), ('Volume', 'volume'), ('Microphone', 'microphone'),
+                             ('Notifications', 'notifications'), ('Media', 'media'), ('Vibe', 'vibe'),
+                             ('Volume', 'volume'), ('Microphone', 'microphone'),
                              ('Brightness', 'brightness'), ('Battery', 'battery'), ('System panel', 'power'),
                              ('CPU', 'cpu'), ('Memory', 'memory'), ('Server', 'ssh'), ('VPN', 'vpn')]:
             tools['Let ' + title] = launch('waybar/popups', panel)

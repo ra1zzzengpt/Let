@@ -119,6 +119,7 @@ by the former standalone installer. It uses their saved manifest under
 | Super+Ctrl+F / Super+Shift+F | Fullscreen (panel hidden) / maximize (panel stays) |
 | Super+Alt+F | Toggle floating |
 | Super+Tab | Overview of all ten spaces |
+| Super+V | Toggle Vibe, a stereo vinyl visualization with lyrics |
 | Super+1…0 / Super+Shift+1…0 | Workspace / move window within the current space |
 | Super+Ctrl+1…0 / Super+Ctrl+Shift+1…0 | Switch space / move window to another space |
 | Super+Ctrl+wheel | Previous / next space |
@@ -141,7 +142,7 @@ are replaced with the Let controls.
 
 ### Let tool shortcuts
 
-**Super+I → Shortcuts**: choose a Let tool in the new or edited shortcut form, set modifiers and an XKB key, then save. **Custom command or application** still accepts arbitrary commands. The 29 presets are UI choices only: Let writes an ordinary command into the existing shortcut store, with no environment variables or aliases added. Stock compositor actions keep their original dispatcher.
+**Super+I → Shortcuts**: choose a Let tool in the new or edited shortcut form, set modifiers and an XKB key, then save. **Custom command or application** still accepts arbitrary commands. The presets are UI choices only: Let writes an ordinary command into the existing shortcut store, with no environment variables or aliases added. Stock compositor actions keep their original dispatcher.
 
 ### Wireless batteries
 
@@ -951,6 +952,25 @@ unchanged. Upgrades replace the stock panel equalizer in place while preserving
 custom commands and disabled-module choices.
 
 Click the track title in Waybar for the media panel: player selection, previous/next, play/pause and elapsed time. Controls follow the selected MPRIS player’s capabilities.
+
+**Super+V** opens **Let Vibe** on the current monitor. Each speaker follows the
+volume of its own output channel, with extra movement on bass hits. Light behind
+the record and speakers picks up the cover colors and pulses in stereo. This works
+even for apps without MPRIS. Vibe uses `parec` (from `libpulse`) only while open,
+never the microphone, and does not save audio. Press **Super+V** or **Esc** to close.
+
+The spinning record uses the active player's Spotify image or track ID (via
+Spotify oEmbed), then local cover art or a Let label. Native Spotify playback
+needs no key. For players that only provide a title and artist, an optional
+`HOMELET_SPOTIFY_TOKEN` Web API access token enables Spotify search by those
+fields. Never put a token in a keybind, tracked config or command line.
+
+When the player doesn't supply timed text, Vibe searches LRCLIB by track title
+and artist. Lyrics scroll below the record, with a large current line between
+the faded previous line and a preview of the next. The display follows pause
+and seeking. Use the scroll wheel if the text has no timestamps
+or the player doesn't report a position. Set `HOMELET_VIBE_OFFLINE=1` to use
+only local art and lyrics supplied by the player, without network lookups.
 
 The GitHub popup lists the five latest public authored commits below the contribution calendar. Click a commit to open it on GitHub. Results depend on GitHub search indexing and unauthenticated API rate limits.
 

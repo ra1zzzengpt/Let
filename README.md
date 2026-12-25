@@ -1,79 +1,23 @@
-<p align="center">
-  <img src="docs/assets/let-hero.svg" width="100%" alt="Let · Arch Linux and Hyprland">
-</p>
-
-<div align="center">
+<a id="top"></a>
+![Let · Make yourself at home · Arch Linux and Hyprland](docs/assets/let-hero.svg)
 
 # Let
 
-**A handcrafted Material 3 desktop for Arch Linux & Hyprland — paired with standalone developer tools for your IDE, server, phone, watch and browser.**
+A Material 3 desktop for **Arch Linux and Hyprland**. Group windows into spaces, build a different widget layout for each monitor and control the shell from one Settings window. The desktop runs on Lua, GTK, Cairo and Wayland layer shell.
 
-*Start with the full Hyprland desktop, or install any plugin, Android widget, Wear OS watch face, Firefox extension or monochrome theme independently.*
+**[Install](#install)** · [Spaces](#spaces) · [Settings](#settings) · [3D models](#hardware) · [Widgets](#widgets) · [Dock & tools](#tools) · [Waybar](#waybar) · [Server](#server) · [Displays & lock](#displays) · [Capture](#studio)
 
-<p>
-  <a href="#install"><b>Install</b></a> ·
-  <a href="#desktop"><b>Desktop</b></a> ·
-  <a href="#waybar"><b>Waybar & Popups</b></a> ·
-  <a href="#displays"><b>Displays & Lock</b></a> ·
-  <a href="#settings"><b>Let Settings</b></a> ·
-  <a href="#hardware"><b>3D Hardware</b></a> ·
-  <a href="#server"><b>Server & Docker</b></a> ·
-  <a href="#studio"><b>Capture</b></a> ·
-  <a href="#jetbrains"><b>JetBrains (14)</b></a> ·
-  <a href="#mobile"><b>Android & Wear OS</b></a> ·
-  <a href="#firefox"><b>Firefox</b></a> ·
-  <a href="#themes"><b>Themes (7)</b></a>
-</p>
+[![A sample Lavender desktop with Waybar, weather, Bubble clock, analog dial, player, network graph and Dock](docs/assets/let-desktop.webp)](docs/assets/let-desktop.webp)
 
-</div>
+*Lavender · A sample layout assembled from the desktop renderers. The galleries use demo data, not a live session. Open an image for a closer look.*
 
----
-
-<table>
-<tr>
-<td width="50%" valign="top">
-  <a href="docs/assets/let-weather.webp"><img src="docs/assets/let-weather.webp" width="100%" alt="Orbital 7-day Weather popup"></a><br>
-  <b>7-Day Orbital Weather</b><br>
-  Pick any day to inspect its dominant condition, sunrise &amp; sunset arc, and page through hourly forecasts around the center icon.
-</td>
-<td width="50%" valign="top">
-  <a href="docs/assets/let-music.webp"><img src="docs/assets/let-music.webp" width="100%" alt="Serpantinum vinyl Music Player and mixer"></a><br>
-  <b>Turntable Media &amp; Audio Mixer</b><br>
-  Spinning album artwork, interactive waveform scrubber, live CAVA spectrum, synchronized lyrics, per-app volume sliders and device switching.
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-  <a href="docs/assets/let-displays.webp"><img src="docs/assets/let-displays.webp" width="100%" alt="Interactive Multi-Monitor Displays Studio"></a><br>
-  <b>Interactive Displays Studio</b><br>
-  Drag monitors with magnetic edge snapping, live green cursor-crossing indicators, 90°/180°/270° rotation, refresh rates, VRR and 15-second safety revert.
-</td>
-<td width="50%" valign="top">
-  <a href="docs/assets/let-lock-modes.webp"><img src="docs/assets/let-lock-modes.webp" width="100%" alt="Native OpenGL Lock and Unlock Animations"></a><br>
-  <b>Native OpenGL Lock Transitions</b><br>
-  Switch between <b>Split Gates</b> (top &amp; bottom curtains), <b>Caelestia Lock</b> (rotating squircle-to-fullscreen morph) and <b>Crossfade</b> — keeping real PAM &amp; <code>ext-session-lock-v1</code>.
-</td>
-</tr>
-</table>
-
-### Ecosystem at a Glance
-
-| Component | Highlights | Quick Link |
-| :--- | :--- | :--- |
-| [**Hyprland Desktop**](dots/hyprland/README.md) | Lua-configured Hyprland, 4-edge Waybar, Pixel Bubble clock, Material Dock, Quick Actions drawer, Displays Studio, native lock animations, Screenshot Studio &amp; Let Clips | [Install &amp; rollback](installers/let/README.md) |
-| [**Server Agent**](apps/server/agent/README.md) | Zero-dependency Python + Docker read-only telemetry daemon feeding Waybar, popups &amp; desktop tiles | [Agent setup](apps/server/agent/README.md) |
-| [**JetBrains Suite**](apps/jetbrains/README.md) | **14** standalone IntelliJ Platform plugins (Project Map, Minimap, Code Replay, Git Galaxy, Build Monitor, Port Manager &amp; more) | [Download ZIPs](#jetbrains) |
-| [**Android**](apps/android/letwidgets/README.md) &amp; [**Wear OS**](apps/wear-os/watchfaces/README.md) | **LetWidgets 4.8** (8 widgets, 10 Material shapes) &amp; **Let Bubble Arcs 1.6** watch face (Pixel Inflate digits, 6 upright Material widgets, 6 color palettes) | [APKs &amp; pairing](#mobile) |
-| [**Firefox Add-ons**](apps/firefox/README.md) | **Let Startpage** (shared Focus timer, tasks, 3 search engines) &amp; **Let YouTube** (independent distraction toggles) | [Get extensions](#firefox) |
-| [**Monochrome Themes**](#themes) | **7** coordinated dark themes for CLion, RustRover, Zen, Firefox, Telegram, Discord &amp; Spotify | [Browse themes](#themes) |
-
----
+**Just here for the apps?** [JetBrains plugins](#jetbrains) · [Android widgets & Wear OS](#mobile) · [Firefox extensions](#firefox) · [Monochrome themes](#themes) · [Server agent](apps/server/agent/README.md). Each works independently of the desktop.
 
 <a id="start-here"></a>
 <a id="install"></a>
-## Install the Desktop
+## Install the desktop
 
-**Target:** Arch Linux or Arch derivatives · Hyprland with Lua support. Every standalone app, plugin and theme below works independently without installing the desktop. Run as your normal user:
+Use an Arch-based system with a **Lua-capable Hyprland**. Run the wizard as your normal user. Start with a dry run to see the plan before changing anything.
 
 ```sh
 git clone https://github.com/ra1zzzengpt/Homelet.git
@@ -82,207 +26,250 @@ bash install.sh --dry-run
 bash install.sh
 ```
 
-The [interactive installer](installers/let/README.md) previews every planned change, backs up your existing dotfiles and supports full rollback via `--restore`. Use `bash install.sh --advanced` to select profiles, services and themes. After logging in, press <kbd>Super</kbd> + <kbd>I</kbd> to open **Let Settings**.
+Use `bash install.sh --advanced` to choose components, services and themes. The installer backs up the files it replaces. See the [installer and restore guide](installers/let/README.md) for `--restore`, or follow the [manual setup](docs/INSTALL.md).
 
-[Installer &amp; rollback](installers/let/README.md) · [Manual setup](docs/INSTALL.md) · [Upgrade to v3.1.0](changelog.md#upgrading-to-v310) · [Full desktop guide](dots/hyprland/README.md)
+**First login:** press **Super + I** to open Let Settings. Pick a palette in **Appearance**, configure your city under **Services → Weather**, then open **Desktop widgets** to place a clock or forecast. **Super + Tab** opens the space overview.
 
 <details>
-<summary><b>Already running Let?</b> Update in place without overwriting personal tweaks</summary>
+<summary><b>Updating an existing installation</b></summary>
 
-Open **Let Settings → About → Check for updates** to pull the latest stable GitHub release, or run the safe config updater directly from a pulled checkout (prints a timestamped backup path and never overwrites personal bindings or `host.lua`):
+Use **Settings → About → Check for updates** for a stable release. From an updated checkout, preview the config changes first. Save or cancel any open widget edits before applying them.
 
 ```sh
 python3 dots/hyprland/apply-material.py --check
 python3 dots/hyprland/apply-material.py
 ```
 
-To enable native OpenGL **Split Gates** / **Caelestia Lock** transitions and `✦` password shapes, build the optional patched Hyprlock renderer (system Hyprlock always remains as an automatic fallback):
+The updater backs up changed files and reports local conflicts. Keep personal monitor overrides in `host.lua`. The optional SDDM theme has a separate installation step.
+
+[Update and restore](dots/hyprland/README.md#material-redesign-apply-review-and-restore) · [Desktop backups](dots/hyprland/README.md#desktop-backups) · [v3.1.0 upgrade notes](changelog.md#upgrading-to-v310)
+
+</details>
+
+<a id="the-desktop"></a>
+<a id="desktop"></a>
+<a id="spaces"></a>
+## Spaces and workspaces
+
+Keep work in one space and personal apps in another. **Each of the ten spaces has ten numbered workspaces.** If your editor is on desktop 3 in space 1, **Super + Ctrl + 2** takes you to desktop 3 in space 2. **Super + Ctrl + 1** brings you back.
+
+| **Super + Tab** · all ten spaces | **Right-click a space** · inspect its desktops |
+| :--- | :--- |
+| ![Space cards with miniature layouts of their ten desktops](docs/assets/let-spaces.webp) | ![Named workspaces with app icons and window positions](docs/assets/let-workspaces.webp) |
+| Click a space to enter it. **Workspaces** opens the current space. | Select a desktop, rename it or send a window there. **Backspace** returns to all spaces. |
+
+| Default shortcut | Action |
+| :--- | :--- |
+| **Super + 1…9, 0** | Switch desktops in this space. Zero selects the tenth slot. |
+| **Super + Ctrl + 1…9, 0** | Change spaces and keep the local desktop number. |
+| **Add Shift** to either number shortcut | Move the focused window to that destination. |
+| **Super + Ctrl + wheel** | Step through spaces. A three-finger horizontal swipe stays inside the current space. |
+
+Waybar follows the focused space. The Dock filters windows by the space on its monitor. The overview draws app icons and window geometry, not screenshots or window titles. **Spaces share one login:** files, clipboard, notifications, pinned windows and background processes are shared.
+
+**Dev session** · Click `</>` beside the workspace buttons to arrange CLion, RustRover, Zen with Telegram, and Kitty with WezTerm across four desktops in the current space. Edit the assignments under **Services → Dev session**.
+
+[Space rules](dots/hyprland/README.md#spaces-and-workspaces) · [Overview controls](dots/hyprland/README.md#workspace-overview) · [Dev session](dots/hyprland/README.md#one-click-development-session) · [All keybinds](dots/hyprland/README.md#keys)
+
+<a id="settings"></a>
+## Let Settings
+
+Click the Let symbol in Waybar or press **Super + I**. Search in English or Russian, or browse the five groups in the sidebar.
+
+[![Let Settings · Appearance, palette picker and wallpaper controls](docs/assets/let-settings-v3.webp)](docs/assets/let-settings-v3.webp)
+
+| Group | What you can change |
+| :--- | :--- |
+| **Desktop** | Appearance, desktop widgets, lock screen, Waybar layout, Dock and Quick Actions. |
+| **System** | Displays, sounds and motion, app activity, Pacman/AUR updates and local backups. |
+| **Input** | Keyboard layouts, touchpad gestures, mouse profiles, button mappings and shortcuts. |
+| **Services** | Weather location, GitHub username, SSH and telemetry, development session apps. |
+| **About** | Hardware, 3D component views, configuration files, version, changelog and release updates. |
+
+![Settings service previews · Server rack, Weather and GitHub contribution matrix](docs/assets/let-services-preview.webp)
+
+**Super + W** opens the local wallpaper gallery. Add folders, search by filename, star favorites and keep the original colors or apply grayscale or a palette tint. Muted video loops use a still image on the lock screen. **Super + Shift + W** switches between twelve palettes.
+
+<a id="hardware"></a>
+## About System · 3D hardware
+
+Open **Settings → About → About System**. Drag to orbit, scroll to zoom, select a component badge to inspect a detail, or press **Home** to reset the view. The hardware facts come from the current machine. The models are illustrations, not scans of every possible part.
+
+### Desktop PC
+
+![Desktop GPU, CPU, RAM, NVMe drive, motherboard and processor contacts](docs/assets/let-models.webp)
+
+The desktop set uses separate raymarching shaders. Inspect the dual-fan shroud, CPU contacts, DIMM slots, PCIe connectors and drive heatsink.
+
+[MSI RTX 5060 Ventus 2X](dots/hyprland/config/waybar/gpu.frag) · [Intel Core i5-12400F](dots/hyprland/config/waybar/cpu.frag) · [Gigabyte H610M K](dots/hyprland/config/waybar/mobo.frag) · [DDR4 DIMMs](dots/hyprland/config/waybar/ram.frag) · [XPG GAMMIX S11 Pro](dots/hyprland/config/waybar/storage.frag)
+
+### Laptop · Huawei FLMH-XX
+
+![Laptop models from left to right: integrated Intel Arc tile, Core Ultra package, logic board, soldered LPDDR and bare M.2 SSD](docs/assets/let-laptop.webp)
+
+**Left to right:** integrated Intel Arc graphics, Core Ultra 7 155H package, compact logic board, soldered LPDDR with its underside exposed, and bare NVMe storage. All five views share **one GLSL 3.30 program** to reduce first-open shader compilation.
+
+[Local detection](dots/hyprland/config/hypr/material/system_overview.py) selects the [laptop illustrations](dots/hyprland/config/hypr/material/laptop_models.py) by component. A discrete GPU or a replacement drive can keep a desktop illustration even when other parts use the laptop set.
+
+<details>
+<summary>Desktop component detail views</summary>
+
+![Graphics card, motherboard, processor, memory and SSD in their inspection views](docs/assets/let-3d-hardware.webp)
+
+</details>
+
+### Peripherals and shortcuts
+
+![Logitech G435 headset, FIFINE AM8 microphone, Attack Shark R5 Ultra mouse and Keychron Q11 split keyboard](docs/assets/let-3d-peripherals.webp)
+
+- **Logitech G435 LIGHTSPEED** · Rotate the headset inside its battery ring and adjust the current output or individual apps. The [optional receiver helper](dots/hyprland/README.md#wireless-batteries) provides charge estimates.
+- **FIFINE AM8** · Inspect the microphone in its input panel. The separate Waybar activity light shows when an application is capturing audio.
+- **Attack Shark R5 Ultra** · Explore the mouse and configure pointer behavior and button shortcuts.
+- **Keychron Q11** · The split keyboard visualizer shows shortcut assignments in Settings.
+
+<a id="widgets"></a>
+## Desktop widgets · 22 information tiles and 23 shapes
+
+![Bubble clock in Indigo, Plum, Sage and Copper](docs/assets/let-bubble-clock.webp)
+
+Desktop widgets sit behind windows and let clicks pass through. In the overlay editor, move, scale or rotate them on each monitor. **Save** records the layout; **Esc** discards the edit. The lock screen has its own layout.
+
+[![All 22 information widgets in six rows with sample readings](docs/assets/let-widget-gallery.webp)](docs/assets/let-widget-gallery.webp)
+
+| Gallery row | Widgets, left to right |
+| :--- | :--- |
+| **1 · Today** | Analog clock, Pixel Inflate Bubble clock, calendar, weather and hourly forecast. |
+| **2 · Playback and time** | Music player, CAVA equalizer, compact uptime, system uptime dial. |
+| **3 · Hardware** | CPU, GPU, memory, storage, battery. |
+| **4 · Sensors and traffic** | GPU temperature, local network traffic, network graph, remote server traffic. |
+| **5 · Services** | Server overview, paginated Docker containers, GitHub streak. |
+| **6 · Activity** | GitHub contributions and commits, foreground app usage. |
+
+![All 23 decorative widget silhouettes in the desktop picker](docs/assets/let-shapes.webp)
+
+Choose a still silhouette or animate a live shape. The gallery uses colored backdrops to separate the examples; the desktop draws directly over the wallpaper. Metrics, feeds and the equalizer run on demand.
+
+[Widget guide](dots/hyprland/README.md#desktop-widgets) · [Shapes and color modes](dots/hyprland/README.md#live-shapes-and-wallpaper-colors) · [Catalog and layout format](dots/hyprland/config/hypr/material/widget_layout.py) · [More examples](docs/assets/let-widgets.png)
+
+<a id="tools"></a>
+## Dock, search and Quick Actions
+
+Pin favorite apps beside running windows. Configure the Dock’s position, icon size, hover magnification, auto-hide and workspace filter from **Settings → Desktop → Dock**.
+
+| **Super + D** · application search | **Super + C** · clipboard history |
+| :--- | :--- |
+| ![Application launcher with Let Settings selected](docs/assets/let-launcher.webp) | ![Clipboard search, pinned text and image thumbnail using sample entries](docs/assets/let-clipboard.webp) |
+| Search by name or executable, move with the arrows and launch with Enter. | Filter text, images or pins. Select an entry to copy it back. History stays on this machine. |
+
+**Super + N** or an edge hover opens Quick Actions. Write notes, sketch freehand, keep a checklist or evaluate an expression. Pin the drawer while you work and return to it later.
+
+| Tasks | Calculator |
+| :---: | :---: |
+| ![Quick Actions checklist](docs/assets/let-tasks.webp) | ![Quick Actions calculator showing a pixel count](docs/assets/let-calc.webp) |
+
+**Super + T** opens Kitty, **Super + E** opens Files and **Super + F** starts Zen. Switch layouts with **Super + Space**. Remap keys under **Input → Shortcuts**. The dots also include [Fuzzel](dots/hyprland/config/fuzzel/), [Fastfetch](dots/hyprland/config/fastfetch/) and [Kitty](dots/hyprland/config/kitty/) configuration.
+
+<a id="waybar"></a>
+## Waybar and its popups
+
+Place Waybar on any of the four edges. Drag modules between groups in Settings, hide unused ones and choose numbers, app icons or both for workspaces. The active desktop gets a petal in number mode and an outlined capsule in icon modes. Popups follow the panel edge.
+
+| Weather | Music and sound |
+| :--- | :--- |
+| ![Seven-day orbital weather forecast](docs/assets/let-weather.webp) | ![Turntable player and audio mixer](docs/assets/let-music.webp) |
+| Choose a day, follow sunrise and sunset around the dial and page through the hourly forecast. | Scrub the waveform, follow synchronized lyrics, inspect the spectrum, switch devices and mix individual PipeWire streams. |
+
+| Clock and Focus | Notification Center |
+| :--- | :--- |
+| ![Clock hub with day progress, calendar and world clocks](docs/assets/let-time.webp) | ![Grouped notifications with search and Do Not Disturb](docs/assets/let-notifications.webp) |
+| Click the time for world clocks, calendar, timer, stopwatch or a quiet Focus session followed by a break. | The bell opens searchable Mako notifications. Filter active cards, swipe to dismiss or enable Do Not Disturb. |
+
+| Wi-Fi | Bluetooth |
+| :--- | :--- |
+| ![NetworkManager wireless status with sample access points](docs/assets/let-wifi.webp) | ![Bluetooth connections and peripheral batteries](docs/assets/let-bluetooth.webp) |
+| Check signal, rates and connection details, rescan or join a network. | Pair devices, inspect charge levels and select supported audio profiles. |
+
+| Mullvad VPN | Laptop power |
+| :--- | :--- |
+| ![Mullvad panel with a sample location](docs/assets/let-vpn.webp) | ![Battery runtime, health, power draw and performance profiles](docs/assets/let-battery.webp) |
+| Check the tunnel, choose a country and connect or disconnect through the installed Mullvad client. | Inspect remaining time, current draw and health. Switch between the profiles available on the machine. |
+
+| App activity | Key Stats |
+| :--- | :--- |
+| ![App usage by hour and application](docs/assets/let-activity.png) | ![Key press counts and streaks](docs/assets/let-keys.png) |
+| Review foreground time by app class, not window titles or URLs. Pause tracking or clear the local history. | View hourly and daily counts without storing which keys were pressed or what you typed. |
+
+| Ethernet traffic | GitHub |
+| :--- | :--- |
+| ![Offline world map of network activity by country](docs/assets/let-network.png) | ![Sample GitHub contribution grid and recent commits](docs/assets/let-git.webp) |
+| An offline map uses bundled DB-IP and Natural Earth data to group recent TCP activity by country. | Inspect public contributions, streaks, commits, repositories, open pull requests and issues. |
+
+The **power** button opens the system drawer with quick controls, notifications and confirmed power actions. Separate CPU and memory popups show local statistics. The tray, keyboard language, microphone, volume, brightness and recording indicators sit alongside them.
+
+[Controls at a glance](docs/assets/let-controls.svg) · [Panel controls](dots/hyprland/README.md#panel-popups) · [Weather setup](dots/hyprland/README.md#weather) · [Motion and sound](dots/hyprland/README.md#waybar-hover-and-click-feedback) · [Activity dashboards](dots/hyprland/README.md#app-activity-and-github-dashboards)
+
+<a id="server"></a>
+## Server and Docker
+
+Set the host, SSH user and port under **Services → Server**. Without an agent the panel checks SSH reachability. Add the optional [read-only Python agent](apps/server/agent/README.md) for host and Docker metrics. Its HTTP API accepts authenticated GET requests; the **Open SSH** button launches WezTerm separately.
+
+| Waybar · host overview | Waybar · Docker search |
+| :--- | :--- |
+| ![Server CPU, RAM, disks, network and uptime](docs/assets/let-server.webp) | ![Docker tab filtered by service](docs/assets/let-docker.webp) |
+| Check per-core load, storage and traffic. Failing containers surface first. | Search by name, image, Compose service, health or port across refreshes. |
+| **Desktop · server rack** | **Desktop · container list** |
+| ![Compact server rack tile](docs/assets/let-tile.webp) | ![Container tile with service status](docs/assets/let-tile-list.webp) |
+
+[Example configuration](dots/hyprland/config/waybar/ssh.example.json) · [SSH and agent setup](dots/hyprland/README.md#server-status-ssh-and-agent)
+
+<a id="displays"></a>
+## Displays, login and lock screen
+
+![Displays Studio with two monitors and a highlighted cursor crossing](docs/assets/let-displays.webp)
+
+**Settings → System → Displays** uses logical monitor sizes. Drag screens together to snap their edges. Green bridges show where the pointer can cross. Adjust resolution, refresh rate, scale, rotation, flip, coordinates, VRR and color depth. A live layout reverts after **15 seconds** unless confirmed.
+
+![Split Gates curtains, rotating lock and Bubble clock with password shapes](docs/assets/let-lock-modes.webp)
+
+**Super + L** locks the session. Arrange the clock, date, user, keyboard layout, unlock hint and password field independently of the desktop. Hypridle handles the idle timeout and pre-sleep lock. The optional [SDDM theme](dots/hyprland/config/sddm/minimal-hyprland/) styles the login screen separately.
+
+<details>
+<summary><b>Lock transitions and password feedback</b></summary>
+
+Choose **Crossfade**, **Split Gates** curtains or the rotating **Caelestia Lock** transition. Optional geometric password feedback uses input length and timing, not the characters. Build the patched Hyprlock renderer for native effects; system Hyprlock remains the fallback.
 
 ```sh
 bash dots/hyprland/tools/build-material-lock.sh
 ```
 
+[Lock editor](dots/hyprland/README.md#lock-screen-editor) · [Multiple monitors](dots/hyprland/README.md#multiple-monitors) · [Laptop behavior](dots/hyprland/README.md#laptop-behavior)
+
 </details>
 
----
-
-<a id="the-desktop"></a>
-<a id="desktop"></a>
-## Desktop · Widgets, Dock &amp; Quick Actions
-
-<p align="center">
-  <a href="docs/assets/let-bubble-clock.webp"><img src="docs/assets/let-bubble-clock.webp" width="100%" alt="Pixel Inflate Bubble Clock in Indigo, Plum, Sage and Copper palettes"></a>
-</p>
-
-Let builds a living, click-through **Material 3** canvas directly on the Wayland `BOTTOM` layer — transparent surfaces with crisp contours, 12 cohesive color palettes, optional muted video wallpapers, and a live overlay editor to move, scale and rotate widgets per monitor.
-
-[![Desktop widgets gallery across Let palettes](docs/assets/let-widgets.png)](dots/hyprland/README.md)
-
-| Surface | What’s Built In |
-| :--- | :--- |
-| **Pixel Clocks &amp; Shapes** | **Pixel Inflate Bubble Clock** (custom rounded vector digits `0–9` with transparent overlap cutouts), **Material Analog Clock**, **Calendar**, **Weather**, **Music Player**, **CAVA Equalizer**, plus **22 live &amp; static Material You shapes** (`cookie4..12`, `puffy`, `sunny`, `sparkles`, `bloom`, `orbit`, `clover`, `constellation`, `comet`…). |
-| **Telemetry &amp; Dev Tiles** | **CPU**, **GPU** (DRM fdinfo), **GPU Temperature gauge**, **RAM**, **Storage**, **Battery**, **System Uptime**, **Network Traffic &amp; Graphs**, **App Activity**, **GitHub Contributions &amp; Commits**, **GitHub Streak**, **Server Overview** &amp; **Docker Containers**. |
-| **Material Application Dock** | Serpantinum-inspired GTK layer-shell &amp; Cairo dock (`dock.py`) tracking pinned and live Hyprland windows with hover magnification, auto-hide and full configuration in **Let Settings**. |
-| **Edge-Hover Quick Actions** | Slide out from the screen edge or press <kbd>Super</kbd> + <kbd>N</kbd> (`quick_actions.py`) for instant **Notes**, a freehand **Sketchpad (Draw)**, **Tasks** and a built-in **Calculator** — stored privately in local state. |
-| **Daily Shell Tools** | <kbd>Super</kbd> + <kbd>W</kbd> Wallpaper &amp; video picker · <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>W</kbd> 12-palette switcher · <kbd>Super</kbd> + <kbd>D</kbd> Fuzzel launcher · <kbd>Super</kbd> + <kbd>C</kbd> Clipboard history with pins &amp; image previews · Kitty, Mako, Hypridle, Hyprlock &amp; matching SDDM theme. |
-
-[All keybinds](dots/hyprland/README.md#keys) · [Desktop backups](dots/hyprland/README.md#desktop-backups) · [Waybar motion &amp; sound](dots/hyprland/README.md#waybar-hover-and-click-feedback) · [Architecture guide](AGENTS.md)
-
----
-
-<a id="waybar"></a>
-## Waybar · Four-Edge Panel &amp; Interactive Popups
-
-![Waybar controls, workspaces, Focus timer and Clips overview](docs/assets/let-controls.svg)
-
-Dock Waybar along **Top**, **Bottom**, **Left** or **Right** directly from **Let Settings → Waybar**. Vertical docking automatically rotates media titles, stacks workspace/weather groups and re-anchors every GTK popup and Fuzzel menu to the active panel edge.
-
-- **Workspace Turn &amp; Modes** — switch between numeric workspaces, live app icons or combined pills, with rotating Material petal icons and tactile CFFI click ripples + Serpantinum click sounds.
-- **Live Indicators Right on the Bar:**
-  - **Microphone Activity LED (`●`)** — event-driven `pactl subscribe` dot right beside the microphone: **green** while an unmuted app captures audio, **red** when idle or muted (ignoring output monitors like CAVA).
-  - **App Activity (`󰔟 3h 25m`)** — Digital Wellbeing hourglass with today’s foreground hours right on the panel; click for hourly heatmaps and weekly breakdowns.
-  - **GitHub Counter (` 1.4k`)** — persistent public commit count next to the GitHub button; click for contribution calendars, repos, issues and PRs.
-  - **Server Module** — live CPU / RAM / Docker counts with a clean `host:port` hover tooltip; click for the full telemetry dashboard and one-click **WezTerm SSH**.
-- **Dedicated Popups:** **7-Day Orbital Weather**, **Turntable Media Player + PipeWire Mixer**, **2-Column Clock / Calendar / Timer / Stopwatch / Focus Hub**, **Split CPU &amp; RAM Telemetry Popups**, **Wi-Fi**, **Bluetooth Pairing**, **Mullvad VPN**, **Logitech G435 3D Battery**, **FIFINE AM8 3D Mic**, **Swipe-to-Dismiss Notification Center** and **Right-Anchored System Drawer**.
-
-<table>
-<tr>
-<td width="50%" valign="top">
-  <a href="docs/assets/let-activity.png"><img src="docs/assets/let-activity.png" width="100%" alt="App Activity dashboard"></a><br>
-  <b>App Activity</b><br>
-  Hourly &amp; weekly foreground breakdown by app class. Never stores window titles or URLs; can be paused or cleared anytime.
-</td>
-<td width="50%" valign="top">
-  <a href="docs/assets/let-keys.png"><img src="docs/assets/let-keys.png" width="100%" alt="Key Stats dashboard"></a><br>
-  <b>Key Stats</b><br>
-  Hourly typing cadence and daily streaks without ever recording keystrokes or text.
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-  <a href="docs/assets/let-network.png"><img src="docs/assets/let-network.png" width="100%" alt="Offline Ethernet World Map"></a><br>
-  <b>Offline Ethernet Map</b><br>
-  Visualizes recent TCP traffic by country using bundled DB-IP &amp; Natural Earth data completely offline.
-</td>
-<td width="50%" valign="top">
-  <a href="docs/assets/let-3d-peripherals.webp"><img src="docs/assets/let-3d-peripherals.webp" width="100%" alt="Interactive 3D Peripherals"></a><br>
-  <b>3D Peripheral Panels</b><br>
-  Interactive GLSL previews for Logitech G435 LIGHTSPEED (battery ring + mixer), FIFINE AM8 mic and Attack Shark R5 Ultra mouse.
-</td>
-</tr>
-</table>
-
-<sub>For <b>Logitech G435 LIGHTSPEED</b>, see the <a href="dots/hyprland/README.md#wireless-batteries">optional battery helper and udev rule</a>. Charge readings wait until audio/mic streams close so idle estimates stay accurate.</sub>
-
----
-
-<a id="displays"></a>
-## Displays Studio &amp; Native Lock Screen
-
-### Multi-Monitor Displays Studio (`display_manager.py`)
-Open **Let Settings → Displays** for a full-featured visual monitor arranger built on Cairo and `display_settings.lua`:
-- **Drag-and-drop with magnetic snap guides** in exact Hyprland logical coordinates (`width / scale` with 90°/270° axis swap).
-- **Live green cursor-crossing bridges (`↔` / `↕`)** highlight touching edges where your pointer flows seamlessly between screens, and warn instantly about overlaps or dead gaps.
-- **Per-display tuning:** enable/disable (blocking removal of the last active display), resolution &amp; **refresh rate** from real `availableModes`, scale presets (`1×–2×`) + fine spinner, **0° / 90° / 180° / 270° + horizontal flip**, exact `X/Y`, **VRR (0–3)** and **8/10-bit** color depth.
-- **15-second safety revert dialog:** every live layout change automatically rolls back if unconfirmed, and never overwrites your personal `host.lua`.
-
-### Native Lock Screen &amp; OpenGL Animations (`material-lock.patch`)
-Keep desktop and lock-screen widget layouts completely separate in **Let Settings → Lock screen**, with a **60 fps live preview** right inside Settings:
-- **Split Gates (`gates`)** — top and bottom lockscreen halves slide together/apart like curtains with cast shadows, glowing accent rims and a central latch pulse, revealing the live desktop from behind the gates.
-- **Caelestia Lock (`lock`)** — faithful to `caelestia-dots/shell`: a rotating `180°` squircle padlock springs from the center and morphs smoothly into the full lock screen (and collapses back into the spinning squircle on unlock).
-- **Crossfade (`fade`)** — clean, minimalist transition.
-- **Caelestia Password Shapes (`✦`)** — each typed character briefly blooms as a geometric shape before settling into a dot (tracks length/timestamps only — never inspects characters).
-
----
-
-<a id="settings"></a>
-## Let Settings · Unified Control Center
-
-<p align="center">
-  <a href="docs/assets/let-settings-v3.webp"><img src="docs/assets/let-settings-v3.webp" width="100%" alt="Let Settings v3 accordion sidebar and live controls"></a>
-</p>
-
-Open with <kbd>Super</kbd> + <kbd>I</kbd>. Built as a standalone GTK 3 application (`local.homelet.Settings`) with a **5-category Serpantinum accordion sidebar** (`Desktop`, `System`, `Input`, `Services`, `About`), instant **bilingual EN/RU search**, live animated Cairo service previews, **Keychron Q11** interactive shortcut visualizer, **Attack Shark R5 Ultra** mouse profiles, **Pacman/AUR update center**, **one-click desktop backups** and safe GitHub release updates.
-
-<p align="center">
-  <a href="docs/assets/let-services-preview.webp"><img src="docs/assets/let-services-preview.webp" width="100%" alt="Live Cairo studio previews for Server Rack, Weather Atlas and GitHub Matrix"></a>
-</p>
-
-<a id="hardware"></a>
-## About System · Interactive 3D Hardware
-
-<p align="center">
-  <a href="docs/assets/let-models.webp"><img src="docs/assets/let-models.webp" width="100%" alt="Five real-time GLSL 3D hardware models: GPU, CPU, RAM, M.2 SSD and Motherboard"></a>
-</p>
-
-Open **Let Settings → About System** to see detected hardware and inspect five interactive 3D illustrations. Click a component badge to change the inspection angle, drag to orbit, scroll to zoom and press <kbd>Home</kbd> to reset.
-
-On the Huawei FLMH-XX with a Core Ultra 7 155H, the [laptop models](dots/hyprland/config/hypr/material/laptop_models.py) show the integrated Arc graphics tile, processor package, logic board, soldered memory and bare NVMe drive. They share one lightweight GLSL 3.30 program. The illustrations are selected locally from hardware information, not synced between machines.
-
-Desktop raymarching shaders: [GPU (MSI Ventus 2X)](dots/hyprland/config/waybar/gpu.frag) · [CPU (LGA 1700)](dots/hyprland/config/waybar/cpu.frag) · [Motherboard](dots/hyprland/config/waybar/mobo.frag) · [RAM](dots/hyprland/config/waybar/ram.frag) · [M.2 NVMe SSD](dots/hyprland/config/waybar/storage.frag)
-
----
-
-<a id="server"></a>
-## Server &amp; Docker Telemetry
-
-<table>
-<tr>
-<td width="50%" valign="top">
-  <a href="docs/assets/let-server.webp"><img src="docs/assets/let-server.webp" width="100%" alt="Waybar Server Telemetry dashboard"></a><br>
-  <b>Waybar · Server Dashboard</b><br>
-  Live CPU per-core spectrum, RAM, disks, network rates, uptime, top six containers (failing services pinned first) and one-click <b>Open SSH ↗</b> in <b>WezTerm</b> with configurable SSH user &amp; port.
-</td>
-<td width="50%" valign="top">
-  <a href="docs/assets/let-docker.webp"><img src="docs/assets/let-docker.webp" width="100%" alt="Searchable Docker container view"></a><br>
-  <b>Waybar · Searchable Docker Tab</b><br>
-  Filter every reported container by name, image, Compose service, health state or exposed port — search queries persist across live refreshes.
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-  <a href="docs/assets/let-tile.webp"><img src="docs/assets/let-tile.webp" width="100%" alt="Desktop Server Overview tile"></a><br>
-  <b>Desktop · Server Overview Tile</b><br>
-  Isometric 3-tray rack with CPU, RAM and disk meters plus compact health dots for active services.
-</td>
-<td width="50%" valign="top">
-  <a href="docs/assets/let-tile-list.webp"><img src="docs/assets/let-tile-list.webp" width="100%" alt="Desktop Containers paginated tile"></a><br>
-  <b>Desktop · Containers Tile</b><br>
-  Automatically paginates through your entire container fleet five services at a time with live status badges.
-</td>
-</tr>
-</table>
-
-**Read-only agent:** Deploy the optional [Python stdlib + Docker agent](apps/server/agent/README.md) on your server (`GET`-only API with bearer token auth). Without the agent, Let gracefully falls back to SSH banner reachability. Start from [ssh.example.json](dots/hyprland/config/waybar/ssh.example.json) or configure everything interactively in **Let Settings → Services → Server**.
-
----
-
 <a id="studio"></a>
-## Capture · Screenshot Studio &amp; Let Clips
+## Screenshot Studio and Let Clips
 
-<table>
-<tr>
-<td width="54%"><a href="docs/assets/let-studio.png"><img src="docs/assets/let-studio.png" width="100%" alt="Screenshot Studio annotation canvas"></a></td>
-<td valign="top">
-  <b>Screenshot Studio</b><br><br>
-  Press <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd> to capture a region straight into the editor. Annotate with arrows, shapes, highlights, text labels, crops, palette-matched frames and solid <b>Cover</b> redaction for sensitive data.<br><br>
-  <kbd>Ctrl</kbd> + <kbd>C</kbd> copies to clipboard · <kbd>Ctrl</kbd> + <kbd>S</kbd> saves PNG · plain <kbd>Print</kbd> copies a region immediately.
-</td>
-</tr>
-</table>
+| Screenshot Studio | Let Clips |
+| :--- | :--- |
+| ![Screenshot editor with annotations and frame tools](docs/assets/let-studio.png) | ![Let Clips timeline with a sample desktop frame and trim markers](docs/assets/let-clips.webp) |
+| Annotate with a pen, marker, arrows, shapes and text. Crop or frame the result. Use **Cover** rather than blur to hide private details. **Ctrl + C** copies; **Ctrl + S** saves a PNG. | Click **REC** or repeat the shortcut to stop. Scrub, press **I** and **O** to set trim points, crop, mute and export MP4 or GIF. The original recording stays in `Videos/Recordings`. |
 
-**[Let Clips](dots/hyprland/README.md#let-clips--screen-recording-and-video-editor)** — start recording and click **● REC** (or press the shortcut again) to open the built-in trimmer: scrub frames, set **I** / **O** cut points, crop, mute audio and export MP4 or GIF while originals stay safe in `Videos/Recordings`.
+| Shortcut | Capture |
+| :--- | :--- |
+| **Super + Shift + S** | Select a region and open Screenshot Studio. |
+| **Print** / **Super + Print** | Copy a region / all displays. Add **Shift** to edit in Satty. |
+| **Super + Shift + R** or **Super + Ctrl + Print** | Record the focused display. |
+| **Ctrl + Print** | Record a region on one display. |
+| **Ctrl + Shift + Print** | Open a video or start recording with optional system sound, not microphone audio. |
 
-| Full Focused Display | Selected Region | Open Clip / Include System Audio |
-| :--- | :--- | :--- |
-| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd> or <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>Print</kbd> | <kbd>Ctrl</kbd> + <kbd>Print</kbd> | <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Print</kbd> |
+[Recording and export guide](dots/hyprland/README.md#let-clips--screen-recording-and-video-editor) · [Desktop guide](dots/hyprland/README.md) · [Back to top](#top)
 
 ---
 
 <a id="jetbrains"></a>
-## JetBrains · 14 Standalone Plugins
+## JetBrains · 14 standalone plugins
 
-Install directly via **Settings → Plugins → ⚙ → Install Plugin from Disk…** (pick any ZIP without unpacking). The twelve Let plugins target IntelliJ Platform **2026.2+**; Docker Build and License Header support **2025.3+**. [Full plugin guide &amp; offline builds](apps/jetbrains/README.md).
+In the IDE, choose **Settings → Plugins → ⚙ → Install Plugin from Disk…** and select a ZIP without unpacking it. The twelve Let plugins target IntelliJ Platform **2026.2+**; Docker Build and License Header support **2025.3+**. [Full plugin guide &amp; offline builds](apps/jetbrains/README.md).
 
 <table>
 <tr>
@@ -335,7 +322,7 @@ Built with zero third-party dependencies. Pick from **10 Material shapes**, stre
 <tr>
 <td width="24%" align="center"><img width="180" src="apps/wear-os/watchfaces/bubble/src/main/res/drawable/preview.png" alt="Let Bubble Arcs Wear OS watch face"></td>
 <td>
-  <b>Let Bubble Arcs 1.6 · Wear OS 4+</b><br><br>
+  <b>Let Bubble Arcs · Wear OS 4+</b> (1.6 source, 1.5 signed build)<br><br>
   Large puffy <b>Pixel Inflate</b> bubble digits (custom 2.8 KB vector TTF) framed by <b>6 upright customizable Material 3 widgets</b> — top &amp; bottom capsules with live progress bars plus side squircles &amp; scalloped badges with progress rings. Includes <b>6 on-watch color palettes</b> and crisp 2 px outlines in Always-On Display.<br><br>
   <a href="apps/wear-os/watchfaces/dist/Let-Bubble-Arcs-1.5.apk">Download latest signed APK (1.5)</a> · <a href="apps/wear-os/watchfaces/README.md">Watch setup &amp; Wear Installer 2</a>
 </td>
@@ -367,7 +354,7 @@ retained. [Wear Installer 2 developer's guide](https://freepoc.org/wear-installe
 ---
 
 <a id="firefox"></a>
-## Firefox · Two Minimal Extensions
+## Firefox extensions
 
 <p align="center">
   <img src="docs/assets/let-index.webp" width="65%" alt="Let Startpage new tab with tasks and Focus timer">
@@ -384,7 +371,7 @@ retained. [Wear Installer 2 developer's guide](https://freepoc.org/wear-installe
 ---
 
 <a id="themes"></a>
-## Themes · Seven Monochrome Interfaces
+## Seven monochrome themes
 
 ![CLion, RustRover, Zen, Firefox, Telegram, Discord and Spotify themes](docs/assets/let-themes.svg)
 
@@ -401,7 +388,7 @@ retained. [Wear Installer 2 developer's guide](https://freepoc.org/wear-installe
 ---
 
 <a id="source"></a>
-## Repository Map, Builds &amp; Maintenance
+## Build and maintain Let
 
 | Directory | Contents &amp; Entry Points |
 | :--- | :--- |
@@ -410,15 +397,15 @@ retained. [Wear Installer 2 developer's guide](https://freepoc.org/wear-installe
 | [themes](themes/) | [Rebuild all seven themes](scripts/build-themes.py) |
 | [installers/let](installers/let/) | [Shell wizard](install.sh) · [Python CLI](let.py) · [Example JSON plan](installers/let/example-plan.json) · [Rollback guide](installers/let/README.md) |
 | [scripts](scripts/) &amp; [workflows](.github/workflows/) | [Repo integrity checker](scripts/check.py) · [Release guide](docs/RELEASING.md) |
-| [docs](docs/) | [Repository overview](docs/REPOSITORY.md) · [Development &amp; testing](docs/DEVELOPMENT.md) · [Contributing](CONTRIBUTING.md) · [Changelog](changelog.md) · [v3.1.0 notes](changelog.md#v310) |
+| [docs](docs/) | [Repository overview](docs/REPOSITORY.md) · [Project guide](AGENTS.md) · [Development &amp; testing](docs/DEVELOPMENT.md) · [Contributing](CONTRIBUTING.md) · [Changelog](changelog.md) · [v3.1.0 notes](changelog.md#v310) |
 
-<sub>Preview notes: GTK panels, Displays Studio, Lock modes and browser previews are rendered with sample data directly from the shipped Cairo/GLSL code. Open any image at full size to inspect details.</sub>
+[Original Let artwork](logo.jpg) · [Transparent PNG](docs/assets/logo.png) · [Vector mark](dots/hyprland/config/waybar/settings-logo.svg)
 
-## Inspiration &amp; Credits
+## Inspiration and credits
 
 - **[Serpantinum](https://github.com/ilyamiro/serpantinum)** by **Illia Miroshnichenko** inspired the turntable media player, orbital weather, Application Dock, Quick Actions drawer and App Activity hourly view. The two bundled click sounds come from Serpantinum: [sources &amp; hashes](dots/hyprland/config/waybar/SERPANTINUM-SOURCES.txt) · [AGPL-3.0-or-later](dots/hyprland/config/waybar/SERPANTINUM-LICENSE.md).
 - **[Caelestia Shell](https://github.com/caelestia-dots/shell)** inspired the rotating squircle-to-fullscreen lock transition and `✦` password character shapes.
 - **Design &amp; Data:** [Material 3](https://m3.material.io/), Google Pixel, [end-4’s Hyprland dots](https://github.com/end-4/dots-hyprland), [Open-Meteo](https://open-meteo.com/), [DB-IP](https://db-ip.com/) and [Natural Earth](https://www.naturalearthdata.com/) ([network data notices](dots/hyprland/config/waybar/NETWORK-SOURCES.txt)).
 - **Licensing:** the [Hyprland desktop](dots/hyprland/LICENSE) is MIT-licensed; bundled fonts, shaders, sounds and standalone apps carry their own licenses.
 
-<p align="center"><sub>✦　<a href="#desktop">Back to top</a>　·　<a href="changelog.md">Release notes</a>　·　<a href="dots/hyprland/README.md">Desktop guide</a>　✦</sub></p>
+<p align="center"><sub>✦　<a href="#top">Back to top</a>　·　<a href="changelog.md">Release notes</a>　·　<a href="dots/hyprland/README.md">Desktop guide</a>　✦</sub></p>

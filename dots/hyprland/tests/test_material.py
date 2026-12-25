@@ -60,6 +60,50 @@ class MaterialTest(unittest.TestCase):
         self.run_update('--restore',backups[0])
         self.assertEqual(self.bar.read_bytes(),self.original)
 
+    def test_workspace_overview_upgrade_preserves_personal_clicks(self):
+        bar = json.loads(self.bar.read_text())
+        for i in range(1, 10):
+            button = bar[f'custom/ws{i}']
+            button.pop('on-click-right')
+            button['tooltip'] = False
+        bar['custom/ws3']['on-click-right'] = 'personal'
+        bar['custom/ws5']['on-click'] = 'custom'
+        bar['group/workspaces']['modules'].remove('custom/ws7')
+        self.bar.write_text(json.dumps(bar))
+        (self.release/'waybar/workspace_overview.py').unlink()
+        self.run_update()
+        updated = json.loads(self.bar.read_text())
+        self.assertTrue((self.config/'waybar/workspace_overview.py').is_file())
+        self.assertEqual(updated['group/workspaces'], bar['group/workspaces'])
+        self.assertEqual(updated['custom/ws3'], bar['custom/ws3'])
+        self.assertEqual(updated['custom/ws5'], bar['custom/ws5'])
+        self.assertTrue(updated['custom/ws1']['tooltip'])
+        self.assertIn('popups.py" workspaces', updated['custom/ws9']['on-click-right'])
+
+    def test_migrate_stock_slots_and_gestures_once(self):
+        bar = json.loads(self.bar.read_text())
+        for key in ('custom/space', 'custom/ws10'):
+            bar.pop(key)
+            bar['group/workspaces']['modules'].remove(key)
+        bar['custom/ws1']['on-click'] = "hyprctl dispatch 'hl.dsp.focus({ workspace = 1 })'"
+        self.bar.write_text(json.dumps(bar))
+        bindings = self.release/'hypr/config/keybinds.lua'
+        bindings.write_text('hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })\n'
+                            'hl.bind(mainMod .. " + " .. i % 10, hl.dsp.focus({ workspace = i }))\n'
+                            'hl.bind("ALT + 4", hl.dsp.focus({ workspace = 4 }))\n')
+        (self.release/'hypr/material/spaces.lua').unlink()
+        self.run_update()
+        self.run_update()
+        self.assertEqual(len(list(self.state.iterdir())), 1)
+        updated = json.loads(self.bar.read_text())
+        self.assertIn('homelet_workspace("slot", 1)', updated['custom/ws1']['on-click'])
+        self.assertEqual(updated['group/workspaces']['modules'][0], 'custom/space')
+        self.assertEqual(updated['group/workspaces']['modules'][-1], 'custom/ws10')
+        self.assertEqual(bindings.read_text().count('require("material/spaces")'), 1)
+        self.assertIn('homelet_workspace("step", -1)', bindings.read_text())
+        self.assertIn('homelet_workspace("slot", i)', bindings.read_text())
+        self.assertIn('hl.dsp.focus({ workspace = 4 })', bindings.read_text())
+
     def test_lock_command_merge_preserves_personal_settings(self):
         bindings = self.release/'hypr/config/keybinds.lua'
         original = 'hl.bind("SUPER + L", hl.dsp.exec_cmd("pidof hyprlock || hyprlock"))\n-- personal launcher\n'
@@ -321,8 +365,13 @@ class MaterialTest(unittest.TestCase):
         self.assertTrue(bell['on-click'].endswith('popups.py" notifications'))
         self.assertTrue(bell['on-click-right'].endswith('notifications.py" toggle'))
         self.assertTrue(current['custom/wireless-battery']['on-click'].endswith('popups.py" wireless'))
+        slots = [f'custom/ws{i}' for i in range(1, 11)]
+        self.assertEqual(current['group/workspaces']['modules'], ['custom/space', *slots])
+        for number, slot in enumerate(slots, 1):
+            self.assertEqual(current[slot]['on-click'], f"hyprctl eval 'homelet_workspace(\"slot\", {number})()'")
+            self.assertTrue(current[slot]['on-click-right'].endswith('popups.py" workspaces'))
         for key,value in baseline.items():
-            if key in ('custom/notifications', 'custom/wireless-battery'):
+            if key in ('custom/notifications', 'custom/wireless-battery', 'group/workspaces', *slots):
                 continue
             if isinstance(value,dict):
                 for action in ('on-click','on-click-right','on-scroll-up','on-scroll-down','modules'):

@@ -118,7 +118,10 @@ by the former standalone installer. It uses their saved manifest under
 | Super+Shift+arrows | Resize window |
 | Super+Ctrl+F / Super+Shift+F | Fullscreen (panel hidden) / maximize (panel stays) |
 | Super+Alt+F | Toggle floating |
-| Super+1…0 / Super+Shift+1…0 | Workspace / move window to workspace |
+| Super+Tab | Overview of all ten spaces |
+| Super+1…0 / Super+Shift+1…0 | Workspace / move window within the current space |
+| Super+Ctrl+1…0 / Super+Ctrl+Shift+1…0 | Switch space / move window to another space |
+| Super+Ctrl+wheel | Previous / next space |
 | Super+left/right mouse drag | Move / resize |
 | Super+Space | Switch US/Russian keyboard layout |
 | Super+L / power key | Lock |
@@ -132,7 +135,7 @@ by the former standalone installer. It uses their saved manifest under
 | Ctrl+Shift+Print | Let Clips: open a video or record with optional system sound |
 | Audio, microphone, brightness and media keys | Native controls |
 
-Three-finger horizontal swipes switch workspaces. The former Super+Space media
+Three-finger horizontal swipes stop at the edges of the current space. The former Super+Space media
 binding conflicted with layout switching and is omitted. Serpantinum widgets
 are replaced with the Let controls.
 
@@ -372,14 +375,50 @@ edited image; Save writes to your Pictures/Screenshots folder; Esc exits without
 saving. Plain Print and Super+Print still copy screenshots directly. Satty runs
 only while editing. Temporary captures are removed when it exits.
 
-Workspace buttons 1–9 are always visible. Empty workspaces are muted, occupied
-ones light, and the active one sits on a light eight-petal shape; occupied workspaces use darker four- and six-petal shapes. Clicking a number
-uses the Lua focus dispatcher. Super+0 still accesses workspace 10 via keyboard.
+### Spaces and workspaces
+
+There are ten spaces, each with ten local desktops. **Super+Ctrl+2** switches
+from desktop 3 in space 1 to desktop 3 in space 2 (Hyprland ID 13). **Super+1**
+now selects desktop 1 in space 2 (ID 11). **Super+Ctrl+1** returns to the first
+space. Use **0** for the tenth space or desktop. Hold **Shift** as well to take
+the focused window with you. Scroll the space indicator to change spaces.
+
+Waybar follows the focused workspace. Each Dock shows only windows from its
+monitor's current space; its optional workspace filter narrows that to one
+desktop. Other monitors keep their own visible desktops. This groups windows
+inside one Hyprland session, not separate logins: pinned windows, single-instance
+apps, files, clipboard, notifications and background processes remain shared.
+
+The layers chip shows the current space. Buttons 1–9 and 0 show its desktops.
+Number mode marks the active desktop with an eight-petal shape. Icon and mixed
+modes use a tinted capsule with a thin outline, even on an empty desktop.
 Waybar 0.15's built-in workspace buttons send legacy commands, so this configuration
-uses nine custom buttons updated by a small event listener on the Hyprland IPC
+uses custom buttons updated by a small event listener on the Hyprland IPC
 socket. Status files live in XDG_RUNTIME_DIR; the listener re-sends the module
 signal every few seconds so a missed update or a Waybar restart cannot leave a
 pill stale.
+
+### Workspace overview
+
+Press **Super+Tab**, right-click a Waybar workspace, or open **Let Settings →
+Waybar → Workspace overview**. The first screen shows all ten spaces with a
+miniature map of each space's desktops. Click a space or press **1–9 / 0** to
+switch spaces while keeping the local desktop number. Right-click a space to
+inspect its workspaces without switching, or press **Workspaces** for the current
+space. **← All spaces** or **Backspace** returns to the space overview.
+
+Inside a space, each card shows window geometry and app classes at opening time,
+not screenshots or window titles. Monitor labels identify visible desktops.
+
+- Click a card or press **1–9 / 0** (10) to switch. Use the number field and
+  **Go** for a desktop within the selected space. **Esc** dismisses the overview.
+- To send the focused window without following it, enable **Move window** and
+  choose a destination, or press **Shift+1…0** in the overview.
+- Right-click a card to edit its name, or select a number below the cards.
+  **Save name** pins the label in the overview even when the desktop is empty;
+  save a blank name to reset it. Names appear in Waybar tooltips and are saved
+  in `$XDG_STATE_HOME/homelet/workspace-names.json` (default `~/.local/state`).
+  These are local labels, so numeric shortcuts and Dev session rules still work.
 
 ### Server status (SSH and agent)
 
@@ -457,7 +496,9 @@ to open or arrange this layout (these are workspaces, not physical monitors):
 | 3 | Zen Browser and Telegram |
 | 4 | Kitty and WezTerm |
 
-Existing mapped windows of these apps are moved to their assigned workspace.
+The launcher only arranges windows in the space selected at launch. Slots 1–10
+are relative to that space. Legacy destinations 11–99 are absolute and only run
+inside the corresponding space. Pinned windows are not moved.
 The script launches an app only when no matching window is present. It does not
 close windows, tabs or projects. A runtime lock ignores additional clicks while
 startup is in progress. Moves use `follow = false`; new processes use a silent

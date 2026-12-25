@@ -1,7 +1,9 @@
 local mainMod = "SUPER"
 local terminal = "kitty"
 
-hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
+require("material/spaces")
+hl.gesture({ fingers = 3, direction = "left", action = homelet_workspace("step", 1) })
+hl.gesture({ fingers = 3, direction = "right", action = homelet_workspace("step", -1) })
 hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true })
 hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
@@ -34,8 +36,8 @@ hl.bind(mainMod .. " + CTRL + F", hl.dsp.window.fullscreen())
 hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("pidof hyprlock || bash \"${XDG_CONFIG_HOME:-$HOME/.config}/hypr/material/lock.sh\""))
 hl.bind("XF86PowerOff", hl.dsp.exec_cmd("pidof hyprlock || bash \"${XDG_CONFIG_HOME:-$HOME/.config}/hypr/material/lock.sh\""))
 for i = 1, 10 do
-  hl.bind(mainMod .. " + " .. i % 10, hl.dsp.focus({ workspace = i }))
-  hl.bind(mainMod .. " + SHIFT + " .. i % 10, hl.dsp.window.move({ workspace = i }))
+  hl.bind(mainMod .. " + " .. i % 10, homelet_workspace("slot", i))
+  hl.bind(mainMod .. " + SHIFT + " .. i % 10, homelet_workspace("slot", i, true))
 end
 local media = {
   XF86AudioRaiseVolume = "wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+",

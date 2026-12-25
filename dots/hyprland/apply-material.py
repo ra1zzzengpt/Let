@@ -16,7 +16,21 @@ import time
 ROOT = Path(__file__).resolve().parent
 # Exact shipped revisions accepted without overwriting personal edits.
 LEGACY = {
+    'hypr/material/keybinds.py': {'0b9d60c2fbb2257f7ecfda53509f2d8bee51efa587b0c3c9608134293d661063'},
+    'hypr/material/dock_config.py': {'aa141ef03a2d1b91636b396ab85bbe3eba22b4ed7a3317f29bb242743d875cf3'},
+    'hypr/config/keybinds.lua': {'39b5c03d1659a8b69b00e7946090958d532700dc4d068f99ba2e594af9c80ba7'},
+    'waybar/workspace_overview.py': {
+        '3f98ecec6cabe5efecfc13a475bae25c545512d8c238c373543fbe0b7ecba08a',
+        'c7dc5f722ed087c9161135274b95b0bd492220f9f8295071efe0dc5b192ed22c',
+    },
+    'waybar/workspace_session.py': {'ed3e78dbecf62da7a4e77ed84f2b9e024defbff295f1c86eb0fd501af58e2e96'},
+    'waybar/config.jsonc': {
+        '75a9116cfa7015ffc8be4548f07b21a7b2f5497f69f30ae7287b12ef3f091551',
+        '03c0ed0da63a56b55f679ed0eb18589eef83c1aa4417b7384b6e91640ecb9ea1',
+        'b841606fa619be5e096d29b75191c62c493bf37642158571e14e04fe23650c3f',
+    },
     'hypr/material/desktop_backup.py': {
+        '000ff8300cd677fa96beff6662f9d4041d7e4e6886edf99a0497cd6198acfa9d',
         'e207e55d043a7f250e0c81980f78114f52da052b1ea79277ffcd3a9e650014c1',
     },
     'hypr/material/system_overview.py': {
@@ -55,6 +69,7 @@ LEGACY = {
         '1a20b47d1f2649e35cb9bc746f9ee08915d231fd3a9e9486c9abf8056e5c8053',
     },
     'hypr/material/bindings.lua': {
+        '9fca0cd435ea6dd96442a362137c50641ca8f7d12be5df07d17f7cb3258024da',
         'a0b8e80ad366a5a37b612d4f184ffde5922dab9f0b873cf3518995b2aa3f1518',
         '7c55b75e93f2cd9400fccb4ed49465dcc0d5b858acdff8982ad265e0318a66bd',
     },
@@ -65,6 +80,7 @@ LEGACY = {
     'waybar/activity_popup.py': {'9fbb0493baa40c62c45c3a5e315b4fd1a783b2fccebe113a6f6a881c3e9e5d4c'},
     'waybar/app_activity.py': {'885882a4c595009deef1915afce469b85147f0c75f0069b455b83984a7275966'},
     'hypr/material/settings_backend.py': {
+        '7bce812206cb6ecb5e06476451c388770e19e327d941caf591a395c989ea6925',
         'aa64b19e2d66fdc74ce76eb7e7fc6f1a0efd052ecf8213a654a2470c9e7b285b',
         'dfa70d656423ab21ec48e8e6d5eaff079522fe3e224db109fdf05e226f34737e',
         'e52d284b8ca6a6bc7a3aeba784c0e9b1491a659e491066f867ab83caa22e51cb',
@@ -109,6 +125,7 @@ LEGACY = {
         '10e69c084a3b2ae56a87a9ad7375e2c0cfaf5761d86f023e70cc4193398a49e4',
     },
     'waybar/popups.css': {
+        '06ed3cf25e97d31f5cca7b56e7755ff8a30e7f4abfc4cf1ff0347a5511c2c697',
         '18fee42b9a27e00c71f93329a66e6db33ed3ba2547aa70f156a3a9e13741408e',
         '7ce90bc05b8686ecf838ecc997c5ad03a16c266799ab27b64cb3d451aebe29aa',
         'b6d5fb163d9baa2672106bcbb725611eff92b7c496a0afdc36a6dfef85d90e39',
@@ -128,6 +145,7 @@ LEGACY = {
         'f483181fd266451b65a502194b66966e0e775f2ac11debef7c6891e62b80cb2f',
     },
     'waybar/style.css': {
+        '5142fbe0de41e75c345473d4d465de6cc923f05468e481c000c45e91c986f40f',
         'eacb2ae4d9f24c6a9b673bf9d44607f1c56ce44156bdb98896a41bfc9ff6fa1f',
         'a64208f96ff49feff358c4c8792fcb711504f03b4d5424fb4a51a42008ea2f78',
         '086bb23cff0046e77200cc0ca93f5f6a857dee2a219a43da5c80757cfc1f025d',
@@ -139,6 +157,9 @@ LEGACY = {
         '74ccd81936d20965239c9d08e8ceb8f5d331ad2f8a4b4e79ee63e3d1773346ab',
     },
     'waybar/workspaces.py': {
+        '1874a715fe60e9ab0bca59fc4d98d43df2b56f50502b82b711e0f6359a00e440',
+        '96d0f9d764cb0198bcbb1b543506f0e59c04ba2c2afcef2d7d86e3e7bdee4d63',
+        '0859788bee13e2c60b85408ec787697c3560ed41f06b27277f7058ff77a61d74',
         '77ddf0f4f53bc76739491e0ea9da550e4905af0d06c32718cf3db5438ce0928c',
         '524ad0476c1b3404c27ce7e1abbb46931f1f7088676251cef9c876e6bd2dc677',
         '117befa6e661230c179ed28aacee5d6e2ad0031dfed390243f91ec3aa6ce2cc5',
@@ -159,6 +180,7 @@ LEGACY = {
         'f6f3d41097c979f0864564b86cba1c17c2e41f520cc55e06ef22f1c32ab2a1a3',
     },
     'waybar/popups.py': {
+        '8de846dde764afef0e83e115e1942991d1b3a3aeab9a16e3a983e7c0d491ed27',
         '9ef8a6f8a927c8854200498c7ac489f0aeb53cd73a530ca043b88edac887b821',
         '4f1ae24a0b1fff5762775790dd4218246fdf85fa6624f5bb3a7fd3b82c31b7b4',
         'e38e33ba05a1ea441958a3ce27367def095330822b088b1ed01d073d239c4e4f',
@@ -212,6 +234,8 @@ LEGACY = {
         '6ca2a768495be28b4a01b4f4e0ec5e72445221bfe239e83233959f609f95322e',
     },
     'hypr/material/settings.py': {
+        '64164be4e47bb3a55e2621fb58e4c0cbb586a971ff7796b23fdfc1b2c6974e9f',
+        '5a45242d31b2f195047e766cb6078e59e3180a457c735155e754a805611f4b2c',
         'bb45da6c6ed1ecd20737f2ce795b41b3acbe84d10bbf81e694e211ec560fc006',
         'bab97e7baa2042f1daab8f42180bdd61b48fc5fad09489e776bb210afa97bcdc',
         '03c1cd22ba5e263fecd99760759d51e7a4a69e9884bc165125ea577d9e4bc33f',
@@ -233,6 +257,8 @@ LEGACY = {
         '5c32ad0cb5022ecc85fa3145aa0d0c862eddb06e03802c1f8bd53e3de810f2c3',
     },
     'hypr/material/settings_search.py': {
+        'f0f55429264994ea51f3b5570caf4f4198d0556c52924ab7f142c857ea45272a',
+        '496b46a3198db5170d96b1c74ec4c117588f38a234c940081a40af766171da99',
         '9594c6a49d53cdc482aa621e4dc015069c3b304ab7e4b863d0da551fe6e61010',
         'f2099ca4c7311266afd6c1d451de45e6e34d8b1975a7b5330801783c346bcedd',
         '9d48518be86bd844674425cfa884dd7bbb9c3d8c0314abf53ebc70c93f8509ea',
@@ -458,6 +484,29 @@ def changes(config, state, tag=None):
                 raise RuntimeError(f'Missing {target}; install the dots with Let first.')
             current = json.loads(old)
             theme = json.loads(new)
+            modules = current.get('group/workspaces', {}).get('modules')
+            stock_slots = [f'custom/ws{i}' for i in range(1, 10)]
+            if modules == stock_slots and 'custom/space' not in current and 'custom/ws10' not in current:
+                modules.insert(0, 'custom/space')
+                modules.append('custom/ws10')
+            for key in ('custom/space', 'custom/ws10'):
+                current.setdefault(key, theme[key])
+            space = current.get('custom/space')
+            stock_exec = theme['custom/space']['exec']
+            if isinstance(space, dict) and space.get('exec') == stock_exec.replace('󰌨 1', '▤ 1'):
+                space['exec'] = stock_exec
+            for number in range(1, 10):
+                key = f'custom/ws{number}'
+                button = current.get(key)
+                legacy_click = f"hyprctl dispatch 'hl.dsp.focus({{ workspace = {number} }})'"
+                if isinstance(button, dict) and button.get('on-click') == legacy_click:
+                    button['on-click'] = theme[key]['on-click']
+                if isinstance(button, dict) and button.get('on-click') == theme[key]['on-click']:
+                    old_button = dict(theme[key], tooltip=False)
+                    old_button.pop('on-click-right')
+                    if button == old_button:
+                        button['tooltip'] = True
+                    button.setdefault('on-click-right', theme[key]['on-click-right'])
             bell = current.get('custom/notifications', {})
             stock = theme['custom/notifications']
             if bell.get('on-click') == stock['on-click-right']:
@@ -565,11 +614,24 @@ def changes(config, state, tag=None):
         elif relative in ('waybar/colors.css', 'hypr/material/colors.lua') and old is not None:
             new = old  # User-selected palette survives visual updates.
         elif relative in ('hypr/config/keybinds.lua', 'hypr/hypridle.conf') and old is not None:
-            # Update only the stock lock command; preserve personal bindings/timers.
+            # Merge only known stock commands into personalized bindings/timers.
             invocation = 'bash "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/material/lock.sh"'
             if relative.endswith('.lua'):
                 invocation = invocation.replace('"', chr(92) + '"')
             new = old.replace(b'pidof hyprlock || hyprlock', ('pidof hyprlock || ' + invocation).encode())
+            if relative.endswith('.lua') and b'require("material/spaces")' not in new:
+                # Upgrade only the original gestures and actions. Leave custom
+                # combinations in place, including disabled stock shortcuts.
+                stock = source.read_bytes()
+                gestures = stock[stock.index(b'hl.gesture('):stock.index(b'hl.bind(')]
+                new = b'require("material/spaces")\n' + new.replace(
+                    b'hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })\n', gestures)
+                for modifiers, old_action, action in (
+                    (b' + ', b'hl.dsp.focus({ workspace = i })', b'homelet_workspace("slot", i)'),
+                    (b' + SHIFT + ', b'hl.dsp.window.move({ workspace = i })', b'homelet_workspace("slot", i, true)'),
+                ):
+                    prefix = b'hl.bind(mainMod .. "' + modifiers + b'" .. i % 10, '
+                    new = new.replace(prefix + old_action + b')', prefix + action + b')')
         elif (old != new and old_hash != original
               and not (old is not None and old_hash == pristine.get(relative))
               and old_hash not in installed.get(str(target), set())

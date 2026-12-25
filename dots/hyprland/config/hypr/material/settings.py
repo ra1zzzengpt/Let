@@ -2116,7 +2116,7 @@ class Settings(Gtk.Application):
 
     def page_dev(self):
         import workspace_session as session
-        self.heading('Dev session', 'Build your workspace. Add applications, choose a workspace, then save.')
+        self.heading('Dev session', '1–10 use the current space. Higher numbers target a fixed workspace in its own space.')
         path = backend.CONFIG / 'waybar/session.json'
         try:
             rows = json.loads(path.read_text())['apps']
@@ -2254,6 +2254,10 @@ class Settings(Gtk.Application):
             0,
         )
         inner.pack_start(self.divider(), False, False, 0)
+        overview = self.button('Open', lambda *_: self.launch(backend.CONFIG / 'waybar/popups.py', 'workspaces'), 'pill-btn')
+        inner.pack_start(self.setting_row('Workspace overview', 'Super+Tab · Switch spaces with Super+Ctrl+1…0',
+                                          'widgets', (overview,)), False, False, 0)
+        inner.pack_start(self.divider(), False, False, 0)
         mode = Gtk.ComboBoxText()
         for key, title in [('numbers', 'Numbers'), ('icons', 'Application icons'), ('mixed', 'Number + icons')]:
             mode.append(key, title)
@@ -2352,7 +2356,7 @@ class Settings(Gtk.Application):
             'Let Bluetooth': launch('waybar/connections', 'bluetooth'),
             'Let Lock': f'pidof hyprlock || bash "{root}/hypr/material/lock.sh"',
         }
-        for title, panel in [('Palettes', 'themes'), ('App Activity', 'activity'), ('GitHub', 'github'),
+        for title, panel in [('Workspaces', 'workspaces'), ('Palettes', 'themes'), ('App Activity', 'activity'), ('GitHub', 'github'),
                              ('Clock & Focus', 'clock'), ('Calendar', 'calendar'), ('Weather', 'weather'),
                              ('Notifications', 'notifications'), ('Media', 'media'), ('Volume', 'volume'), ('Microphone', 'microphone'),
                              ('Brightness', 'brightness'), ('Battery', 'battery'), ('System panel', 'power'),

@@ -274,3 +274,11 @@ button.network-larp:hover, button.network-larp:focus { opacity: 1; }
 .headset-panel scale trough { background: alpha(@primary, 0.18); }
 .headset-tabs button { min-width: 74px; padding: 8px 10px; }
 .headset-tabs button:checked { background: alpha(@primary, 0.22); }
+
+.workspace-title { font-size: 22px; font-weight: bold; }
+.workspace-tile { padding: 9px 10px; border-radius: 16px; }
+.workspace-tile label:first-child { font-weight: bold; }
+.workspace-tile label:last-child { color: @muted; font-size: 12px; }
+.workspace-tile:hover, .workspace-tile:focus { background: mix(@raised, @primary, 0.16); }
+.workspace-current, .workspace-move:checked { background: mix(@raised, @primary, 0.24); border-color: @primary; }
+.workspace-current label:first-child { color: @primary; }

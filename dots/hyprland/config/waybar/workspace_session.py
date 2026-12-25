@@ -122,10 +122,25 @@ def spawn(app, argv):
 
 
 def arrange():
-    windows = clients()  # Fail before launching anything when IPC is unavailable.
+    active = json.loads(hypr('-j', 'activeworkspace'))['id']
+    if not isinstance(active, int) or not 1 <= active <= 100:
+        raise ValueError('Select a numbered workspace before starting a session')
+    offset = (active - 1) // 10 * 10
+
+    def local_windows():
+        return [w for w in clients() if offset < w.get('workspace', {}).get('id', 0) <= offset + 10
+                and not w.get('pinned')]
+
+    windows = local_windows()
     launched, placed, seen = [], set(), set()
     problems = []
     for app in APPS:
+        # Legacy explicit destinations above 10 remain absolute. Only run
+        # those entries when their own space is selected.
+        if app.workspace <= 10:
+            app = replace(app, workspace=offset + app.workspace)
+        elif not offset < app.workspace <= offset + 10:
+            continue
         existing = [w for w in windows if matches(app, w)]
         if existing:
             for window in existing:
@@ -151,7 +166,7 @@ def arrange():
     settled_since = None
     while launched and time.monotonic() < deadline:
         try:
-            windows = clients()
+            windows = local_windows()
         except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
             problems.append(f'Window placement interrupted: {exc}')
             break

@@ -32,12 +32,22 @@ window#waybar { background: transparent; color: @text; }
     color: @muted;
     font-weight: 600;
 }
-#workspaces label.empty { color: #8f8f8f; }
+/* Space selector: a quiet leading chip, separate from the active desktop. */
+#workspaces #custom-space {
+    min-width: 24px;
+    margin: 4px 5px 4px 1px;
+    padding: 0 7px;
+    border-radius: 14px 8px 8px 14px;
+    background-color: @raised;
+    color: @primary;
+    font-weight: 700;
+}
+#workspaces label.empty { color: mix(@surface, @muted, 0.66); }
 #workspaces label.active {
     color: @on_primary;
     background-color: transparent;
     background-image: url("petal.svg");
-    background-size: contain;
+    background-size: 28px 28px;
     background-position: center;
     background-repeat: no-repeat;
     font-weight: 800;
@@ -149,8 +159,16 @@ button:active { border-radius: 10px; }
     font-size: 15px;
     font-weight: normal;
 }
-#workspaces label.apps.active { background-image: none; background-color: @primary; animation: none; }
-#workspaces label.apps.occupied { background-image: none; background-color: @raised; }
+#workspaces label.active.pill {
+    margin: 4px 1px;
+    border-radius: 14px;
+    background-image: none;
+    background-color: mix(@raised, @primary, 0.22);
+    box-shadow: inset 0 0 0 1px alpha(@primary, 0.38);
+    color: @text;
+    animation: none;
+}
+#workspaces label.apps.occupied { background-image: none; background-color: @raised; color: @muted; }
 #workspaces label.expanded { padding: 0 8px; }
 
 #custom-vpn { padding: 0 10px; margin: 2px; border-radius: 16px; color: @muted; }
@@ -189,8 +207,16 @@ window#waybar box:hover > label.module,
 }
 #workspaces label.apps.occupied:hover { background-color: mix(@surface, @primary, 0.28); }
 #workspaces label.active:hover, window#waybar #workspaces box:hover > label.active {
-    background-color: shade(@primary, 1.15);
+    background-color: alpha(@primary, 0.12);
     color: @on_primary;
+}
+#workspaces label.active.pill:hover, window#waybar #workspaces box:hover > label.active.pill {
+    background-color: mix(@raised, @primary, 0.30);
+    box-shadow: inset 0 0 0 1px alpha(@primary, 0.52);
+    color: @text;
+}
+#workspaces #custom-space:hover, window#waybar #workspaces box:hover > #custom-space {
+    background-color: mix(@raised, @primary, 0.14);
 }
 #custom-power:hover, window#waybar box:hover > #custom-power { background-color: shade(@primary, 1.18); }
 #custom-recording:hover, window#waybar box:hover > #custom-recording { background-color: #783e3c; }
@@ -252,4 +278,7 @@ window#waybar.left #pulseaudio.microphone, window#waybar.right #pulseaudio.micro
 window#waybar.left #tray, window#waybar.right #tray { padding: 6px 0; }
 window#waybar.left #workspaces label, window#waybar.right #workspaces label {
     min-width: 28px; min-height: 26px; padding: 2px 0; margin: 1px 0;
+}
+window#waybar.left #workspaces #custom-space, window#waybar.right #workspaces #custom-space {
+    min-width: 28px; padding: 2px 0; margin: 1px 0 5px; border-radius: 14px 14px 8px 8px;
 }

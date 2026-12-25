@@ -374,7 +374,7 @@ def build_items(config, clients, active_address=None, active_workspaces=None,
     catalog = catalog if catalog is not None else {}
     index = build_lookup_index(catalog)
     active_workspaces = active_workspaces or {}
-    target_ws = active_workspaces.get(monitor_name) if config.get('isolate_workspaces') and monitor_name else None
+    active_ws = active_workspaces.get(monitor_name)
 
     items = []
     by_key = {}
@@ -407,8 +407,11 @@ def build_items(config, clients, active_address=None, active_workspaces=None,
         ws_id = ws_obj.get('id')
         if isinstance(ws_id, int) and ws_id <= 0:
             continue
-        if target_ws is not None and ws_id != target_ws:
-            continue
+        if isinstance(active_ws, int) and active_ws > 0:
+            if not isinstance(ws_id, int) or (ws_id - 1) // 10 != (active_ws - 1) // 10:
+                continue
+            if config.get('isolate_workspaces') and ws_id != active_ws:
+                continue
         raw_class = client_class(client)
         if not raw_class:
             continue

@@ -211,6 +211,7 @@
   "group/workspaces": {
     "orientation": "horizontal",
     "modules": [
+      "custom/space",
       "custom/ws1",
       "custom/ws2",
       "custom/ws3",
@@ -219,80 +220,109 @@
       "custom/ws6",
       "custom/ws7",
       "custom/ws8",
-      "custom/ws9"
+      "custom/ws9",
+      "custom/ws10"
     ]
+  },
+  "custom/space": {
+    "exec": "cat \"$XDG_RUNTIME_DIR/minimal-hyprland/workspace-0.json\" 2>/dev/null || printf '%s\\n' '{\"text\":\"󰌨 1\",\"class\":\"empty\"}' ",
+    "return-type": "json",
+    "signal": 10,
+    "exec-on-event": false,
+    "on-click": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/popups.py\" workspaces",
+    "tooltip": true,
+    "on-scroll-up": "hyprctl eval 'homelet_workspace(\"cycle\", -1)()'",
+    "on-scroll-down": "hyprctl eval 'homelet_workspace(\"cycle\", 1)()'"
+  },
+  "custom/ws10": {
+    "exec": "cat \"$XDG_RUNTIME_DIR/minimal-hyprland/workspace-10.json\" 2>/dev/null || printf '%s\\n' '{\"text\":\"0\",\"class\":\"empty\"}' ",
+    "return-type": "json",
+    "signal": 20,
+    "exec-on-event": false,
+    "on-click": "hyprctl eval 'homelet_workspace(\"slot\", 10)()'",
+    "on-click-right": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/popups.py\" workspaces",
+    "tooltip": true
   },
   "custom/ws1": {
     "exec": "cat \"$XDG_RUNTIME_DIR/minimal-hyprland/workspace-1.json\" 2>/dev/null || printf '%s\\n' '{\"text\":\"1\",\"class\":\"empty\"}' ",
     "return-type": "json",
     "signal": 11,
     "exec-on-event": false,
-    "on-click": "hyprctl dispatch 'hl.dsp.focus({ workspace = 1 })'",
-    "tooltip": false
+    "on-click": "hyprctl eval 'homelet_workspace(\"slot\", 1)()'",
+    "on-click-right": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/popups.py\" workspaces",
+    "tooltip": true
   },
   "custom/ws2": {
     "exec": "cat \"$XDG_RUNTIME_DIR/minimal-hyprland/workspace-2.json\" 2>/dev/null || printf '%s\\n' '{\"text\":\"2\",\"class\":\"empty\"}' ",
     "return-type": "json",
     "signal": 12,
     "exec-on-event": false,
-    "on-click": "hyprctl dispatch 'hl.dsp.focus({ workspace = 2 })'",
-    "tooltip": false
+    "on-click": "hyprctl eval 'homelet_workspace(\"slot\", 2)()'",
+    "on-click-right": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/popups.py\" workspaces",
+    "tooltip": true
   },
   "custom/ws3": {
     "exec": "cat \"$XDG_RUNTIME_DIR/minimal-hyprland/workspace-3.json\" 2>/dev/null || printf '%s\\n' '{\"text\":\"3\",\"class\":\"empty\"}' ",
     "return-type": "json",
     "signal": 13,
     "exec-on-event": false,
-    "on-click": "hyprctl dispatch 'hl.dsp.focus({ workspace = 3 })'",
-    "tooltip": false
+    "on-click": "hyprctl eval 'homelet_workspace(\"slot\", 3)()'",
+    "on-click-right": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/popups.py\" workspaces",
+    "tooltip": true
   },
   "custom/ws4": {
     "exec": "cat \"$XDG_RUNTIME_DIR/minimal-hyprland/workspace-4.json\" 2>/dev/null || printf '%s\\n' '{\"text\":\"4\",\"class\":\"empty\"}' ",
     "return-type": "json",
     "signal": 14,
     "exec-on-event": false,
-    "on-click": "hyprctl dispatch 'hl.dsp.focus({ workspace = 4 })'",
-    "tooltip": false
+    "on-click": "hyprctl eval 'homelet_workspace(\"slot\", 4)()'",
+    "on-click-right": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/popups.py\" workspaces",
+    "tooltip": true
   },
   "custom/ws5": {
     "exec": "cat \"$XDG_RUNTIME_DIR/minimal-hyprland/workspace-5.json\" 2>/dev/null || printf '%s\\n' '{\"text\":\"5\",\"class\":\"empty\"}' ",
     "return-type": "json",
     "signal": 15,
     "exec-on-event": false,
-    "on-click": "hyprctl dispatch 'hl.dsp.focus({ workspace = 5 })'",
-    "tooltip": false
+    "on-click": "hyprctl eval 'homelet_workspace(\"slot\", 5)()'",
+    "on-click-right": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/popups.py\" workspaces",
+    "tooltip": true
   },
   "custom/ws6": {
     "exec": "cat \"$XDG_RUNTIME_DIR/minimal-hyprland/workspace-6.json\" 2>/dev/null || printf '%s\\n' '{\"text\":\"6\",\"class\":\"empty\"}' ",
     "return-type": "json",
     "signal": 16,
     "exec-on-event": false,
-    "on-click": "hyprctl dispatch 'hl.dsp.focus({ workspace = 6 })'",
-    "tooltip": false
+    "on-click": "hyprctl eval 'homelet_workspace(\"slot\", 6)()'",
+    "on-click-right": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/popups.py\" workspaces",
+    "tooltip": true
   },
   "custom/ws7": {
     "exec": "cat \"$XDG_RUNTIME_DIR/minimal-hyprland/workspace-7.json\" 2>/dev/null || printf '%s\\n' '{\"text\":\"7\",\"class\":\"empty\"}' ",
     "return-type": "json",
     "signal": 17,
     "exec-on-event": false,
-    "on-click": "hyprctl dispatch 'hl.dsp.focus({ workspace = 7 })'",
-    "tooltip": false
+    "on-click": "hyprctl eval 'homelet_workspace(\"slot\", 7)()'",
+    "on-click-right": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/popups.py\" workspaces",
+    "tooltip": true
   },
   "custom/ws8": {
     "exec": "cat \"$XDG_RUNTIME_DIR/minimal-hyprland/workspace-8.json\" 2>/dev/null || printf '%s\\n' '{\"text\":\"8\",\"class\":\"empty\"}' ",
     "return-type": "json",
     "signal": 18,
     "exec-on-event": false,
-    "on-click": "hyprctl dispatch 'hl.dsp.focus({ workspace = 8 })'",
-    "tooltip": false
+    "on-click": "hyprctl eval 'homelet_workspace(\"slot\", 8)()'",
+    "on-click-right": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/popups.py\" workspaces",
+    "tooltip": true
   },
   "custom/ws9": {
     "exec": "cat \"$XDG_RUNTIME_DIR/minimal-hyprland/workspace-9.json\" 2>/dev/null || printf '%s\\n' '{\"text\":\"9\",\"class\":\"empty\"}' ",
     "return-type": "json",
     "signal": 19,
     "exec-on-event": false,
-    "on-click": "hyprctl dispatch 'hl.dsp.focus({ workspace = 9 })'",
-    "tooltip": false
+    "on-click": "hyprctl eval 'homelet_workspace(\"slot\", 9)()'",
+    "on-click-right": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/popups.py\" workspaces",
+    "tooltip": true
   },
   "custom/ssh": {
     "exec": "python3 \"${XDG_CONFIG_HOME:-$HOME/.config}/waybar/server_status.py\"",

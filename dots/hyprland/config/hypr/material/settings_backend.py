@@ -11,12 +11,12 @@ import time
 CONFIG=Path(os.getenv('XDG_CONFIG_HOME',Path.home()/'.config'))
 STATE=Path(os.getenv('XDG_STATE_HOME',Path.home()/'.local/state'))/'homelet'
 SECTIONS={'modules-left':'Left','modules-center':'Center','modules-right':'Right','group/workspaces':'Workspaces','group/date-weather':'Date & weather'}
-LABELS={'tray':'System tray','group/workspaces':'Workspaces','custom/session':'Development session','group/date-weather':'Date & weather',
+LABELS={'custom/space':'Active space','tray':'System tray','group/workspaces':'Workspaces','custom/session':'Development session','group/date-weather':'Date & weather',
         'clock#date':'Date','clock#time':'Clock','custom/weather':'Weather','cpu':'CPU','memory':'Memory',
         'custom/vpn':'Mullvad VPN','network':'Network','bluetooth':'Bluetooth','custom/wireless-battery':'Wireless batteries','custom/mic-indicator':'Microphone indicator','pulseaudio#microphone':'Microphone','pulseaudio':'Volume','custom/equalizer':'Equalizer (legacy)','group/media':'Media player',
         'backlight':'Brightness','battery':'Battery',
         'hyprland/language':'Keyboard layout','custom/ssh':'Server','custom/github':'GitHub','custom/activity':'App activity','custom/keys':'Key Stats','cffi/let-motion':'Click animations','custom/recording':'Screen recording','custom/notifications':'Notifications','custom/power':'System panel','custom/settings':'Let Settings'}
-DEFAULTS={'modules-left': ['custom/power', 'custom/settings', 'group/workspaces', 'custom/session', 'group/media'], 'modules-center': ['group/date-weather', 'cpu', 'memory'], 'modules-right': ['custom/ssh', 'custom/github', 'custom/activity', 'custom/keys', 'tray', 'hyprland/language', 'custom/vpn', 'network', 'bluetooth', 'custom/wireless-battery', 'custom/mic-indicator', 'pulseaudio#microphone', 'pulseaudio', 'backlight', 'battery', 'custom/recording', 'custom/notifications'], 'group/workspaces': ['custom/ws1', 'custom/ws2', 'custom/ws3', 'custom/ws4', 'custom/ws5', 'custom/ws6', 'custom/ws7', 'custom/ws8', 'custom/ws9'], 'group/date-weather': ['clock#date', 'clock#time', 'custom/weather']}
+DEFAULTS={'modules-left': ['custom/power', 'custom/settings', 'group/workspaces', 'custom/session', 'group/media'], 'modules-center': ['group/date-weather', 'cpu', 'memory'], 'modules-right': ['custom/ssh', 'custom/github', 'custom/activity', 'custom/keys', 'tray', 'hyprland/language', 'custom/vpn', 'network', 'bluetooth', 'custom/wireless-battery', 'custom/mic-indicator', 'pulseaudio#microphone', 'pulseaudio', 'backlight', 'battery', 'custom/recording', 'custom/notifications'], 'group/workspaces': ['custom/space', 'custom/ws1', 'custom/ws2', 'custom/ws3', 'custom/ws4', 'custom/ws5', 'custom/ws6', 'custom/ws7', 'custom/ws8', 'custom/ws9', 'custom/ws10'], 'group/date-weather': ['clock#date', 'clock#time', 'custom/weather']}
 
 
 def atomic(path,data):

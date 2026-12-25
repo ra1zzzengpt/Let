@@ -154,6 +154,15 @@ class DockConfigTests(unittest.TestCase):
         self.assertNotIn('SECRET PERSONAL CHAT TITLE', serialized)
         self.assertNotIn('PRIVATE BANKING TAB', serialized)
 
+    def test_running_windows_are_local_to_each_monitors_space(self):
+        cfg = dock_config.normalize({'pinned': ['kitty']}, catalog=self.catalog)
+        clients = [{'address': '0x1', 'class': 'kitty', 'workspace': {'id': 10}},
+                   {'address': '0x2', 'class': 'firefox', 'workspace': {'id': 20}}]
+        items = dock_config.build_items(cfg, clients, active_workspaces={'DP-1': 1, 'DP-2': 11},
+                                        monitor_name='DP-2', catalog=self.catalog)
+        self.assertEqual([it['id'] for it in items], ['kitty', 'firefox'])
+        self.assertEqual(items[0]['windows'], [])
+
     def test_isolate_workspaces_and_hide_running(self):
         cfg = dock_config.normalize(
             {'pinned': ['kitty'], 'show_running': True, 'isolate_workspaces': True},

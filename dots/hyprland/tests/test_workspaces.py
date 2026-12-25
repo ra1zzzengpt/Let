@@ -6,6 +6,14 @@ import workspaces as ws
 from workspaces import TURN_BASE, TURN_FRAMES, TURN_ICONS, payload, rotated_icon
 
 class WorkspacesTest(unittest.TestCase):
+    def test_active_icon_pill_keeps_its_shape_when_empty(self):
+        windows = [{'class': 'kitty', 'workspace': {'id': 12}}]
+        for mode in ('mixed', 'icons'):
+            self.assertIn('pill', payload(12, 12, [], mode)['class'])
+            self.assertIn('pill', payload(12, 12, windows, mode)['class'])
+            self.assertNotIn('pill', payload(12, 13, windows, mode)['class'])
+        self.assertNotIn('pill', payload(12, 12, windows, 'numbers')['class'])
+
     def test_expansion_and_filtering(self):
         windows=[{'class':'kitty', 'workspace':{'id':1}} for _ in range(8)]
         windows.append({'class':'firefox','workspace':{'id':2}})

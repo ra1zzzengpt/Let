@@ -11,6 +11,7 @@ import signal
 import socket
 import subprocess
 import time
+import tempfile
 
 # Waybar keeps the pill state in each module. Events push updates immediately,
 # but a missed realtime signal or a Waybar restart would leave a pill stale
@@ -37,6 +38,47 @@ TURN_ICONS = tuple(sorted(set(ICONS.values()) | {DEFAULT_ICON}))
 TURN_INDEX = {icon: index for index, icon in enumerate(TURN_ICONS)}
 
 
+NAMES = STATE.with_name('workspace-names.json')
+
+
+def workspace_names():
+    try:
+        data = json.loads(NAMES.read_text())
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(data, dict):
+        return {}
+    return {i: data[str(i)].strip() for i in range(1, 101)
+            if isinstance(data.get(str(i)), str) and data[str(i)].strip()
+            and data[str(i)].isprintable() and len(data[str(i)]) <= 32}
+
+
+def rename(number, name):
+    name = name.strip()
+    if not 1 <= number <= 100 or len(name) > 32 or not name.isprintable():
+        raise ValueError('Invalid workspace name or number')
+    names = workspace_names()
+    if name:
+        names[number] = name
+    else:
+        names.pop(number, None)
+    NAMES.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=NAMES.parent, mode='w', delete=False) as stream:
+        path = Path(stream.name)
+        try:
+            json.dump(names, stream, ensure_ascii=False)
+            stream.flush()
+            path.replace(NAMES)
+        finally:
+            path.unlink(missing_ok=True)
+    return names
+
+
+def app_icon(name):
+    key = name.casefold()
+    return next((icon for part, icon in ICONS.items() if part in key), DEFAULT_ICON)
+
+
 def display_mode():
     try:
         mode = json.loads(STATE.read_text()).get('mode')
@@ -50,7 +92,11 @@ def rotated_icon(icon, frame):
     return chr(TURN_BASE + index * TURN_FRAMES + frame % TURN_FRAMES)
 
 
-def payload(number, active, windows, mode, frame=None):
+def space_offset(active):
+    return (active - 1) // 10 * 10 if isinstance(active, int) and 1 <= active <= 100 else 0
+
+
+def payload(number, active, windows, mode, frame=None, alias=None):
     windows = [w for w in windows if w.get('mapped', True) and w.get('workspace', {}).get('id') == number]
     state = 'active' if number == active else 'occupied' if windows else 'empty'
     icons = []
@@ -58,21 +104,26 @@ def payload(number, active, windows, mode, frame=None):
     for window in windows:
         name = str(window.get('class') or window.get('initialClass') or 'Application')
         names.append(name)
-        icons.append(next((icon for key, icon in ICONS.items() if key in name.casefold()), DEFAULT_ICON))
-    label = str(number)
+        icons.append(app_icon(name))
+    slot = number - space_offset(number)
+    label = str(slot % 10)
     if icons and mode != 'numbers':
         shown = icons[:6]
         if frame is not None and number == active and mode == 'icons':
             shown = [rotated_icon(icon, frame) for icon in shown]
-        label = ('%s  ' % number if mode == 'mixed' else '') + ' '.join(shown)
+        label = ('%s  ' % (slot % 10) if mode == 'mixed' else '') + ' '.join(shown)
         if len(icons) > 6:
             label += ' +%d' % (len(icons)-6)
     classes = [state]
+    if mode != 'numbers' and state == 'active':
+        classes.append('pill')  # Keep the same silhouette on an empty desktop.
     if mode != 'numbers' and windows:
         classes.append('apps')
         if len(windows) > 2:
             classes.append('expanded')
-    return {'text': label, 'class': classes, 'tooltip': html.escape('Workspace %s' % number + ('\n' + '\n'.join(names) if names else ' · Empty'))}
+    title = f'Space {space_offset(number) // 10 + 1} · Workspace {slot}' + (' · ' + alias if alias else '')
+    tooltip = title + ('\n' + '\n'.join(names) if names else ' · Empty')
+    return {'text': label, 'class': classes, 'tooltip': html.escape(tooltip + '\nRight-click for overview')}
 
 
 def query(name):
@@ -131,7 +182,7 @@ class IconTurn:
         focused = next((w.get('address') for w in apps if w.get('focusHistoryID') == 0),
                        workspace.get('lastwindow'))
         previous, self.focus = self.focus, (active, focused)
-        if mode != 'icons' or not apps or active not in range(1, 10):
+        if mode != 'icons' or not apps or active not in range(1, 101):
             self.started = None
         elif previous is not None and previous != self.focus:
             self.started = now
@@ -154,6 +205,19 @@ EVENTS = {b'workspace', b'workspacev2', b'focusedmon', b'focusedmonv2', b'active
           b'createworkspace', b'destroyworkspace'}
 
 
+def publish_space(bar, active, windows, mode, frame, aliases, refresh, force):
+    # Signal numbers always refer to local buttons, never absolute Hyprland IDs.
+    offset = space_offset(active)
+    if refresh:
+        group = offset // 10 + 1
+        bar.publish(0, {'text': f'<span font_desc="Symbols Nerd Font Mono 11">󰌨</span> {group}', 'class': 'space',
+                        'tooltip': f'Space {group} · Super+Ctrl+1…0\nClick for overview · Scroll to switch spaces'}, force=force)
+    for slot in range(1, 11) if refresh else (active - offset,):
+        number = offset + slot
+        data = payload(number, active, windows, mode, frame, aliases.get(number))
+        bar.publish(slot, data, force=force)
+
+
 def watch(sock, bar, tracker):
     pending = b''
     turn = IconTurn()
@@ -172,6 +236,7 @@ def watch(sock, bar, tracker):
         due = time.monotonic() >= deadline
         if due:
             bar.resync()
+            aliases = workspace_names()
             deadline = time.monotonic() + RESYNC_SECONDS
         if due or changed:
             workspace = query('activeworkspace')
@@ -183,8 +248,7 @@ def watch(sock, bar, tracker):
         frame, tick = turn.sample(time.monotonic())
         # A focus change must also reset the previous pill. Between events only
         # the active pill needs updates, including its final ordinary glyphs.
-        for number in range(1, 10) if due or changed else (active,):
-            bar.publish(number, payload(number, active, windows, mode, frame), force=due)
+        publish_space(bar, active, windows, mode, frame, aliases, due or changed, due)
         wake = min(deadline, tick) if tick is not None else deadline
 
 

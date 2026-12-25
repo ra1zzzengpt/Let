@@ -12,6 +12,7 @@ CONFIG_FILES = ('waybar/config.jsonc', 'waybar/style.css', 'waybar/colors.css',
                 'hypr/config/settings.lua', 'hypr/config/keybinds.lua', 'hypr/material/colors.lua',
                 'kitty/kitty.conf', 'mako/config', 'fuzzel/fuzzel.ini')
 STATE_FILES = ('palette.json', 'widgets.json', 'lock-widgets.json', 'dock.json', 'display-scales.conf',
+               'workspaces.json', 'workspace-names.json',
                'system.json', 'system.lua', 'keybinds.json', 'keybinds.lua', 'button-custom.wav',
                'wallpaper/settings.json', 'wallpaper/source.png', 'wallpaper/current.png')
 

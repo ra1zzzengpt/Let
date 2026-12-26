@@ -1,0 +1,415 @@
+/* Let Pixel Updater — App Activity Material surfaces, palette-driven via @define-color. */
+* {
+    font-family: 'Google Sans', 'Inter', 'Noto Sans', sans-serif;
+    font-size: 13px;
+    color: @text;
+    box-shadow: none;
+    text-shadow: none;
+    background-image: none;
+}
+
+window.pixel-window {
+    background: @surface;
+    border: 1px solid alpha(@text, 0.12);
+    border-radius: 28px;
+}
+
+button {
+    background: @raised;
+    border: 1px solid transparent;
+    border-radius: 18px;
+    padding: 8px 14px;
+    transition: background-color 170ms ease, color 170ms ease, border-color 170ms ease, border-radius 200ms ease;
+}
+
+button:hover {
+    background: alpha(@primary, 0.16);
+}
+
+button:focus {
+    border-color: @primary;
+}
+
+button:active {
+    border-radius: 12px;
+    background: alpha(@primary, 0.24);
+}
+
+button:disabled {
+    opacity: 0.45;
+}
+
+button.primary-btn {
+    background: @primary;
+    border-color: transparent;
+}
+
+button.primary-btn label {
+    color: @on_primary;
+    font-weight: bold;
+}
+
+button.primary-btn:hover {
+    background: shade(@primary, 1.08);
+}
+
+button.tonal-btn {
+    background: alpha(@primary, 0.14);
+    border: 1px solid alpha(@primary, 0.22);
+}
+
+button.tonal-btn label {
+    color: @primary;
+    font-weight: 600;
+}
+
+button.tonal-btn:hover {
+    background: alpha(@primary, 0.24);
+}
+
+button.close-btn {
+    border-radius: 999px;
+    min-width: 36px;
+    min-height: 36px;
+    padding: 0;
+    font-size: 20px;
+}
+
+button.close-btn label {
+    font-size: 20px;
+    font-weight: 500;
+}
+
+button.icon-pill {
+    border-radius: 999px;
+    min-height: 34px;
+    padding: 4px 12px;
+}
+
+.app-title {
+    font-size: 19px;
+    font-weight: 700;
+    color: @primary;
+}
+
+.app-subtitle {
+    font-size: 11px;
+    color: @muted;
+}
+
+/* Segmented pill tabs matching App Activity */
+.pill-tabs {
+    background: alpha(@primary, 0.09);
+    border-radius: 20px;
+    padding: 4px;
+}
+
+.pill-tabs button {
+    background: transparent;
+    border: none;
+    border-radius: 16px;
+    padding: 6px 12px;
+    min-height: 24px;
+}
+
+.pill-tabs button:hover {
+    background: alpha(@primary, 0.13);
+}
+
+.pill-tabs button.selected {
+    background: @primary;
+}
+
+.pill-tabs button.selected label {
+    color: @on_primary;
+    font-weight: bold;
+}
+
+/* Left 3D studio card */
+.studio-card {
+    background: @raised;
+    border: 1px solid alpha(@text, 0.05);
+    border-radius: 24px;
+    padding: 14px 14px 12px 14px;
+}
+
+.studio-caption {
+    font-size: 14px;
+    font-weight: 700;
+    color: @text;
+}
+
+.studio-badge {
+    background: alpha(@primary, 0.14);
+    border-radius: 999px;
+    padding: 3px 10px;
+}
+
+.studio-badge label {
+    font-size: 11px;
+    font-weight: 700;
+    color: @primary;
+}
+
+.studio-badge-warn {
+    background: alpha(@muted, 0.22);
+}
+
+.studio-badge-warn label {
+    color: @text;
+}
+
+.finish-chip {
+    background: alpha(@surface, 0.65);
+    border: 1px solid alpha(@text, 0.07);
+    border-radius: 14px;
+    padding: 4px 9px;
+    min-height: 24px;
+}
+
+.finish-chip label {
+    font-size: 11px;
+    font-weight: 600;
+    color: @muted;
+}
+
+.finish-chip:hover {
+    background: alpha(@primary, 0.14);
+    border-color: alpha(@primary, 0.32);
+}
+
+.finish-chip.selected {
+    background: alpha(@primary, 0.20);
+    border-color: @primary;
+}
+
+.finish-chip.selected label {
+    color: @primary;
+}
+
+.hint-text {
+    font-size: 11px;
+    color: @muted;
+}
+
+/* Right hero stat strip (App Activity first-card accent highlight) */
+.stat-card {
+    background: @raised;
+    border-radius: 20px;
+    padding: 13px 8px;
+}
+
+.stat-card.stat-hero {
+    background: @primary;
+}
+
+.stat-card.stat-hero label {
+    color: @on_primary;
+}
+
+.stat-value {
+    font-size: 21px;
+    font-weight: 700;
+    color: @primary;
+}
+
+.stat-label {
+    font-size: 11px;
+    color: @muted;
+}
+
+/* Attention banner */
+.notice-card {
+    background: alpha(@primary, 0.12);
+    border: 1px solid alpha(@primary, 0.36);
+    border-radius: 18px;
+    padding: 11px 14px;
+}
+
+.notice-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: @primary;
+}
+
+.notice-body {
+    font-size: 12px;
+    color: @text;
+}
+
+/* Managed app cards (App Activity dash-row aesthetic) */
+.app-card {
+    background: @raised;
+    border: 1px solid alpha(@text, 0.05);
+    border-radius: 20px;
+    padding: 13px 15px;
+}
+
+.app-card.needs-update {
+    border-color: alpha(@primary, 0.38);
+}
+
+.app-name {
+    font-size: 15px;
+    font-weight: 700;
+    color: @text;
+}
+
+.app-pkg {
+    font-family: 'JetBrains Mono', 'DejaVu Sans Mono', monospace;
+    font-size: 11px;
+    color: @muted;
+}
+
+.app-meta {
+    font-size: 12px;
+    color: @muted;
+}
+
+.status-pill {
+    background: alpha(@surface, 0.72);
+    border-radius: 999px;
+    padding: 3px 10px;
+}
+
+.status-pill label {
+    font-size: 11px;
+    font-weight: 700;
+    color: @muted;
+}
+
+.status-pill.pill-accent {
+    background: alpha(@primary, 0.18);
+}
+
+.status-pill.pill-accent label {
+    color: @primary;
+}
+
+.status-pill.pill-solid {
+    background: @primary;
+}
+
+.status-pill.pill-solid label {
+    color: @on_primary;
+}
+
+button.perm-chip {
+    background: alpha(@surface, 0.65);
+    border: 1px solid alpha(@text, 0.08);
+    border-radius: 12px;
+    padding: 3px 9px;
+    min-height: 22px;
+}
+
+button.perm-chip label {
+    font-size: 11px;
+    color: @muted;
+}
+
+button.perm-chip.perm-ok {
+    background: alpha(@primary, 0.12);
+    border-color: alpha(@primary, 0.25);
+}
+
+button.perm-chip.perm-ok label {
+    color: @primary;
+}
+
+button.perm-chip.perm-missing {
+    background: alpha(@primary, 0.22);
+    border-color: @primary;
+}
+
+button.perm-chip.perm-missing label {
+    color: @primary;
+    font-weight: 700;
+}
+
+button.card-action {
+    padding: 6px 12px;
+    border-radius: 14px;
+    min-height: 28px;
+}
+
+button.card-action label {
+    font-size: 12px;
+}
+
+/* Custom APK dropzone & log view */
+.drop-card {
+    background: @raised;
+    border: 1px dashed alpha(@primary, 0.45);
+    border-radius: 22px;
+    padding: 20px;
+}
+
+.guide-card {
+    background: alpha(@raised, 0.65);
+    border: 1px solid alpha(@text, 0.05);
+    border-radius: 18px;
+    padding: 12px 15px;
+}
+
+.log-box {
+    background: alpha(@surface, 0.82);
+    border: 1px solid alpha(@text, 0.07);
+    border-radius: 18px;
+    padding: 8px;
+}
+
+textview.log-view, textview.log-view text {
+    background: transparent;
+    color: @text;
+    font-family: 'JetBrains Mono', 'DejaVu Sans Mono', monospace;
+    font-size: 11px;
+}
+
+button.toggle-chip {
+    background: alpha(@raised, 0.85);
+    border: 1px solid alpha(@text, 0.08);
+    border-radius: 14px;
+    padding: 5px 10px;
+    min-height: 26px;
+}
+
+button.toggle-chip label {
+    font-size: 11px;
+    color: @muted;
+}
+
+button.toggle-chip:checked {
+    background: alpha(@primary, 0.20);
+    border-color: @primary;
+}
+
+button.toggle-chip:checked label {
+    color: @primary;
+    font-weight: 700;
+}
+
+progressbar trough {
+    background: alpha(@primary, 0.14);
+    min-height: 6px;
+    border-radius: 999px;
+}
+
+progressbar progress {
+    background: @primary;
+    min-height: 6px;
+    border-radius: 999px;
+}
+
+scrolledwindow, viewport {
+    background: transparent;
+}
+
+scrollbar trough {
+    background: transparent;
+}
+
+scrollbar slider {
+    background: alpha(@text, 0.24);
+    border-radius: 6px;
+    min-width: 6px;
+}

@@ -1,0 +1,7 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center_vertical" android:paddingHorizontal="10dp">
+    <TextClock style="@style/ClockLabel" android:id="@+id/glance_date" android:gravity="start" android:format12Hour="EEE, MMM d" android:format24Hour="EEE, MMM d" android:textSize="18sp" android:fontFamily="sans-serif-medium" />
+    <LinearLayout android:id="@+id/weather_open" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:layout_marginTop="3dp">
+        <ImageView android:id="@+id/weather_icon" android:layout_width="22dp" android:layout_height="22dp" android:importantForAccessibility="no" />
+        <TextView style="@style/ClockLabel" android:id="@+id/weather_temp" android:gravity="start" android:layout_marginStart="6dp" android:text="Choose a city" android:textSize="15sp" />
+    </LinearLayout>
+</LinearLayout>

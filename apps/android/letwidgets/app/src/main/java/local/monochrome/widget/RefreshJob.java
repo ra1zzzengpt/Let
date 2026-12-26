@@ -103,7 +103,7 @@ public class RefreshJob extends JobService {
         try {
             c = (HttpURLConnection) new URL("https://github.com/users/" + user.username + "/contributions").openConnection();
             c.setConnectTimeout(5000); c.setReadTimeout(5000);
-            c.setRequestProperty("User-Agent", "LetWidgets/4.8");
+            c.setRequestProperty("User-Agent", "LetWidgets/5.0");
             c.setRequestProperty("Accept", "text/html");
             if (p.contains("calendar_etag")) c.setRequestProperty("If-None-Match", p.getString("calendar_etag", ""));
             int status = c.getResponseCode();

@@ -36,12 +36,12 @@ final class WeatherData {
             edit.putString(id+"cities",encode(cities)).putString(id+"shape",shape).putInt(id+"page",0).apply();
         }
     }
-    static void clear(Context c,int id){synchronized(LOCK){SharedPreferences.Editor e=prefs(c).edit();for(String key:prefs(c).getAll().keySet())if(key.startsWith(id+"cache:")||key.equals(id+"cities")||key.equals(id+"pill")||key.equals(id+"shape")||key.equals(id+"page"))e.remove(key);e.apply();}}
+    static void clear(Context c,int id){synchronized(LOCK){SharedPreferences.Editor e=prefs(c).edit();for(String key:prefs(c).getAll().keySet())if(key.startsWith(id+"cache:")||key.equals(id+"cities")||key.equals(id+"pill")||key.equals(id+"classic")||key.equals(id+"shape")||key.equals(id+"page"))e.remove(key);e.apply();}}
     static JSONObject get(String address) throws Exception {
         if(Thread.currentThread().isInterrupted())throw new InterruptedException();
         HttpURLConnection conn=(HttpURLConnection)new URL(address).openConnection();
         conn.setConnectTimeout(12000);conn.setReadTimeout(12000);conn.setInstanceFollowRedirects(false);
-        conn.setRequestProperty("User-Agent","LetWidgets/4.8");
+        conn.setRequestProperty("User-Agent","LetWidgets/5.0");
         try {
             if(conn.getResponseCode()!=200)throw new IOException("Weather service unavailable");
             try(InputStream in=conn.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()) {
@@ -56,12 +56,26 @@ final class WeatherData {
         if(a!=null)for(int i=0;i<a.length();i++)cities.add(new City(a.getJSONObject(i)));return cities;
     }
     static JSONObject fetch(City city) throws Exception {
-        JSONObject response=get("https://api.open-meteo.com/v1/forecast?latitude="+city.lat+"&longitude="+city.lon+"&current=temperature_2m,apparent_temperature,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&hourly=temperature_2m,weather_code,is_day&forecast_days=2&timezone=auto");
+        JSONObject response=get("https://api.open-meteo.com/v1/forecast?latitude="+city.lat+"&longitude="+city.lon+"&current=temperature_2m,apparent_temperature,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max&hourly=temperature_2m,weather_code,is_day&forecast_days=7&timezone=auto");
         JSONObject current=response.getJSONObject("current"), daily=response.getJSONObject("daily");
         double temp=current.getDouble("temperature_2m");if(!Double.isFinite(temp))throw new IOException("No temperature");
         JSONObject result=new JSONObject();result.put("temp",temp);result.put("feels",current.getDouble("apparent_temperature"));result.put("code",current.getInt("weather_code"));result.put("day",current.getInt("is_day")==1);
         result.put("high",daily.getJSONArray("temperature_2m_max").getDouble(0));result.put("low",daily.getJSONArray("temperature_2m_min").getDouble(0));
-        result.put("hours",hourly(response));result.put("fetched",System.currentTimeMillis());return result;
+        result.put("hours",hourly(response));result.put("days",weekly(daily));result.put("fetched",System.currentTimeMillis());return result;
+    }
+    static JSONArray weekly(JSONObject daily) throws JSONException {
+        JSONArray days=new JSONArray();
+        for(int i=0;i<Math.min(7,daily.getJSONArray("time").length());i++){
+            double high=daily.getJSONArray("temperature_2m_max").optDouble(i,Double.NaN);
+            double low=daily.getJSONArray("temperature_2m_min").optDouble(i,Double.NaN);
+            if(!Double.isFinite(high)||!Double.isFinite(low))continue;
+            JSONObject item=new JSONObject().put("date",daily.getJSONArray("time").getString(i))
+                .put("high",high).put("low",low).put("code",daily.getJSONArray("weather_code").optInt(i,-1));
+            JSONArray rain=daily.optJSONArray("precipitation_probability_max");
+            if(rain!=null && !rain.isNull(i))item.put("rain",rain.getInt(i));
+            days.put(item);
+        }
+        return days;
     }
     /** Next eight hourly points, aligned to the city's local clock. */
     static JSONArray hourly(JSONObject response) {
@@ -85,11 +99,19 @@ final class WeatherData {
     }
     static JSONArray hours(JSONObject data) {JSONArray hours=data.optJSONArray("hours");return hours==null?new JSONArray():hours;}
     static void refresh(Context c) {
+        Map<String,JSONObject> fresh=new HashMap<>();
         for(int id:WeatherWidget.ids(c)) {
             String config=config(c,id);
             for(City city:cities(config)) {
                 if(Thread.currentThread().isInterrupted())return;
-                JSONObject result;try{result=fetch(city);}catch(InterruptedException e){Thread.currentThread().interrupt();return;}catch(Exception e){result=cache(c,id,city);try{result.put("error",true);}catch(JSONException ignored){}}
+                JSONObject result=fresh.get(city.key());
+                try{
+                    if(result==null){result=fetch(city);fresh.put(city.key(),result);}
+                }catch(InterruptedException e){Thread.currentThread().interrupt();return;}
+                catch(Exception e){
+                    result=cache(c,id,city);
+                    try{result.put("error",true);}catch(JSONException ignored){}
+                }
                 if(Thread.currentThread().isInterrupted())return;
                 synchronized(LOCK){if(config.equals(config(c,id)) && WeatherWidget.owns(c,id))prefs(c).edit().putString(key(id,city),result.toString()).apply();}
             }

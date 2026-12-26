@@ -1,0 +1,8 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/battery_root" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:padding="9dp" android:background="@drawable/tonal">
+    <TextView style="@style/ClockLabel" android:id="@+id/battery_label" android:textColor="@color/clock_date" android:layout_marginBottom="8dp" android:text="Battery" android:visibility="gone" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center_vertical" android:baselineAligned="false">
+        <ImageView android:id="@+id/battery_icon" android:layout_width="30dp" android:layout_height="30dp" android:background="@drawable/ice" android:padding="6dp" android:src="@drawable/ic_phone" android:importantForAccessibility="no" />
+        <ProgressBar android:id="@+id/charge_level" style="?android:attr/progressBarStyleHorizontal" android:progressDrawable="@drawable/battery_level" android:progressTint="@null" android:progressBackgroundTint="@null" android:layout_width="0dp" android:layout_weight="1" android:layout_height="26dp" android:layout_marginHorizontal="6dp" android:progress="75" />
+        <TextView android:id="@+id/percentage" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="75%" android:textSize="16sp" android:textColor="@color/clock_date" android:fontFamily="sans-serif-medium" />
+    </LinearLayout>
+</LinearLayout>

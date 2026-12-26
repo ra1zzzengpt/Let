@@ -1,0 +1,4 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@android:id/background"><shape><solid android:color="@color/clock_mark"/><corners android:radius="90dp"/></shape></item>
+    <item android:id="@android:id/progress"><scale android:scaleWidth="100%" android:scaleGravity="left"><shape><solid android:color="@color/clock_minute"/><corners android:radius="90dp"/></shape></scale></item>
+</layer-list>

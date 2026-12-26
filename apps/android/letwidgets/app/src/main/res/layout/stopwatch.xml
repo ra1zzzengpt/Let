@@ -1,0 +1,12 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:paddingHorizontal="9dp" android:paddingVertical="32dp" android:background="@drawable/dial">
+        <Chronometer style="@style/Digits" android:id="@+id/running_time" android:textColor="@color/clock_minute" android:shadowRadius="0" android:visibility="gone" />
+        <TextView style="@style/Digits" android:id="@+id/paused_time" android:textColor="@color/clock_minute" android:shadowRadius="0" android:text="00:00" />
+    </LinearLayout>
+    <LinearLayout android:layout_gravity="top|end" android:layout_width="wrap_content" android:layout_height="38dp" android:background="@drawable/ice">
+        <ImageView android:id="@+id/mark_time" android:layout_width="42dp" android:layout_height="match_parent" android:padding="9dp" android:src="@drawable/ic_lap" android:contentDescription="Mark lap" />
+        <ImageView android:id="@+id/reset_time" android:layout_width="42dp" android:layout_height="match_parent" android:padding="9dp" android:src="@drawable/ic_reset" android:contentDescription="Reset" />
+    </LinearLayout>
+    <TextView style="@style/ClockLabel" android:id="@+id/lap_time" android:layout_gravity="bottom" android:layout_marginStart="47dp" android:layout_marginEnd="14dp" android:layout_marginBottom="15dp" android:textColor="@color/clock_date" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="8sp" android:autoSizeMaxTextSize="14sp" android:layout_height="19dp" />
+    <ImageView android:id="@+id/toggle_time" android:layout_gravity="bottom|start" android:layout_width="46dp" android:layout_height="46dp" android:padding="11dp" android:background="@drawable/play" android:src="@drawable/ic_play_arrow" android:contentDescription="Start" />
+</FrameLayout>

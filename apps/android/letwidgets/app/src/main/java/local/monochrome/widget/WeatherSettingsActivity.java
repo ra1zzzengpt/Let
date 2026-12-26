@@ -4,13 +4,14 @@ import android.appwidget.AppWidgetManager;
 import android.content.Intent;
 import android.os.Bundle;
 import android.widget.*;
+import android.view.View;
 import java.util.*;
 import java.util.concurrent.*;
 
 public class WeatherSettingsActivity extends Activity {
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private Future<?> search;private int generation,id;private final WeatherData.City[] chosen=new WeatherData.City[2];
-    private final TextView[] labels=new TextView[2];private LinearLayout results;private TextView status;private EditText query;private CheckBox second;private String shape;private RadioGroup slot;
+    private final TextView[] labels=new TextView[2];private LinearLayout results;private TextView status;private EditText query;private CheckBox second,classic;private String shape;private RadioGroup slot;
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);setResult(RESULT_CANCELED);id=getIntent().getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,-1);
         if(!WeatherWidget.owns(this,id)){finish();return;}
@@ -26,7 +27,15 @@ public class WeatherSettingsActivity extends Activity {
         query=new EditText(this);query.setHint("Search city, e.g. Moscow");query.setSingleLine(true);query.setInputType(android.text.InputType.TYPE_CLASS_TEXT);root.addView(query);
         PhotoUi.button(this,root,"Search cities",v->search());status=PhotoUi.text(this,root,"",13);results=new LinearLayout(this);results.setOrientation(1);root.addView(results);
         shape=state==null?WeatherData.shape(this,id):state.getString("shape","Rounded");
-        PhotoUi.text(this,root,"Shape",18);root.addView(new ShapePicker(this,WidgetAppearance.SHAPES,shape,value->shape=value));
+        if(WeatherWidget.type(this,id)==WeatherWidget.class){
+            classic=new CheckBox(this);classic.setText("Classic monochrome card");root.addView(classic);
+            classic.setChecked(state==null?WeatherData.prefs(this).getBoolean(id+"classic",false):state.getBoolean("classic"));
+            ShapePicker picker=new ShapePicker(this,WidgetAppearance.SHAPES,shape,value->shape=value);root.addView(picker);
+            picker.setVisibility(classic.isChecked()?View.VISIBLE:View.GONE);
+            classic.setOnCheckedChangeListener((button,on)->picker.setVisibility(on?View.VISIBLE:View.GONE));
+        }
+        if(WeatherWidget.type(this,id)==GlanceWidget.class)PhotoUi.text(this,root,"Tap the date for Calendar or the temperature for weather. Swipe the opened weather card to change city.",14);
+        else
         PhotoUi.text(this,root,"Invisible edge zones: tap the left quarter for the previous city, the right quarter for the next, or the middle half to open weather. Horizontal swipes switch cities in the opened weather card; on the home screen they switch launcher pages.",14);
         PhotoUi.text(this,root,"Weather data: Open-Meteo (CC BY 4.0). Location search: GeoNames via Open-Meteo. Searches and selected coordinates are sent to Open-Meteo; GPS access is not needed.",12);
         PhotoUi.button(this,root,"About Open-Meteo",v->startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://open-meteo.com/"))));
@@ -44,9 +53,10 @@ public class WeatherSettingsActivity extends Activity {
         if(second.isChecked()&&chosen[0].key().equals(chosen[1].key())){status.setText("Choose two different cities.");return;}
         if(!WeatherWidget.owns(this,id)){finish();return;}
         List<WeatherData.City> cities=new ArrayList<>();cities.add(chosen[0]);if(second.isChecked())cities.add(chosen[1]);
+        if(classic!=null)WeatherData.prefs(this).edit().putBoolean(id+"classic",classic.isChecked()).apply();
         WeatherData.save(this,id,cities,shape);WeatherWidget.render(this,id);WeatherJob.schedule(this);WeatherData.prefs(this).edit().remove("lastRequest").apply();WeatherJob.request(this);
         setResult(RESULT_OK,new Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id));finish();
     }
-    @Override protected void onSaveInstanceState(Bundle out){super.onSaveInstanceState(out);List<WeatherData.City> list=new ArrayList<>();if(chosen[0]!=null){list.add(chosen[0]);if(chosen[1]!=null)list.add(chosen[1]);}out.putString("cities",WeatherData.encode(list));out.putBoolean("second",second.isChecked());out.putString("shape",shape);}
+    @Override protected void onSaveInstanceState(Bundle out){super.onSaveInstanceState(out);List<WeatherData.City> list=new ArrayList<>();if(chosen[0]!=null){list.add(chosen[0]);if(chosen[1]!=null)list.add(chosen[1]);}out.putString("cities",WeatherData.encode(list));out.putBoolean("second",second.isChecked());out.putString("shape",shape);if(classic!=null)out.putBoolean("classic",classic.isChecked());}
     @Override protected void onDestroy(){generation++;worker.shutdownNow();super.onDestroy();}
 }

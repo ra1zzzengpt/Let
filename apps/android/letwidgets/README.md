@@ -1,33 +1,47 @@
 # LetWidgets
 
-**[LetWidgets 4.9 Preview · Material You clocks](dist/preview/LetWidgets-4.9-preview.apk)** installs alongside 4.8 as `local.monochrome.devwidgets.preview`. Add **LetWidgets Preview → Pixel analog clock** from your launcher, then choose a face in **Widget shapes → Clocks & weather**. Each app has its own data and widget placements. No need to remove the stable version.
+**[LetWidgets 5.0 · Android 8+](dist/LetWidgets-5.0-standalone.apk)** · 14 widgets · [Checksums](dist/SHA256SUMS) · [Source archive](dist/LetWidgets-source.zip)
+
+**Before removing 4.x:** export photos to a ZIP outside the app, note settings and back up anything else you need. The 5.0 APK keeps the main package `local.monochrome.devwidgets` but has a **new signing certificate**. Android requires removing the older main app first. Uninstalling deletes its private data and removes widget placements. Install 5.0, import photos, configure the widgets again and re-add them. The separate 4.9 Preview can stay installed; it does not share data. The [4.8 APK](dist/legacy/LetWidgets-4.8-standalone.apk) is archived, not an upgrade path from 5.0.
+
+![LetWidgets in light and dark modes on an Android 15 test launcher](pixel-widgets.webp)
+
+*Weather: Open-Meteo (CC BY 4.0). Shown in an emulator, not a capture of the Pixel launcher.*
+
+## Pixel-style widgets
+
+Open **Widgets → LetWidgets** in your launcher, or use the Add buttons in the app. These are independent Android widgets, not Google services. They use the system wallpaper palette on Android 12+.
+
+- **Current weather:** a diagonal capsule for temperature and conditions. Resize to a row, column or small temperature circle.
+- **Weather forecast:** the compact view shows current conditions. Enlarge for hourly readings and a daily row. Tap for eight hourly readings and a seven-day outlook with precipitation probabilities. Select **Classic monochrome card** to restore the shape picker.
+- **At a glance:** transparent date and weather for a chosen city. Tap the date to launch the calendar or the temperature for the forecast. Does not read personal events, flights or messages.
+- **Digital clock:** date, 12/24-hour time and the next system alarm when available and space permits. Resize vertically to stack hours and minutes.
+- **World clock:** tap to select one to four time zones, each with its own local weekday. Uses the Android time-zone database, not a network service.
+- **Stopwatch:** tap the lower button to start, pause or resume, the flag to mark a split, or the circular arrow to reset. Shows the latest cumulative split. Each instance has its own time. Running timers reset at reboot.
+- **Battery:** phone charge and charging status, with device name in tall layouts. Tap to open Android power settings. The launcher refreshes periodically (about 30 minutes, subject to Android delays) and on supported power events. No Bluetooth permission or accessory readings.
 
 ![Scallop, Numeral, Day and Clover in the mint palette](analog-faces.webp)
-
-Stable version **4.8**, renamed from DevWidgets and Homelet. English interface, eight widgets and Material-inspired shape choices.
-Project directory: `apps/android/letwidgets/`.
-
-Install **[dist/LetWidgets-4.8-standalone.apk](dist/LetWidgets-4.8-standalone.apk)**. This build uses package `local.monochrome.devwidgets`. Official release builds restore the original standalone signing key from repository secrets, so they update standalone 4.0–4.7 in place and keep photos, settings and widget placements. A local build made without that key (for example when `signing/standalone/release.p12` is absent) uses a different signature and cannot replace a release build. Use `--preview` instead to keep both apps installed. Data and widget placements from the separate 3.0 app are not migrated. Older DevWidgets and Homelet packages are retained under `dist/legacy/`.
 
 ## Clocks, shapes and weather
 
 **Stretch clock:** the live time fills the available width and height independently. Font size follows height; horizontal glyph compression follows width via native `TextClock.setTextScaleX`. The bundled **Let Display** font is a renamed Inter Display Light derivative: footless 1, open 4, smaller round colon dots and eight height masters that preserve fine crossbars while extending the stems. The closest master is fitted continuously to the available size. There are no vertical view transforms or date. See [font attribution and license](app/THIRD_PARTY_NOTICES.md). Resize into a narrow tall rectangle for elongated digits. The 12/24-hour preference and time zone follow the phone. Transparent by default; choosing a shape enables a gray background, which can be switched off again.
 
-**Analog clock (4.9 Preview):** four locally drawn faces inspired by the [Pixel Clock widgets](https://9to5google.com/2021/10/12/material-you-google-clock-widgets/). **Scallop** has a curved weekday and date, short hands and a moving dot. **Numeral** features oversized 12/3/6/9 numerals. **Day** has an outlined hour hand and date at three o’clock. **Clover** has four rounded lobes. Tap a face to restore its original silhouette, or customize the shape below. On an in-place upgrade, Minimal becomes Scallop and Outline becomes Day.
+**Analog clock:** four locally drawn faces inspired by the [Pixel Clock widgets](https://9to5google.com/2021/10/12/material-you-google-clock-widgets/). **Scallop** has a curved weekday and date, short hands and a moving dot. **Numeral** features oversized 12/3/6/9 numerals. **Day** has an outlined hour hand and date at three o’clock. **Clover** has four rounded lobes. Tap a face to restore its original silhouette, or customize the shape below. On an in-place upgrade, Minimal becomes Scallop and Outline becomes Day.
 
-Android 12+ supplies wallpaper colors and light/dark tones. Earlier versions use the mint palette. Native launcher clocks keep time without polling; the seconds hand or dot requires Android 12+ and system support for clock seconds. The date uses the device locale and refreshes with one shared, non-waking alarm; Android may defer it while asleep. The stable 4.8 APK still contains Minimal, Numeral and Outline.
+Android 12+ supplies wallpaper colors and light/dark tones. Earlier versions use the mint palette. Native launcher clocks keep time without polling; the seconds hand or dot requires Android 12+ and system support for clock seconds. The date uses the device locale and refreshes with one shared, non-waking alarm; Android may defer it while asleep.
 
 **Tap either clock to open alarms immediately.** Settings remain accessible in **LetWidgets → Widget shapes → Clocks & weather**, or through the launcher's widget edit control. Each installed clock has its own face/shape/background settings.
 
-**All eight widget types have shape selection:** Rounded, Circle, Capsule, Arch, Pebble, Soft star, Bloom, Scallop, Clover and Flower. Photo and activity widget settings are shared by type; clocks and weather are configured per installed widget. Circle/decorative shapes inset their contents. Outside the new analog clock, palette colors are fixed near black/white in both light and dark themes; wallpaper colors do not change them. Photo widgets default to monochrome, with the existing color toggle preserved.
+**Shape selection:** Photos, activity widgets, analog and stretch clocks and classic weather support the existing ten shapes. Photo and activity widget settings are shared by type. The new Pixel-style layouts follow their own geometry.
 
-**Weather:** choose one or two cities by searching and selecting the correct region/country result. Add a widget from LetWidgets or **Widgets → LetWidgets**, tap the unconfigured widget, then **Save & refresh**. Edit later from the opened weather card or **Widget shapes**. The default is **1 × 2 (one column, two rows)**: a three-line auto-sized city label, full-width temperature and stacked icon. Larger cards follow the Pixel layout: location and update time on top, a large temperature, condition, feels-like and high/low beside the icon, then a six-hour forecast row with `Now`, hourly icons and temperatures. Circle becomes an oval in rectangular weather widgets so the content can use the full height. Other shapes retain their safe insets. Full names, conditions and dated timestamps are available in the opened card and accessibility description; exceptionally long city names may still be ellipsized.
+**Weather:** search and select one or two cities per instance, then **Save & refresh**. Edit later from the weather screen or **Widget shapes**. Weather jobs reuse successful results for the same coordinates across instances in a refresh cycle.
 
-Weather uses exactly the same invisible touch layout as Photos: **left 25% = previous city, middle 50% = open weather, right 25% = next city**. There are no visible arrows, city counters or button backgrounds. With one city, all three zones open its card; with no cities, all open setup. The zones have accessibility labels. The expanded weather card retains swipe navigation, manual refresh and settings. Android reserves horizontal swipes directly on ordinary home-screen widgets for launcher pages ([Android widget limitations](https://developer.android.com/develop/ui/views/appwidgets/overview#limitations)).
+The forecast and capsule use exactly the same invisible touch layout as Photos: **left 25% = previous city, middle 50% = open weather, right 25% = next city**. There are no visible arrows, city counters or button backgrounds. With one city, all three zones open its card; with no cities, all open setup. The zones have accessibility labels. The expanded weather card retains swipe navigation, manual refresh and settings. Android reserves horizontal swipes directly on ordinary home-screen widgets for launcher pages ([Android widget limitations](https://developer.android.com/develop/ui/views/appwidgets/overview#limitations)).
 
 Weather comes from [Open-Meteo](https://open-meteo.com/) current model estimates and daily forecasts (CC BY 4.0), with GeoNames search through Open-Meteo. The service receives search terms and selected coordinates; no GPS permission is requested. Temperatures are Celsius. A network-constrained job requests updates about every 30 minutes; Android may delay it. Manual refresh in the weather card has a 15-second cooldown. Each city keeps its cache and dated timestamp; failed updates preserve existing data, and missing values show a dash. Failed/old data is marked Cached when next rendered. Changing only a shape preserves that city's cached weather.
 
-Validation: signed standalone APK built with SDK/build-tools 35, clock aspect-ratio/edge navigation tests, photo ZIP roundtrip/corruption/limit tests, existing regression tests and release asset tests. No connected Android device/emulator is available for launcher rendering tests. On-device verification remains necessary for actual visual proportions, resizing, alarm routing, edit controls and edge hit targets.
+Validation: signed with SDK/build-tools 36. Tested the new widgets on an Android 15 emulator with a test AppWidgetHost, including light/dark mode, real weather, and stopwatch controls. Actual launcher sizes and system integrations vary.
+
 
 ## Photos
 
@@ -114,9 +128,6 @@ No ads, analytics or intermediary server. Network connections go only to GitHub 
 Requires Linux x86_64, Python 3.10+, JDK 17+, Android SDK Platform 35 / 36 and matching Build Tools 35.0.0 / 36.0.0. The builder can discover JDKs installed by JetBrains Toolbox. Missing SDK tools are downloaded from Google's official repository and checked against its published checksum and size metadata.
 
 ```sh
-# Side-by-side preview, with its own signing/preview key and dist/preview outputs:
-python3 build.py --preview --version-name 4.9 --version-code 15 --compile-sdk 36 --build-tools 36.0.0
-
 # Standalone release identity (preserve signing/standalone for updates):
 python3 build.py --standalone
 # Using an existing SDK 36 installation, without network:
@@ -127,7 +138,7 @@ python3 build.py --offline
 python3 tests/run.py
 ```
 
-Build output: `dist/LetWidgets-4.8-standalone.apk` (separate app) or `dist/LetWidgets-4.8.apk` (original identity). The builder refuses to silently replace a missing original release key. Source archive: `dist/LetWidgets-source.zip`. Checksums: `dist/SHA256SUMS`. Keep the private `signing/` directory for future compatible updates; it is excluded from the source archive. If `signing/standalone/release.p12` is absent, a local `--standalone` build generates a fresh key in that folder; use the preserved key (or CI, which restores it from secrets) to keep in-place updates for existing installs. Android 8+; target API 35. No Gradle or third-party libraries required.
+Build output: `dist/LetWidgets-5.0-standalone.apk` (main app) or `dist/LetWidgets-5.0.apk` (original identity). The builder refuses to silently replace a missing original release key. Source archive: `dist/LetWidgets-source.zip`. Checksums: `dist/SHA256SUMS`. Keep the private `signing/` directory for future compatible updates; it is excluded from the source archive. If `signing/standalone/release.p12` is absent, a local `--standalone` build generates a fresh key in that folder; use the preserved key (or CI, which restores it from secrets) to keep in-place updates for existing installs. Android 8+; target API 35. No Gradle or third-party libraries required.
 
 ## Validation and device check
 
@@ -168,7 +179,7 @@ Add GitHub streak at 1 × 1 and try Rounded, Capsule, Arch and Pebble. Check 0, 
 
 [The release workflow](../../../.github/workflows/devwidgets-release.yml) runs on **every pushed tag**, including tags with slashes. It runs the Java and release-automation tests, builds a fresh standalone APK, verifies its signature/alignment, creates a draft release with GitHub-generated notes plus a commit list, uploads the APK, source ZIP and `SHA256SUMS`, then publishes it. Failed uploads leave a draft rather than an incomplete public release. Reruns can resume a draft; an already published release is never overwritten.
 
-**Repository releases and app versions are separate.** A repository tag such as `v3.1.0` produces an APK with version name `3.1.0`. It does not replace the checked-in 4.8 standalone APK. Android compares the signing identity and numeric version code, not the display name. See the [release checklist](../../../docs/RELEASING.md) before pushing any tag.
+**Repository releases and app versions are separate.** A repository tag such as `v3.1.0` produces an APK with version name `3.1.0`. It does not replace the checked-in 5.0 standalone APK. Android compares the signing identity and numeric version code, not the display name. See the [release checklist](../../../docs/RELEASING.md) before pushing any tag.
 
 One-time setup: in the repository's **Settings → Secrets and variables → Actions**, create:
 
@@ -184,7 +195,7 @@ base64 -w0 apps/android/letwidgets/signing/standalone/release.p12 | gh secret se
 gh secret set DEVWIDGETS_KEYSTORE_PASSWORD --repo ra1zzzengpt/Homelet < apps/android/letwidgets/signing/standalone/password.txt
 ```
 
-Keep this exact key to preserve compatibility with the standalone APKs already installed. CI refuses to generate a replacement key, stores the restored signing material only in runner temporary storage, and removes it in an `always()` cleanup step. Only the newly built APK, source ZIP and checksums are uploaded; signing files are never release assets.
+**5.0 certificate SHA-256:** `34d014465165ab0efdb61d2f568e23d344f38d2703eb9bdfdebe98652bc0ca24`. Preserve the matching private key and password outside Git. Before publishing an update check that CI uses this certificate, not the archived 4.x identity. Do not discard existing keys. Use `--require-signing-key` for subsequent builds. CI refuses to generate a replacement key, stores the restored signing material only in runner temporary storage, and removes it in an `always()` cleanup step. Only the newly built APK, source ZIP and checksums are uploaded; signing files are never release assets.
 
 Commit the changes and verify the release commit first. Do not push an example tag to test CI: it would publish a real release.
 

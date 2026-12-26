@@ -25,11 +25,11 @@ public class AppearanceActivity extends Activity {
         super.onResume();if(installed==null)return;installed.removeAllViews();
         PhotoUi.text(this,installed,"Clocks & weather · installed widgets",20);
         android.appwidget.AppWidgetManager manager=android.appwidget.AppWidgetManager.getInstance(this);int total=0;
-        for(Class<?> cls:new Class<?>[]{PixelClockWidget.class,IosClockWidget.class,WeatherWidget.class}) {
+        for(Class<?> cls:new Class<?>[]{PixelClockWidget.class,IosClockWidget.class,WorldWidget.class,WeatherWidget.class,GlanceWidget.class,ConditionsWidget.class}) {
             for(int id:manager.getAppWidgetIds(new android.content.ComponentName(this,cls))) {
-                total++;boolean weather=cls==WeatherWidget.class;String title=weather?"Weather":cls==IosClockWidget.class?"Stretch clock":"Analog clock";
+                total++;boolean weather=WeatherWidget.class.isAssignableFrom(cls);String title=cls==GlanceWidget.class?"At a glance":cls==ConditionsWidget.class?"Current weather":cls==WorldWidget.class?"World clock":weather?"Weather":cls==IosClockWidget.class?"Stretch clock":"Analog clock";
                 if(weather){java.util.List<WeatherData.City> cities=WeatherData.cities(this,id);for(WeatherData.City city:cities)title+=" · "+city.name;}
-                PhotoUi.button(this,installed,title+" (#"+id+")",v->startActivity(new Intent(this,weather?WeatherSettingsActivity.class:ClockSettingsActivity.class).putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID,id)));
+                PhotoUi.button(this,installed,title+" (#"+id+")",v->startActivity(new Intent(this,weather?WeatherSettingsActivity.class:cls==WorldWidget.class?WorldSettingsActivity.class:ClockSettingsActivity.class).putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID,id)));
             }
         }
         if(total==0)PhotoUi.text(this,installed,"Add a clock or weather widget from the home screen of LetWidgets first. Each installed copy will appear here with its own shape settings.",14);

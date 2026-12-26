@@ -10,8 +10,17 @@ import java.util.*;
 import org.json.JSONObject;
 public class WeatherWidget extends AppWidgetProvider {
     static final String PREVIOUS="local.monochrome.weather.PREVIOUS",NEXT="local.monochrome.weather.NEXT",REFRESH="local.monochrome.weather.REFRESH";
-    static int[] ids(Context c){return AppWidgetManager.getInstance(c).getAppWidgetIds(new ComponentName(c,WeatherWidget.class));}
-    static boolean owns(Context c,int id){AppWidgetProviderInfo info=AppWidgetManager.getInstance(c).getAppWidgetInfo(id);return info!=null&&info.provider.equals(new ComponentName(c,WeatherWidget.class));}
+    private static final Class<?>[] PROVIDERS={WeatherWidget.class,ConditionsWidget.class,GlanceWidget.class};
+    static int[] ids(Context c){
+        AppWidgetManager manager=AppWidgetManager.getInstance(c);
+        return Arrays.stream(PROVIDERS).flatMapToInt(cls->Arrays.stream(manager.getAppWidgetIds(new ComponentName(c,cls)))).toArray();
+    }
+    static Class<?> type(Context c,int id){
+        AppWidgetProviderInfo info=AppWidgetManager.getInstance(c).getAppWidgetInfo(id);
+        if(info!=null)for(Class<?> cls:PROVIDERS)if(info.provider.equals(new ComponentName(c,cls)))return cls;
+        return null;
+    }
+    static boolean owns(Context c,int id){return type(c,id)!=null;}
     static int page(Context c,int id,int count){return count==0?0:Math.floorMod(WeatherData.prefs(c).getInt(id+"page",0),count);}
     static PendingIntent activity(Context c,int id,Class<?> cls){return PendingIntent.getActivity(c,id,new Intent(c,cls).setData(android.net.Uri.parse("devwidgets://weather/"+id)).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);}
     static PendingIntent action(Context c,int id,String action){return PendingIntent.getBroadcast(c,id,new Intent(c,WeatherWidget.class).setAction(action).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);}
@@ -33,7 +42,10 @@ public class WeatherWidget extends AppWidgetProvider {
         return WeatherModel.condition(data.optInt("code",-1),data.optBoolean("day",true))
             +"\n↑ "+WeatherModel.temperature(data.optDouble("high",Double.NaN))+"   ↓ "+WeatherModel.temperature(data.optDouble("low",Double.NaN));
     }
-    static RemoteViews views(Context c,int id,int w,int h) {
+    static RemoteViews views(Context c,int id,int w,int h,Class<?> provider) {
+        if(provider!=WeatherWidget.class || !WeatherData.prefs(c).getBoolean(id+"classic",false))
+            return PixelWeather.views(c,id,w,h,provider);
+
         List<WeatherData.City> cities=WeatherData.cities(c,id);int page=page(c,id,cities.size());
         String shape=WeatherData.shape(c,id);int[] inset=WeatherLayout.insets(shape,w,h);
         int contentHeight=h-inset[1]*2;boolean narrow=WeatherLayout.narrow(w,h);boolean compact=!narrow&&contentHeight<90;boolean card=!narrow&&!compact;
@@ -71,7 +83,7 @@ public class WeatherWidget extends AppWidgetProvider {
         v.setContentDescription(R.id.weather_city,city.label);
         return v;
     }
-    static void render(Context c,int id){if(owns(c,id))WidgetSizes.update(c,id,(w,h)->views(c,id,w,h));}
+    static void render(Context c,int id){Class<?> cls=type(c,id);if(cls!=null)WidgetSizes.update(c,id,(w,h)->views(c,id,w,h,cls));}
     @Override public void onUpdate(Context c,AppWidgetManager m,int[] ids){for(int id:ids)render(c,id);WeatherJob.schedule(c);WeatherJob.request(c);}
     @Override public void onAppWidgetOptionsChanged(Context c,AppWidgetManager m,int id,Bundle options){render(c,id);}
     @Override public void onDeleted(Context c,int[] ids){for(int id:ids)WeatherData.clear(c,id);}
@@ -80,6 +92,6 @@ public class WeatherWidget extends AppWidgetProvider {
         super.onReceive(c,intent);String action=intent.getAction();int id=intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,-1);
         if((NEXT.equals(action)||PREVIOUS.equals(action))&&owns(c,id)){List<WeatherData.City> cities=WeatherData.cities(c,id);WeatherData.prefs(c).edit().putInt(id+"page",WeatherModel.move(page(c,id,cities.size()),PREVIOUS.equals(action)?-1:1,cities.size())).apply();render(c,id);}
         else if(REFRESH.equals(action)&&owns(c,id))WeatherJob.request(c);
-        else if(Intent.ACTION_BOOT_COMPLETED.equals(action)||Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)){WeatherJob.schedule(c);for(int widget:ids(c))render(c,widget);}
+        else if(getClass()==WeatherWidget.class && (Intent.ACTION_BOOT_COMPLETED.equals(action)||Intent.ACTION_MY_PACKAGE_REPLACED.equals(action))){WeatherJob.schedule(c);for(int widget:ids(c))render(c,widget);}
     }
 }

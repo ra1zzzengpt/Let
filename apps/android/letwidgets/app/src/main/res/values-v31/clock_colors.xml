@@ -5,4 +5,6 @@
     <color name="clock_second">@android:color/system_accent3_600</color>
     <color name="clock_mark">@android:color/system_accent2_300</color>
     <color name="clock_date">@android:color/system_accent2_900</color>
+    <color name="wall_mint">@android:color/system_accent1_100</color>
+    <color name="wall_ice">@android:color/system_accent3_100</color>
 </resources>

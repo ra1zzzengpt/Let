@@ -1,0 +1,7 @@
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="258dp" android:minHeight="48dp"
+    android:minResizeWidth="118dp" android:minResizeHeight="48dp"
+    android:targetCellWidth="4" android:targetCellHeight="1"
+    android:initialLayout="@layout/glance" android:previewLayout="@layout/glance"
+    android:configure="local.monochrome.widget.WeatherSettingsActivity" android:widgetFeatures="reconfigurable|configuration_optional"
+    android:resizeMode="horizontal|vertical" android:updatePeriodMillis="0" android:widgetCategory="home_screen" />

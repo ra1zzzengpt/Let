@@ -17,6 +17,13 @@ final class WeatherModel {
             default:return "Conditions unavailable";
         }
     }
+    static int forecastCount(float width,int available,boolean daily){
+        return Math.min(available,Math.max(3,Math.min(daily?7:6,(int)(width/(daily?52:43)))));
+    }
+    static String hourLabel(int hour,boolean clock24){
+        if(clock24)return hour+":00";
+        return (hour%12==0?12:hour%12)+(hour<12?"a":"p");
+    }
     static boolean stale(long fetched,long now) {return fetched<=0 || now<fetched || now-fetched>90*60*1000L;}
     static int move(int current,int step,int count) {return count<2?0:(int)Math.floorMod((long)current+step,(long)count);}
     static int next(int current,int count) {return move(current,1,count);}

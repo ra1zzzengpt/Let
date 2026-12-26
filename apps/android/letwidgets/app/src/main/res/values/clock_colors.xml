@@ -5,4 +5,6 @@
     <color name="clock_second">#BDE9FC</color>
     <color name="clock_mark">#526458</color>
     <color name="clock_date">#EFF0EC</color>
+    <color name="wall_mint">#A8F5C3</color>
+    <color name="wall_ice">#BDE9FC</color>
 </resources>

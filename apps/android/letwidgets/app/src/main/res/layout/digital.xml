@@ -1,0 +1,5 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/time_root" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:padding="4dp">
+    <TextClock style="@style/ClockLabel" android:id="@+id/digital_date" android:format12Hour="EEE, MMM d" android:format24Hour="EEE, MMM d" />
+    <TextClock style="@style/Digits" android:format12Hour="h:mm" android:format24Hour="HH:mm" />
+    <TextView style="@style/ClockLabel" android:id="@+id/next_alarm" android:visibility="gone" />
+</LinearLayout>

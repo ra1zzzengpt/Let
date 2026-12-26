@@ -43,8 +43,8 @@ final class ClockFace {
             p.setTextSize(19);
             p.setTextSize(19 * Math.min(1, 99 / p.measureText(label)));
             Path arc = new Path();
-            arc.addArc(26, 26, 174, 174, 180, 180);
-            canvas.drawTextOnPath(label, arc, (74 * (float)Math.PI - p.measureText(label)) / 2, 0, p);
+            arc.addArc(22, 22, 178, 178, 180, 180);
+            canvas.drawTextOnPath(label, arc, (78 * (float)Math.PI - p.measureText(label)) / 2, 0, p);
         } else if (style == ClockStyle.Day) {
             Bitmap badge = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888);
             Canvas plate = new Canvas(badge);

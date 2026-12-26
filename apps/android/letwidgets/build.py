@@ -205,7 +205,7 @@ def main():
     with ZipFile(apk) as z:
         assert z.testzip() is None and 'classes.dex' in z.namelist()
     source_archive=dist/'LetWidgets-source.zip'
-    source_files=[ROOT/'README.md',ROOT/'build.py',ROOT/'release.py',ROOT/'.gitignore',ROOT/'CONTRIBUTORS.md',ROOT/'analog-faces.webp']
+    source_files=[ROOT/'README.md',ROOT/'build.py',ROOT/'release.py',ROOT/'.gitignore',ROOT/'CONTRIBUTORS.md',ROOT/'analog-faces.webp',ROOT/'pixel-widgets.webp']
     source_files.extend(p for folder in ('app','tests','tools') for p in (ROOT/folder).rglob('*')
                         if p.is_file() and '__pycache__' not in p.parts and p.suffix not in ('.pyc','.class'))
     with ZipFile(source_archive,'w',ZIP_DEFLATED) as z:

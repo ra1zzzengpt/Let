@@ -12,14 +12,16 @@ spec.loader.exec_module(builder)
 jdk = builder.java_home()
 with tempfile.TemporaryDirectory(prefix='devwidgets-tests-') as out:
     subprocess.run([str(jdk/'bin/javac'), '--release', '8', '-encoding', 'UTF-8', '-d', out,
-        *[str(root/'app/src/main/java/local/monochrome/widget'/name) for name in ('Contributions.java', 'Streak.java', 'MaterialShape.java', 'UserConfig.java', 'WeatherModel.java', 'ClockGeometry.java', 'ClockStyle.java', 'WeatherLayout.java')],
+        *[str(root/'app/src/main/java/local/monochrome/widget'/name) for name in ('Contributions.java', 'Streak.java', 'MaterialShape.java', 'UserConfig.java', 'WeatherModel.java', 'ClockGeometry.java', 'ClockStyle.java', 'WeatherLayout.java', 'StopwatchState.java')],
         str(root/'tests/ClockStyleTest.java'),
+        str(root/'tests/PixelWidgetsTest.java'),
         str(root/'tests/UserConfigTest.java'),
         str(root/'tests/WeatherModelTest.java'),
         str(root/'tests/WeatherLayoutTest.java'),
         str(root/'tests/StreakTest.java'),
         str(root/'tests/MaterialShapeTest.java'),
         str(root/'tests/ContributionsTest.java')], check=True)
+    subprocess.run([str(jdk/'bin/java'), '-cp', out, 'local.monochrome.widget.PixelWidgetsTest'], check=True)
     subprocess.run([str(jdk/'bin/java'), '-cp', out, 'local.monochrome.widget.ClockStyleTest'], check=True)
     subprocess.run([str(jdk/'bin/java'), '-cp', out, 'local.monochrome.widget.ContributionsTest'], check=True)
     subprocess.run([str(jdk/'bin/java'), '-cp', out, 'local.monochrome.widget.UserConfigTest'], check=True)

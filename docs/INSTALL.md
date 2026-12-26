@@ -54,7 +54,9 @@
 
 ## LetWidgets — Android 8+
 
-Установи на телефон [LetWidgets-4.8-standalone.apk](../apps/android/letwidgets/dist/LetWidgets-4.8-standalone.apk), разрешив установку из этого источника, если Android попросит. Открой приложение → **GitHub and server settings** → укажи ник GitHub, адрес сервера и порт → **Save and refresh**. Добавь виджеты через **Виджеты → LetWidgets**. Для Code / Life нажми **Allow Do Not Disturb access** и выдай разрешение.
+**Переход с 4.x:** у 5.0 новый ключ подписи. Сначала экспортируй фото в ZIP за пределы приложения и запиши настройки. Затем удали прежнюю основную версию. Потребуется заново добавить виджеты, указать настройки и импортировать фото. Отдельную 4.9 Preview удалять не нужно.
+
+Установи на телефон [LetWidgets-5.0-standalone.apk](../apps/android/letwidgets/dist/LetWidgets-5.0-standalone.apk), разрешив установку из этого источника, если Android попросит. Открой приложение → **GitHub and server settings** → укажи ник GitHub, адрес сервера и порт → **Save and refresh**. Добавь виджеты через **Виджеты → LetWidgets**. Для Code / Life нажми **Allow Do Not Disturb access** и выдай разрешение.
 
 ## Hyprland, Waybar, Kitty, Fuzzel, Mako
 

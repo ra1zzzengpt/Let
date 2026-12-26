@@ -316,9 +316,11 @@ A floating pill for music controls, focus timers and charging. Tap to expand, sw
 
 <img src="docs/assets/let-mobile.svg" alt="LetWidgets Android showcase: clocks, weather, GitHub, server, streak, Code/Life and Photos" width="100%">
 
-**[LetWidgets 4.8 · Android](apps/android/letwidgets/README.md)** · [Download standalone APK](apps/android/letwidgets/dist/LetWidgets-4.8-standalone.apk) · [4.9 Preview — Material You clocks](apps/android/letwidgets/dist/preview/LetWidgets-4.9-preview.apk)
+**[LetWidgets 5.0 · Android](apps/android/letwidgets/README.md)** · [Download standalone APK](apps/android/letwidgets/dist/LetWidgets-5.0-standalone.apk) · [Light and dark widgets](apps/android/letwidgets/pixel-widgets.webp)
 
-Built with zero third-party dependencies. Pick from **10 Material shapes**, stretch a digital clock into any grid gap, switch analog dials, cycle two weather cities, rotate a private photo frame, monitor **GitHub + Server** or **GitHub streak**, and toggle **Code / Life** Do Not Disturb without touching media volume.
+**New signing certificate:** export photos and note settings before uninstalling 4.x. The separate 4.9 Preview can stay installed.
+
+14 widgets without third-party dependencies. Choose four Material You faces, digital or world clocks, a stopwatch, battery, weather capsule, hourly/weekly forecast and At a glance. Stretch a clock, rotate a private photo frame, monitor GitHub + Server, contributions or streak, and switch Code / Life without changing media volume.
 
 <a id="on-your-phone-and-watch"></a>
 <a id="на-часы-wear-installer-2"></a>

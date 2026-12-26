@@ -21,7 +21,7 @@ import android.widget.Toast;
 
 public class MainActivity extends Activity {
     private final Handler handler = new Handler();
-    private View preview, miniPreview, modePreview, photoPreview, streakPreview, analogPreview, clockPreview, weatherPreview;
+    private View preview, miniPreview, modePreview, photoPreview, streakPreview, analogPreview, clockPreview;
     private int photoPreviewIndex, photoPreviewGeneration;
     private TextView modeStatus;
     private Button access;
@@ -52,7 +52,9 @@ public class MainActivity extends Activity {
         button(root, "Widget shapes", v -> startActivity(new Intent(this, AppearanceActivity.class)));
         text(root, "Pixel-style clocks & weather", 22, "#E0E0E0");
         analogPreview=ClockFace.analog(this, ClockStyle.Scallop, ClockStyle.Scallop.shape).apply(this,root);
-        root.addView(analogPreview,new LinearLayout.LayoutParams(dp(190),dp(190)));
+        LinearLayout.LayoutParams dialParams=new LinearLayout.LayoutParams(dp(190),dp(190));
+        dialParams.gravity=android.view.Gravity.CENTER_HORIZONTAL;
+        root.addView(analogPreview,dialParams);
         button(root, "Add analog clock", v -> pin(PixelClockWidget.class));
         text(root, "Material You: Scallop, Numeral, Day and Clover. Tap any clock to open alarms; customize it under Widget shapes.",14,"#A0A0A0");
         clockPreview=getLayoutInflater().inflate(R.layout.ios_clock,root,false);
@@ -62,22 +64,30 @@ public class MainActivity extends Activity {
         analogPreview.setOnClickListener(v->startActivity(new Intent(this,AlarmActivity.class)));
         button(root, "Add stretch clock", v -> pin(IosClockWidget.class));
         text(root, "Let Display: light, open numerals with fine strokes and round punctuation. Drag the handles to change height and width. No date. Transparent or shaped background.",14,"#A0A0A0");
-        weatherPreview=getLayoutInflater().inflate(R.layout.weather_widget,root,false);
-        root.addView(weatherPreview,new LinearLayout.LayoutParams(dp(180),dp(180)));
-        ((ImageView)weatherPreview.findViewById(R.id.weather_surface)).setImageBitmap(WidgetAppearance.surface("Rounded",360,360));
-        ((TextView)weatherPreview.findViewById(R.id.weather_city)).setText("Saint Petersburg");
-        ((TextView)weatherPreview.findViewById(R.id.weather_temp)).setText("-12°");
-        ((TextView)weatherPreview.findViewById(R.id.weather_detail)).setText("Partly cloudy\n↑ -8°   ↓ -15°");
-        ((TextView)weatherPreview.findViewById(R.id.weather_status)).setText("09:41");
-        ((ImageView)weatherPreview.findViewById(R.id.weather_icon)).setImageBitmap(WeatherArt.icon(this,2,true));
-        try {
-            org.json.JSONArray hours=new org.json.JSONArray();int[] temps={-12,-11,-10,-9,-10,-12};
-            for(int i=0;i<temps.length;i++){org.json.JSONObject item=new org.json.JSONObject();item.put("h",10+i);item.put("temp",temps[i]);item.put("code",i<2?2:3);item.put("day",true);hours.put(item);}
-            ImageView strip=weatherPreview.findViewById(R.id.weather_strip);strip.setImageBitmap(WeatherArt.strip(this,hours,dp(160),dp(38)));strip.setVisibility(View.VISIBLE);
-        } catch(Exception ignored) {}
-        text(root,"Weather · 2 × 2 card preview · sample data",13,"#A0A0A0");
-        button(root, "Add Material weather", v -> pin(WeatherWidget.class));
-        text(root, "After adding, tap Choose a city. Select one or two cities per widget. Fits a narrow 1 × 2 column, a horizontal 2 × 1 strip or a larger card. Invisible left/right quarters switch cities, just like Photos. Tap the middle to open weather.",14,"#A0A0A0");
+        addLive(root,new DigitalWidget().views(this,0,300,130),130,"Digital clock",DigitalWidget.class);
+        text(root,"Resize vertically to stack hours and minutes. Tap the time to open alarms.",14,"#A0A0A0");
+        addLive(root,new WorldWidget().views(this,0,300,195),195,"World clock",WorldWidget.class);
+        text(root,"Tap your world clock to select up to four time zones.",14,"#A0A0A0");
+        View stopwatch=new StopwatchWidget().views(this,0,172,172).apply(this,root);
+        root.addView(stopwatch,dialParams);
+        button(root,"Add stopwatch",v->pin(StopwatchWidget.class));
+        addLive(root,new BatteryWidget().views(this,0,300,78),78,"Battery",BatteryWidget.class);
+        text(root,"Weather · sample data",20,"#E0E0E0");
+        org.json.JSONObject sample=PixelWeather.sample();
+        ImageView capsule=new ImageView(this);
+        capsule.setImageBitmap(PixelWeather.draw(this,168,168,"London",sample,true));
+        root.addView(capsule,dialParams);
+        button(root,"Add current weather",v->pin(ConditionsWidget.class));
+        ImageView forecast=new ImageView(this);
+        forecast.setImageBitmap(PixelWeather.draw(this,320,230,"London",sample,false));
+        root.addView(forecast,new LinearLayout.LayoutParams(-1,dp(230)));
+        button(root,"Add weather forecast",v->pin(WeatherWidget.class));
+        View glance=getLayoutInflater().inflate(R.layout.glance,root,false);
+        ((ImageView)glance.findViewById(R.id.weather_icon)).setImageBitmap(WeatherArt.icon(this,2,true));
+        ((TextView)glance.findViewById(R.id.weather_temp)).setText("18°   ·   London");
+        root.addView(glance,new LinearLayout.LayoutParams(-1,dp(76)));
+        button(root,"Add at a glance",v->pin(GlanceWidget.class));
+        text(root,"Tap the temperature to choose a city. Resize forecast for hourly and daily outlooks. Tap either edge to switch between two cities. Open-Meteo · °C.",14,"#A0A0A0");
         text(root, "Photos · 2 × 2 and larger", 18, "#E0E0E0");
         text(root, "Your photos in soft clock-inspired shapes. Monochrome, automatic rotation and an archive of your originals.", 14, "#A0A0A0");
         photoPreview = getLayoutInflater().inflate(R.layout.photo_widget, root, false);
@@ -130,6 +140,11 @@ public class MainActivity extends Activity {
         text(root, "Code suppresses notification sounds, vibration and visual interruptions. Music, videos, games, alarms and calls remain allowed. Code and Life never change volume sliders or the ringer setting. Allow Do Not Disturb access once, then tap Code.", 14, "#A0A0A0");
         text(root, "Life turns off this app's notification suppression. Other Android modes and DND bypass exceptions remain controlled by Android. If version 4.0 previously muted your audio, restore volume with Android's volume controls; this version does not adjust it.", 14, "#A0A0A0");
         text(root, "GitHub calendars refresh about every 30 minutes; Android may delay updates to save battery. Manual refresh has a 15-second cooldown. Server checks only open a TCP connection to your configured endpoint, without logging in. An open port does not guarantee service health. No ads or analytics.", 13, "#A0A0A0");
+    }
+    private void addLive(LinearLayout root,android.widget.RemoteViews views,int height,String name,Class<?> cls){
+        View preview=views.apply(this,root);
+        root.addView(preview,new LinearLayout.LayoutParams(-1,dp(height)));
+        button(root,"Add "+name,v->pin(cls));
     }
     private void pin(Class<?> provider) {
         AppWidgetManager manager = AppWidgetManager.getInstance(this);

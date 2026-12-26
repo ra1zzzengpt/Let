@@ -1,0 +1,26 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/time_root" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:padding="4dp">
+    <LinearLayout android:id="@+id/world_row0" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:baselineAligned="false">
+        <LinearLayout android:id="@+id/zone0" android:orientation="vertical" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center" android:padding="3dp">
+            <TextView style="@style/ClockLabel" android:id="@+id/place0" android:text="London" />
+            <TextClock style="@style/Digits" android:id="@+id/time0" android:timeZone="Europe/London" android:format12Hour="h:mm" android:format24Hour="HH:mm" />
+            <TextClock style="@style/ClockLabel" android:id="@+id/day0" android:format12Hour="a / EEE" android:format24Hour="EEE" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/zone1" android:orientation="vertical" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center" android:padding="3dp">
+            <TextView style="@style/ClockLabel" android:id="@+id/place1" android:text="Paris" />
+            <TextClock style="@style/Digits" android:id="@+id/time1" android:timeZone="Europe/Paris" android:format12Hour="h:mm" android:format24Hour="HH:mm" />
+            <TextClock style="@style/ClockLabel" android:id="@+id/day1" android:format12Hour="a / EEE" android:format24Hour="EEE" />
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/world_row1" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:baselineAligned="false">
+        <LinearLayout android:id="@+id/zone2" android:orientation="vertical" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center" android:padding="3dp">
+            <TextView style="@style/ClockLabel" android:id="@+id/place2" android:text="Tokyo" />
+            <TextClock style="@style/Digits" android:id="@+id/time2" android:timeZone="Asia/Tokyo" android:format12Hour="h:mm" android:format24Hour="HH:mm" />
+            <TextClock style="@style/ClockLabel" android:id="@+id/day2" android:format12Hour="a / EEE" android:format24Hour="EEE" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/zone3" android:orientation="vertical" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center" android:padding="3dp">
+            <TextView style="@style/ClockLabel" android:id="@+id/place3" android:text="Sydney" />
+            <TextClock style="@style/Digits" android:id="@+id/time3" android:timeZone="Australia/Sydney" android:format12Hour="h:mm" android:format24Hour="HH:mm" />
+            <TextClock style="@style/ClockLabel" android:id="@+id/day3" android:format12Hour="a / EEE" android:format24Hour="EEE" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

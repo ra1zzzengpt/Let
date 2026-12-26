@@ -8,12 +8,15 @@ import sys
 import tempfile
 import time
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
+
+import cairo
 
 ROOT = Path(__file__).resolve().parents[1] / 'config'
 sys.path.insert(0, str(ROOT / 'hypr'))
 import record
 import clip_media as media
+import clips
 
 
 class RecordingTests(unittest.TestCase):
@@ -26,15 +29,55 @@ class RecordingTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 record.output(monitors, area)
 
-    def test_sound_is_opt_in_and_never_uses_default_microphone(self):
+    def test_audio_and_microphone_commands_and_prefs(self):
         with patch.object(record.subprocess, 'check_output', return_value='output\n') as pactl:
-            silent = record.command('video.mkv', 'Main', '', False)
+            silent = record.command('video.mkv', 'Main', '', False, False)
             pactl.assert_not_called()
+            self.assertIn('--no-dmabuf', silent)
             self.assertNotIn('-g', silent)
             self.assertFalse(any(arg.startswith('--audio') for arg in silent))
-            args = record.command('video.mkv', 'Main', '0,0 80x80', True)
+            args = record.command('video.mkv', 'Main', '0,0 80x80', True, False)
             self.assertIn('--audio=output.monitor', args)
             self.assertEqual(args[args.index('-g') + 1], '0,0 80x80')
+        with patch.object(record.subprocess, 'check_output', return_value='alsa_input.mic\n'):
+            mic_only = record.command('video.mkv', 'Main', '', False, True)
+            self.assertIn('--audio=alsa_input.mic', mic_only)
+        # Never treat a sink monitor as a physical microphone.
+        with patch.object(record.subprocess, 'check_output', return_value='output.monitor\n'):
+            self.assertIsNone(record.default_microphone())
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, XDG_STATE_HOME=tmp):
+            self.assertEqual(record.load_prefs(), {'audio': True, 'mic': True})
+            record.save_prefs(audio=True, mic=False)
+            self.assertEqual(record.load_prefs(), {'audio': True, 'mic': False})
+
+    @unittest.skipUnless(shutil.which('ffmpeg') and shutil.which('ffprobe'), 'FFmpeg needed')
+    def test_merge_mic_combines_system_audio_and_microphone(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            vid = root / 'rec.mkv'
+            mic = root / 'mic.flac'
+            subprocess.run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=s=320x240:r=30:d=1',
+                            '-f', 'lavfi', '-i', 'sine=f=440:d=1', '-c:v', 'libx264', '-c:a', 'aac', str(vid)], check=True)
+            subprocess.run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'sine=f=880:d=1',
+                            '-ac', '2', '-ar', '48000', '-c:a', 'flac', str(mic)], check=True)
+            self.assertTrue(record.merge_mic(vid, mic))
+            self.assertFalse(mic.exists())
+            probed = media.probe(vid)
+            self.assertTrue(probed.audio)
+            self.assertEqual((probed.width, probed.height), (320, 240))
+
+    def test_videos_falls_back_to_home_videos_when_xdg_returns_home(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            fake_home = Path(tmp)
+            with patch.object(record.Path, 'home', return_value=fake_home), \
+                 patch.object(record.subprocess, 'check_output', return_value=str(fake_home) + '\n'):
+                target = record.videos('Recordings')
+                self.assertEqual(target, fake_home / 'Videos' / 'Recordings')
+                self.assertTrue(target.is_dir())
+            custom = fake_home / 'Media'
+            with patch.object(record.Path, 'home', return_value=fake_home), \
+                 patch.object(record.subprocess, 'check_output', return_value=str(custom) + '\n'):
+                self.assertEqual(record.videos('Recordings'), custom / 'Recordings')
 
     def test_cancel_selection_and_stop_when_idle(self):
         with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, XDG_RUNTIME_DIR=tmp), \
@@ -117,6 +160,27 @@ class VideoTests(unittest.TestCase):
                 self.assertEqual((result.width, result.height), (200, 150))
                 self.assertEqual(result.audio, name == 'clip.mp4')
             self.assertEqual(source.read_bytes(), original)
+
+    @unittest.skipUnless(shutil.which('ffmpeg') and shutil.which('ffprobe'), 'FFmpeg needed')
+    def test_ffmpeg_preview_decodes_non_black_frame_and_gst_check_guards_missing_demuxer(self):
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / 'bright.mkv'
+            subprocess.run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=orange:s=320x240:r=30:d=1',
+                            '-c:v', 'libx264', '-pix_fmt', 'yuv420p', str(source)], check=True, timeout=15)
+            video = media.probe(source)
+            size = media.preview_size(video, max_width=160, max_height=120)
+            self.assertEqual(size, (160, 120))
+            buf = media.decode_frame(video, 0.2, size)
+            self.assertIsNotNone(buf)
+            self.assertEqual(len(buf), 160 * 120 * 4)
+            # Orange frame has strong non-zero R/G channels (not a black screen).
+            self.assertGreater(sum(buf[:400]), 10000)
+            surf = cairo.ImageSurface.create_for_data(buf, cairo.FORMAT_ARGB32, *size)
+            self.assertEqual((surf.get_width(), surf.get_height()), size)
+            if clips.Gst is not None:
+                clips.Gst.init(None)
+                with patch.object(clips.Gst.ElementFactory, 'find', side_effect=lambda name: None if name == 'matroskademux' else Mock()):
+                    self.assertFalse(clips.gst_supported(source))
 
 
 if __name__ == '__main__':

@@ -75,6 +75,15 @@ LEGACY = {
     },
     'waybar/vibe_sfx.py': {'d9037e74d5be97c31dbf8214d3670d95a1ebd2d51643c54046e8cc745358fe32'},
     'hypr/config/settings.lua': {'3b70bb1dc90a9108ac59a9e9fb8b941cce7ffa327b5d6deff12d37035805f786'},
+    'hypr/record.py': {
+        '9984147b6bffb1649d229c7f7231f136e3536ba189e0a580a328a040c009f42f',
+        '5d14a8f53a3af60724adca8db46a6b7da111ecb1844412be10efb3c097f41790',
+    },
+    'hypr/clip_media.py': {'2feb58cbd353ba0de3299dbd1a63738b77b67328e8adc1d9dc1ecae39d496cc8'},
+    'hypr/clips.py': {
+        'b369e34ad53ed3613412fe054976ffb533ef44197931398a9b9f4b1dafc1d499',
+        'a1b9a8d88b6d5631792369c435964ebcfa605eb19f4cbe73a0d6eaca185e4bb2',
+    },
     'waybar/media_popup.py': {
         '3b16cf8e68346cc20c369ac831f03a401e2243e3298b72772af3fd6c38803f24',
         '633c5002dc4b256c6d5b807a791eb00431afe8779caed0205c36ad28cb041adc',

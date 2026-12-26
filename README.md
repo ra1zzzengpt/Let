@@ -101,7 +101,7 @@ Open **Settings → About → About System**. Drag to orbit, scroll to zoom, sel
 
 The desktop set uses separate raymarching shaders. Inspect the dual-fan shroud, CPU contacts, DIMM slots, PCIe connectors and drive heatsink.
 
-[MSI RTX 5060 Ventus 2X](dots/hyprland/config/waybar/gpu.frag) · [Intel Core i5-12400F](dots/hyprland/config/waybar/cpu.frag) · [Gigabyte H610M K](dots/hyprland/config/waybar/mobo.frag) · [DDR4 DIMMs](dots/hyprland/config/waybar/ram.frag) · [XPG GAMMIX S11 Pro](dots/hyprland/config/waybar/storage.frag)
+[MSI RTX 5060 Ventus 2X](dots/hyprland/config/waybar/gpu.frag) · [Intel Core i5-12400F](dots/hyprland/config/waybar/cpu.frag) · [Gigabyte H610M K](dots/hyprland/config/waybar/mobo.frag) · [Kingston FURY Beast DDR4](dots/hyprland/config/waybar/ram.frag) · [XPG GAMMIX S11 Pro](dots/hyprland/config/waybar/storage.frag)
 
 ### Laptop · Huawei FLMH-XX
 

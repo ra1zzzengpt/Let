@@ -35,8 +35,8 @@ MODELS = (
      (('Heat spreader', 1), ('PCB & SMD', 2), ('LGA pads', 3))),
     ('mobo', 'Board', 'widgets', (-0.34, 0.42, 0.96), 'drive-harddisk-symbolic',
      (('CPU socket', 1), ('DDR4 DIMM', 2), ('PCIe & M.2', 3), ('VRM & chipset', 4), ('I/O & SATA', 5))),
-    ('ram', 'RAM', 'system', (0.51, 0.49, 1.04), 'media-flash-symbolic',
-     (('Heatspreader', 1), ('Accent bar', 2), ('DDR4 pins', 3))),
+    ('ram', 'RAM', 'system', (0.34, 0.38, 1.08), 'media-flash-symbolic',
+     (('Heatspreader', 1), ('Cooling fins', 2), ('DDR4 pins', 3))),
     ('storage', 'Storage', 'backups', (0.50, 0.87, 1.06), 'drive-harddisk-solidstate-symbolic',
      (('Heatsink', 1), ('M-key gold', 2), ('PCB & notch', 3))),
 )
@@ -50,7 +50,7 @@ INSPECT_VIEWS = {
     'cpu': {1: (0., 1.40, 1.16), 2: (.32, .62, 1.16), 3: (.06, -1.40, 1.16)},
     'mobo': {1: (0., .12, 1.22), 2: (.55, .28, 1.08), 3: (-.15, -.4, 1.07),
              4: (-.38, .68, 1.06), 5: (-1.02, .10, 1.1)},
-    'ram': {1: (.12, .14, 1.10), 2: (.46, .95, 1.10), 3: (.20, -.58, 1.10)},
+    'ram': {1: (.04, .08, 1.12), 2: (.38, .98, 1.10), 3: (.10, -.36, 1.10)},
     'storage': {1: (.14, 1.22, 1.10), 2: (-.56, .72, 1.05), 3: (.14, -1.19, 1.09)},
 }
 

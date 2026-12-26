@@ -1,124 +1,159 @@
-// Dual-channel DDR4 DIMM performance memory kit — sculpted two-tone anodized aluminum heatspreaders.
-// X = length, Y = height, Z = thickness (paired staggered modules).
+// Kingston FURY Beast DDR4 pair. Dimensions in mm from the KF432C16BB/16 drawing:
+// 133.35 x 34 x 7.2 including the stamped black aluminium heat spreaders.
 const float crop = .5, offsetY = 0.;
-const float SPREADER = 1., DIFFUSER = 2., PCB = 3., GOLD = 4., TRIM = 5., CHIP = 6., SMD = 7.;
+const float SPREADER = 1., FINS = 2., PCB = 3., GOLD = 4., RELIEF = 5., CHIP = 6.;
+const float mm = .013;
+const vec3 stagger = vec3(-.018, -.137, .155);
 
 float box3(vec3 p, vec3 b, float r) {
     vec3 d = abs(p) - b + r;
     return min(max(d.x, max(d.y, d.z)), 0.) + length(max(d, 0.)) - r;
 }
 
+// Coordinates from the lower left of the face. Mirror the stamp, not the PCB key.
+vec2 face(vec3 p) {
+    return vec2(66.675 + (p.z < 0. ? -p.x : p.x), p.y + 17.);
+}
+
 void addStick(inout vec2 hit, vec3 p) {
-    // 1. Multi-faceted brushed dark-aluminum heatspreader body.
-    float shell = box3(p - vec3(0., .032, 0.), vec3(.868, .212, .044), .014);
-    // Angular stepped crown notches framing the top light diffuser.
-    float cutTop = box3(vec3(abs(p.x) - .33, p.y - .244, p.z), vec3(.076, .034, .064), .009);
-    float cutOuter = box3(vec3(abs(p.x) - .76, p.y - .236, p.z), vec3(.062, .028, .064), .009);
-    shell = max(shell, -min(cutTop, cutOuter));
-    // Sculpted horizontal & angled geometric ventilation channels on both faces.
-    float groove1 = box3(vec3(p.x, p.y - .032, abs(p.z) - .044), vec3(.70, .013, .010), .004);
-    float groove2 = box3(vec3(abs(p.x) - .46, p.y - .132, abs(p.z) - .044), vec3(.145, .010, .009), .003);
-    float diagSlot = box3(vec3(abs(p.x) - .23 + (p.y - .09) * .55, p.y - .09, abs(p.z) - .044), vec3(.012, .065, .010), .003);
-    shell = max(shell, -min(min(groove1, groove2), diagSlot));
-    // Side retention cutouts matching DIMM latches.
-    float sideNotch = box3(vec3(abs(p.x) - .868, p.y + .062, p.z), vec3(.024, .028, .054), .006);
-    shell = max(shell, -sideNotch);
-    add(hit, shell, SPREADER);
-
-    // 2. Contrasting machined gunmetal-silver armor wings & diamond-cut centerpiece badge.
-    float centerPlate = box3(vec3(p.x, p.y - .098, abs(p.z) - .043), vec3(.185, .042, .008), .005);
-    float sideWing = box3(vec3(abs(p.x) - .59, p.y - .085, abs(p.z) - .042), vec3(.115, .054, .008), .005);
-    float lowerRail = box3(vec3(p.x, p.y + .065, abs(p.z) - .042), vec3(.72, .018, .007), .004);
-    add(hit, min(centerPlate, min(sideWing, lowerRail)), TRIM);
-
-    // 3. Frosted translucent top diffuser bar with precision metallic end-caps & light-guide slots.
-    float bar = box3(p - vec3(0., .250, 0.), vec3(.822, .020, .028), .010);
-    // Subtle translucent light-guide side peek windows below the top crown.
-    float peek = box3(vec3(abs(p.x) - .33, p.y - .225, p.z), vec3(.062, .014, .036), .005);
-    add(hit, min(bar, peek), DIFFUSER);
-    add(hit, box3(vec3(abs(p.x) - .824, p.y - .250, p.z), vec3(.024, .022, .032), .006), TRIM);
-
-    // 4. Internal BGA DRAM silicon ICs visible in the side seam between spreader plates.
-    float chipRow = max(box3(p - vec3(0., -.08, 0.), vec3(.78, .068, .026), .004),
-                        abs(mod(p.x + .09, .18) - .09) - .072);
-    add(hit, chipRow, CHIP);
-
-    // 5. Authentic DDR4 slightly arched bottom PCB + key notch + miniature SMD resistor bank.
-    float arch = .012 * (1. - min(1., p.x * p.x / .68));
-    float pcb = box3(p + vec3(0., .192 + arch, 0.), vec3(.834, .058, .015), .006);
-    float notch = box3(p + vec3(-.042, .240, 0.), vec3(.022, .038, .032), .004);
-    float endNotch = box3(vec3(abs(p.x) - .834, p.y + .155, p.z), vec3(.022, .022, .032), .005);
-    pcb = max(pcb, -min(notch, endNotch));
-    add(hit, pcb, PCB);
-
-    // Tiny decoupling SMD resistors aligned along the exposed PCB above the gold fingers.
-    if (abs(p.x) < .78 && p.y < -.13 && p.y > -.19) {
-        float rx = mod(p.x + .045, .090) - .045;
-        add(hit, box3(vec3(rx, p.y + .162 + arch, abs(p.z) - .017), vec3(.011, .007, .005), .0015), SMD);
+    float bound = box3(p, vec3(66.675, 17., 3.6), 0.);
+    if (bound > hit.x) return;
+    if (bound > 3.) {
+        add(hit, bound, SPREADER);
+        return;
     }
+    vec2 f = face(p);
+    float x = f.x, y = f.y, z = abs(p.z);
 
-    // 6. Crisp 288-pin gleaming gold edge connector fingers.
-    float pins = max(pcb - .0025, abs(p.y + .216 + arch) - .030);
-    add(hit, max(pins, abs(p.z) - .0175), GOLD);
+    // DDR4: shallow ramps at the ends of the contact edge, offset key and two
+    // latch recesses per end. Eight packages sit between the card and front plate.
+    float edge = .65 * clamp((abs(p.x) - 24.) / 10., 0., 1.);
+    float pcb = box3(vec3(p.x, y - 15.625, p.z), vec3(66.675, 15.625, .68), .22);
+    float key = rounded(vec2(p.x + 5.6, y - 1.), vec2(.78, 2.8), .74);
+    float latch = rounded(vec2(abs(p.x) - 66.675, abs(y - 12.8) - 3.3), vec2(2.1, 1.5), .58);
+    pcb = max(max(pcb, edge - y), -min(key, latch));
+    add(hit, pcb, PCB);
+    // Two banks of 67 and 77 contacts per face, at 0.85 mm pitch.
+    float banks = min(abs(p.x + 35.275) - 28.475, abs(p.x - 31.025) - 32.725);
+    float fingers = max(max(pcb - .12, banks), max(y - 3.1, edge + .16 - y));
+    add(hit, fingers, GOLD);
+    float chip = abs(p.x) - 25.;
+    chip -= 10.5 * clamp(round(chip / 10.5), 0., 3.);
+    add(hit, box3(vec3(chip, y - 12.8, p.z - 1.55), vec3(4.65, 6.6, .94), .24), CHIP);
+
+    // Folded side plates with six recessed, angled vents under the lettering.
+    float plate = box3(vec3(p.x, y - 18.4, z - 2.37), vec3(63.25, 12.84, .77), .36);
+    float bevel = .64 * (x + 1.20 * y);
+    float rib = max(abs(bevel - 65.85) - .53, y - 24.35);
+    float groove = max(abs(bevel - 64.4) - .34, y - 23.35);
+    float slots = x - 96.8;
+    slots -= 4.68 * clamp(round(slots / 4.68), 0., 5.);
+    float vent = rounded(turn(.69) * vec2(slots, y - 14.05), vec2(2.05, .53), .52);
+    plate = max(plate, -max(min(vent, groove), 2.48 - z));
+    add(hit, plate, SPREADER);
+
+    // Raised BEAST field, three diagonal teeth along the skirt and a lower lip.
+    float field = max(10.55 - y, min(25.85 - y, 67.15 - bevel));
+    field = max(field, min(x - 112., y - 27.05));
+    float tooth = bevel - 73.4;
+    tooth -= 6.96 * clamp(round(tooth / 6.96), 0., 2.);
+    float skirt = max(abs(tooth) - 2., y - 9.1);
+    float lip = max(max(9. - x, bevel - 60.25), y - 7.55);
+    float stamp = min(min(field, rib), min(skirt, lip));
+    stamp = max(stamp, max(-vent, 2.85 - z));
+    add(hit, max(stamp, max(plate - .46, z - 3.6)), RELIEF);
+
+    // Four swept fins, a sloping central spine and the short right-hand cap.
+    float u = x + .70 * (y - 34.);
+    float fin = u - 11.;
+    fin -= 6.16 * clamp(round(fin / 6.16), 0., 3.);
+    float crown = max(max(4.8 - x, u - 35.8), abs(y - 32.) - 2.);
+    crown = max(crown, min(abs(fin) - 1.27, y - 33.12));
+    float spine = max(max(59.4 - u, u - 111.3), max(29.05 - y, y - 32.25 - .03 * (x - 60.)));
+    float cap = max(abs(u - 119.4) - 7.55, abs(y - 31.5) - 2.5);
+    float top = min(min(crown, spine), cap);
+    float blades = max(abs(fin) - 1.26, abs(y - 31.2) - 2.8);
+    top = min(max(top, z - 3.38), max(blades, z - 3.6));
+    add(hit, max(top, .14 - z), FINS);
 }
 
 vec2 model(vec3 p) {
     vec2 hit = vec2(1e4, SPREADER);
-    addStick(hit, p - vec3(-.022, .072, .148));
-    addStick(hit, p - vec3(.022, -.072, -.148));
-    hit.x *= .84;
+    addStick(hit, (p - stagger) / mm);
+    addStick(hit, (p + stagger) / mm);
+    hit.x *= mm * .80;
     return hit;
+}
+
+// Silver FURY lettering. Shear the strokes together, then cut the pointed tails.
+float fury(vec2 p) {
+    p.x += .40 * p.y;
+    float f = min(rounded(p - vec2(4.85, .98), vec2(4.85, .98), .32),
+                  rounded(p - vec2(7.12, 4.05), vec2(2.56, .92), .25));
+    f = min(f, max(abs(p.x - 5.42) - 1.22, max(.8 - p.y, p.y + .40 * p.x - 11.3)));
+    f = max(f, p.y - p.x - .12);
+    f = min(f, max(abs(p.x - 3.) - .6, max(abs(p.y - 6.35) - 3.32, p.x - p.y + .65)));
+    float u = rounded(p - vec2(14., 3.15), vec2(3.78, 3.15), .52);
+    u = max(u, -rounded(p - vec2(14., 1.5), vec2(1.69, 2.72), .28));
+    float r = rounded(p - vec2(22.84, 2.63), vec2(4.32, 2.46), .53);
+    r = max(r, -rounded(p - vec2(22.88, 2.65), vec2(2.19, .61), .18));
+    r = min(r, rounded(p - vec2(19.57, 3.33), vec2(1.05, 3.33), .24));
+    r = max(r, -rounded(p - vec2(21.38, 5.), vec2(.78, 1.98), .15));
+    r = min(r, max(abs(.65 * p.x - .76 * p.y - 12.1) - .92, max(4. - p.y, p.x - 28.8)));
+    float y = rounded(p - vec2(32.18, 2.55), vec2(4.18, 2.55), .42);
+    y = max(y, -rounded(p - vec2(32.18, 1.05), vec2(2.03, 2.15), .28));
+    y = min(y, max(abs(p.x - 31.6) - 1.2, max(4.8 - p.y, p.y - .65 * (p.x - 32.8) - 9.95)));
+    y = min(y, rounded(p - vec2(33.84, 7.9), vec2(.64, 2.25), .32));
+    return min(min(f, u), min(r, y));
+}
+
+// Compact lettering on the smaller badges, five rows packed per glyph.
+float lettering(vec2 p, int count, float width) {
+    const int glyphs[17] = int[17](
+        0x5bad, 0x2492, 0x5f6d, 0x796f, 0x79cf, 0x7492, 0x7b6f, 0x5f6d, // KINGSTON
+        0x6bae, 0x79a7, 0x2bed, 0x79cf, 0x7492,                         // BEAST
+        0x6b6e, 0x6b6e, 0x6bad, 0x5bc9);                               // DDR4
+    if (p.x < 0. || p.y < 0. || p.x >= float(count) || p.y >= 5.) return 0.;
+    int start = count == 8 ? 0 : count == 5 ? 8 : 13;
+    int col = int(fract(p.x) / width * 3.);
+    if (col > 2) return 0.;
+    return float((glyphs[start + int(p.x)] >> (14 - int(p.y) * 3 - col)) & 1);
+}
+
+float badges(vec2 f) {
+    if (f.x < 55.) {
+        float aa = clamp(.75 / (mm * zoom * min(view.x, view.y)), .06, .36);
+        float logo = 1. - smoothstep(-aa, aa, fury(vec2(f.x - 17.4, 22.0 - f.y)));
+        return max(logo, lettering(vec2(f.x - 17., 24.94 - f.y) / vec2(2.48, .37), 8, .54));
+    }
+    float dy = 22. - f.y;
+    float beast = lettering(vec2((f.x - 96. + .30 * dy) / 4.38, dy / .71), 5, .88);
+    return max(beast, lettering(vec2(f.x - 117., 31.45 - f.y) / vec2(2.42, .53), 4, .80));
 }
 
 void finishMaterial(float id, vec3 p, float grain, float gloss, float rim, float light,
                     inout vec3 base, inout float shine) {
-    // 1 = heatspreader, 2 = top diffuser, 3 = gold edge connector.
-    bool highlighted = (feature == 1. && (id == SPREADER || id == TRIM))
-                    || (feature == 2. && id == DIFFUSER)
-                    || (feature == 3. && id == GOLD);
-    if (highlighted) {
-        base = mix(accent, vec3(1.), .32) * (.56 + .56 * light);
-        shine = .45 * gloss + .68 * rim;
+    p = (p - sign(p.z) * stagger) / mm;
+    if (id == PCB || id == CHIP) {
+        base = vec3(.056, .060, .067) * (.5 + .75 * light);
+        shine = .18 * gloss + .22 * rim;
         return;
     }
-
-    // Register the millwork to each staggered module, including the rear face.
-    p -= sign(p.z) * vec3(-.022, .072, .148);
-    if (id == SPREADER) {
-        float brush = fract(sin(p.x * 240.) * 43758.5453) - .5;
-        base = vec3(.175, .185, .208) * (.48 + .82 * light + .05 * brush + .035 * grain);
-        shine = .52 * gloss + .52 * rim;
-        vec2 vent = vec2(abs(p.x) - .34 + .45 * p.y, p.y - .046);
-        vent.x -= .035 * clamp(round(vent.x / .035), -3., 3.);
-        float slot = smoothstep(-.002, .002, rounded(vent, vec2(.008, .056), .007));
-        base *= .16 + .84 * slot;
-        shine *= slot;
-    } else if (id == TRIM) {
-        // Machined gunmetal-silver contrast accents catching studio highlights.
-        float brush = fract(sin(p.x * 300.) * 43758.5453) - .5;
-        base = vec3(.48, .50, .55) * (.50 + .80 * light + .05 * brush);
-        shine = .80 * gloss + .58 * rim;
-        // Inlaid opposing chevrons on the central plate.
-        float v = abs(p.x) + .62 * abs(p.y - .098);
-        float ink = 1. - smoothstep(.005, .009, abs(abs(v - .086) - .024));
-        if (abs(p.y - .098) < .031) base = mix(base, accent * .4, ink);
-    } else if (id == DIFFUSER) {
-        // Frosted acrylic lightbar with smooth multi-zone internal diffusion.
-        float wave = .86 + .14 * cos(p.x * 9.5);
-        base = mix(accent, vec3(1.), .34) * wave * (.86 + .36 * light);
-        shine = .56 * gloss + .72 * rim;
-    } else if (id == CHIP) {
-        base = vec3(.062, .066, .074) * (.46 + .72 * light);
-        shine = .22 * gloss + .24 * rim;
-    } else if (id == SMD) {
-        base = vec3(.60, .44, .26) * (.50 + .72 * light);
-        shine = .46 * gloss + .28 * rim;
-    } else if (id == PCB) {
-        base = vec3(.055, .105, .088) * (.48 + .74 * light + .05 * grain);
-        shine = .22 * gloss + .26 * rim;
-    } else if (id == GOLD) {
-        float pads = 1. - smoothstep(.27, .45, abs(fract(p.x * 88.) - .5));
-        base = mix(vec3(.08, .12, .10), vec3(.96, .77, .30), pads) * (.50 + .74 * light);
-        shine = .82 * gloss + .48 * rim;
+    if (id == GOLD) {
+        float pitch = (63.75 - abs(p.x)) / .85;
+        float pads = 1. - smoothstep(.25, .49, abs(fract(pitch) - .5));
+        vec3 gold = feature == 3. ? mix(accent, vec3(1.), .4) : vec3(1., .73, .28);
+        base = mix(vec3(.09), gold, pads) * (.62 + .75 * light);
+        shine = .75 * gloss + .48 * rim;
+        return;
+    }
+    float metal = id == FINS ? .275 : id == RELIEF ? .225 : .156;
+    base = vec3(.94, .97, 1.) * metal * (.54 + .85 * light + .14 * grain);
+    shine = .39 * gloss + .48 * rim;
+    if (feature == (id == FINS ? 2. : 1.)) base = accent * (.26 + metal + .36 * light);
+    if (abs(p.z) > 3.) {
+        float ink = badges(face(p));
+        base = mix(base, vec3(.89, .91, .94) * (.80 + .34 * light), ink);
+        shine += ink * .38 * gloss;
     }
 }

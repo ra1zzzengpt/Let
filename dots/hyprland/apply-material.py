@@ -37,6 +37,7 @@ LEGACY = {
         'e207e55d043a7f250e0c81980f78114f52da052b1ea79277ffcd3a9e650014c1',
     },
     'hypr/material/system_overview.py': {
+        '1e2375768623ab2671f00c4a78333f82a3ad9f54b7584e08fcf310d7543f05ae',
         'e942e9320c2648d2ef6815a07f4b069520c3570688fc7d5a8d81c2fd0922ae31',
         '09f7524f4fa8627a249eca1968d923ea2d3eccdc57e1279963e4539baa19aa23',
     },
@@ -319,6 +320,7 @@ LEGACY = {
         '4751e542893f91c23a9f7c2305ec60bbbe10c47ff68fff8a3b3db85379c95bfb',
         'b8d2197f7d42195fa44706b25d8b703ff3b7c8827b1ab9992ce4f360975dba4c'},
     'waybar/ram.frag': {
+        '693850a8536632d6b2b760ef5685fa2ea5367f01e21dcaec81786dbf188e4a67',
         '8c7cc9ee2778b4e65b149c8c05a12986c97a013b70a6e5e44588c5506c31740d',
         '142b3ccd9d33987c93cda708cb06476123d8c60acf617c957261cfa263fd7d2c'},
     'waybar/storage.frag': {

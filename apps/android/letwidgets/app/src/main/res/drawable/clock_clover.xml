@@ -1,0 +1,8 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="1024dp" android:height="1024dp"
+    android:viewportWidth="200" android:viewportHeight="200">
+    <path android:fillColor="@color/clock_face" android:pathData="M100,12 C84,12 75,0 51,0 C23,0 0,23 0,51 C0,75 12,84 12,100
+        C12,116 0,125 0,149 C0,177 23,200 51,200 C75,200 84,188 100,188
+        C116,188 125,200 149,200 C177,200 200,177 200,149 C200,125 188,116 188,100
+        C188,84 200,75 200,51 C200,23 177,0 149,0 C125,0 116,12 100,12 Z" />
+</vector>

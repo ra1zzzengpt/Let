@@ -316,7 +316,7 @@ A floating pill for music controls, focus timers and charging. Tap to expand, sw
 
 <img src="docs/assets/let-mobile.svg" alt="LetWidgets Android showcase: clocks, weather, GitHub, server, streak, Code/Life and Photos" width="100%">
 
-**[LetWidgets 4.8 · Android](apps/android/letwidgets/README.md)** · [Download standalone APK](apps/android/letwidgets/dist/LetWidgets-4.8-standalone.apk)
+**[LetWidgets 4.8 · Android](apps/android/letwidgets/README.md)** · [Download standalone APK](apps/android/letwidgets/dist/LetWidgets-4.8-standalone.apk) · [4.9 Preview — Material You clocks](apps/android/letwidgets/dist/preview/LetWidgets-4.9-preview.apk)
 
 Built with zero third-party dependencies. Pick from **10 Material shapes**, stretch a digital clock into any grid gap, switch analog dials, cycle two weather cities, rotate a private photo frame, monitor **GitHub + Server** or **GitHub streak**, and toggle **Code / Life** Do Not Disturb without touching media volume.
 

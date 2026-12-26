@@ -1,19 +1,25 @@
 # LetWidgets
 
-Version **4.8**, renamed from DevWidgets and Homelet. English interface, eight widgets, monochrome colors and Material-inspired shape choices for every widget.
+**[LetWidgets 4.9 Preview · Material You clocks](dist/preview/LetWidgets-4.9-preview.apk)** installs alongside 4.8 as `local.monochrome.devwidgets.preview`. Add **LetWidgets Preview → Pixel analog clock** from your launcher, then choose a face in **Widget shapes → Clocks & weather**. Each app has its own data and widget placements. No need to remove the stable version.
+
+![Scallop, Numeral, Day and Clover in the mint palette](analog-faces.webp)
+
+Stable version **4.8**, renamed from DevWidgets and Homelet. English interface, eight widgets and Material-inspired shape choices.
 Project directory: `apps/android/letwidgets/`.
 
-Install **[dist/LetWidgets-4.8-standalone.apk](dist/LetWidgets-4.8-standalone.apk)**. This build uses package `local.monochrome.devwidgets`. Official release builds restore the original standalone signing key from repository secrets, so they update standalone 4.0–4.7 in place and keep photos, settings and widget placements. A local build made without that key (for example when `signing/standalone/release.p12` is absent) receives a fresh key, installs alongside the older app, and cannot read the older app's private data; export photos before uninstalling it. Data and widget placements from the separate 3.0 app are not migrated. Older DevWidgets and Homelet packages are retained under `dist/legacy/`.
+Install **[dist/LetWidgets-4.8-standalone.apk](dist/LetWidgets-4.8-standalone.apk)**. This build uses package `local.monochrome.devwidgets`. Official release builds restore the original standalone signing key from repository secrets, so they update standalone 4.0–4.7 in place and keep photos, settings and widget placements. A local build made without that key (for example when `signing/standalone/release.p12` is absent) uses a different signature and cannot replace a release build. Use `--preview` instead to keep both apps installed. Data and widget placements from the separate 3.0 app are not migrated. Older DevWidgets and Homelet packages are retained under `dist/legacy/`.
 
-## Clocks, shapes and weather (4.8)
+## Clocks, shapes and weather
 
 **Stretch clock:** the live time fills the available width and height independently. Font size follows height; horizontal glyph compression follows width via native `TextClock.setTextScaleX`. The bundled **Let Display** font is a renamed Inter Display Light derivative: footless 1, open 4, smaller round colon dots and eight height masters that preserve fine crossbars while extending the stems. The closest master is fitted continuously to the available size. There are no vertical view transforms or date. See [font attribution and license](app/THIRD_PARTY_NOTICES.md). Resize into a narrow tall rectangle for elongated digits. The 12/24-hour preference and time zone follow the phone. Transparent by default; choosing a shape enables a gray background, which can be switched off again.
 
-**Analog clock:** Pixel-style **Minimal**, **Numeral** (large 12/3/6/9) and **Outline** (outlined hour hand) faces. Circle is now the default face. The dark gray dial carries a fine rim, sixty minute ticks with longer five-minute marks, a broad white hour hand, a slender near-white minute hand and a small center cap. These are native live clocks, not periodically refreshed screenshots. The contours and drawing code are implemented locally, not taken from a Google APK.
+**Analog clock (4.9 Preview):** four locally drawn faces inspired by the [Pixel Clock widgets](https://9to5google.com/2021/10/12/material-you-google-clock-widgets/). **Scallop** has a curved weekday and date, short hands and a moving dot. **Numeral** features oversized 12/3/6/9 numerals. **Day** has an outlined hour hand and date at three o’clock. **Clover** has four rounded lobes. Tap a face to restore its original silhouette, or customize the shape below. On an in-place upgrade, Minimal becomes Scallop and Outline becomes Day.
+
+Android 12+ supplies wallpaper colors and light/dark tones. Earlier versions use the mint palette. Native launcher clocks keep time without polling; the seconds hand or dot requires Android 12+ and system support for clock seconds. The date uses the device locale and refreshes with one shared, non-waking alarm; Android may defer it while asleep. The stable 4.8 APK still contains Minimal, Numeral and Outline.
 
 **Tap either clock to open alarms immediately.** Settings remain accessible in **LetWidgets → Widget shapes → Clocks & weather**, or through the launcher's widget edit control. Each installed clock has its own face/shape/background settings.
 
-**All eight widget types have shape selection:** Rounded, Circle, Capsule, Arch, Pebble, Soft star, Bloom, Scallop, Clover and Flower. Photo and activity widget settings are shared by type; clocks and weather are configured per installed widget. Circle/decorative shapes inset their contents. Palette colors are fixed near black/white in both light and dark themes; wallpaper colors do not change them. Photo widgets default to monochrome, with the existing color toggle preserved.
+**All eight widget types have shape selection:** Rounded, Circle, Capsule, Arch, Pebble, Soft star, Bloom, Scallop, Clover and Flower. Photo and activity widget settings are shared by type; clocks and weather are configured per installed widget. Circle/decorative shapes inset their contents. Outside the new analog clock, palette colors are fixed near black/white in both light and dark themes; wallpaper colors do not change them. Photo widgets default to monochrome, with the existing color toggle preserved.
 
 **Weather:** choose one or two cities by searching and selecting the correct region/country result. Add a widget from LetWidgets or **Widgets → LetWidgets**, tap the unconfigured widget, then **Save & refresh**. Edit later from the opened weather card or **Widget shapes**. The default is **1 × 2 (one column, two rows)**: a three-line auto-sized city label, full-width temperature and stacked icon. Larger cards follow the Pixel layout: location and update time on top, a large temperature, condition, feels-like and high/low beside the icon, then a six-hour forecast row with `Now`, hourly icons and temperatures. Circle becomes an oval in rectangular weather widgets so the content can use the full height. Other shapes retain their safe insets. Full names, conditions and dated timestamps are available in the opened card and accessibility description; exceptionally long city names may still be ellipsized.
 
@@ -59,7 +65,7 @@ Sizes below are **width × height** in launcher cells.
 | Code / Life | 2 × 1 | Notification suppression on/off, without changing audio volumes |
 | GitHub streak | 1 × 1 | Consecutive contribution days, with current/cached/unknown states |
 | Photos | 2 × 2 and larger | Selected photos, ten shapes, monochrome and invisible edge navigation |
-| Pixel analog clock | 2 × 2 and larger | Live Pixel-style faces with ten monochrome shapes |
+| Pixel analog clock | 2 × 2 and larger | Live Material You faces and ten shape options in Preview |
 | Stretch clock | 4 × 2, resizable both ways | Independently stretched live digits, no date, optional shaped background |
 | Material weather | 1 × 2, also 2 × 1 and larger | One or two selected cities, current weather, high/low and cache time |
 
@@ -108,7 +114,10 @@ No ads, analytics or intermediary server. Network connections go only to GitHub 
 Requires Linux x86_64, Python 3.10+, JDK 17+, Android SDK Platform 35 / 36 and matching Build Tools 35.0.0 / 36.0.0. The builder can discover JDKs installed by JetBrains Toolbox. Missing SDK tools are downloaded from Google's official repository and checked against its published checksum and size metadata.
 
 ```sh
-# Separate app, new local signing key (preserve signing/ for subsequent updates):
+# Side-by-side preview, with its own signing/preview key and dist/preview outputs:
+python3 build.py --preview --version-name 4.9 --version-code 15 --compile-sdk 36 --build-tools 36.0.0
+
+# Standalone release identity (preserve signing/standalone for updates):
 python3 build.py --standalone
 # Using an existing SDK 36 installation, without network:
 python3 build.py --offline --compile-sdk 36 --build-tools 36.0.0 --standalone

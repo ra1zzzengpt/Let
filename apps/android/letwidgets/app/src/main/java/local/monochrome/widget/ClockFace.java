@@ -1,51 +1,92 @@
 package local.monochrome.widget;
+
+import android.content.Context;
 import android.graphics.*;
-/** Pixel-inspired face: a round dial with minute ticks, broad hour hand and slender minute hand. */
+import android.widget.RemoteViews;
+import java.time.LocalDate;
+import java.util.Locale;
+
+/** Only the lettering is rasterized. The launcher tints the layers and runs the hands. */
 final class ClockFace {
-    private static final android.util.LruCache<String,Bitmap> CACHE=new android.util.LruCache<String,Bitmap>(2*1024*1024){
-        @Override protected int sizeOf(String key,Bitmap value){return value.getByteCount();}
-    };
-    /** Fraction of the half-size that stays inside the current contour. */
-    static float inset(String shape) {
-        if(!MaterialShape.decorative(shape))return 1f;
-        double amplitude=.12;
-        if("Soft star".equals(shape))amplitude=.17;
-        else if("Bloom".equals(shape))amplitude=.10;
-        else if("Scallop".equals(shape))amplitude=.06;
-        else if("Clover".equals(shape))amplitude=.14;
-        // Radius at the deepest notch of the contour.
-        return (float)(1-2*amplitude);
-    }
-    static synchronized Bitmap dial(String shape,String style,int size) {
-        String key=shape+":"+style+":"+size;Bitmap cached=CACHE.get(key);if(cached!=null)return cached;
-        Bitmap b=WidgetAppearance.surface(shape,size,size).copy(Bitmap.Config.ARGB_8888,true);
-        Canvas c=new Canvas(b);Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);p.setColor(0xff353535);p.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SRC_IN));c.drawRect(0,0,size,size,p);p.setXfermode(null);
-        c.scale(size/200f,size/200f);
-        float f=inset(shape),cx=100f,cy=100f,ring=91f*f;
-        p.setStyle(Paint.Style.STROKE);p.setStrokeCap(Paint.Cap.ROUND);
-        p.setColor(0xff767676);p.setStrokeWidth(1.5f);c.drawCircle(cx,cy,ring,p);
-        if(!"Numeral".equals(style)) {
-            float outer=ring-2.4f;
-            for(int i=0;i<60;i++) {
-                boolean major=i%5==0;
-                double a=Math.toRadians(i*6-90);
-                float inner=outer-(major?14f:4.6f)*Math.max(.82f,f);
-                p.setColor(major?0xffeeeeee:0xff8a8a8a);
-                p.setStrokeWidth(major?3.2f:1.6f);
-                c.drawLine(cx+(float)Math.cos(a)*inner,cy+(float)Math.sin(a)*inner,
-                           cx+(float)Math.cos(a)*outer,cy+(float)Math.sin(a)*outer,p);
-            }
+    private static final int SIZE = 384;
+
+    static RemoteViews analog(Context c, ClockStyle style, String shape) {
+        int layout;
+        switch (style) {
+            case Numeral: layout = R.layout.analog_round; break;
+            case Clover: layout = R.layout.analog_clover; break;
+            case Day: layout = R.layout.analog_outline; break;
+            default: layout = R.layout.analog_bloom;
         }
-        if("Numeral".equals(style)) {
-            p.setStyle(Paint.Style.FILL);p.setColor(0xffc7c7c7);p.setTypeface(Typeface.create("sans-serif-condensed",Typeface.NORMAL));p.setTextAlign(Paint.Align.CENTER);
-            // Scale the cardinals with the ring so decorative faces never clip them.
-            float radius=ring*.72f,font=Math.max(16f,38f*f),dy=font*.35f;
-            p.setTextSize(font);
-            c.drawText("12",cx,cy-radius+dy,p);c.drawText("3",cx+radius,cy+dy,p);
-            c.drawText("6",cx,cy+radius+dy,p);c.drawText("9",cx-radius,cy+dy,p);
+        RemoteViews views = new RemoteViews(c.getPackageName(), layout);
+        // Always reset the source: a launcher can reapply to a previously customized layout.
+        if (style.shape.equals(shape)) {
+            int dial = style == ClockStyle.Scallop ? R.drawable.clock_dial
+                    : style == ClockStyle.Clover ? R.drawable.clock_clover : R.drawable.clock_round;
+            views.setImageViewResource(R.id.clock_surface, dial);
+        } else {
+            views.setImageViewBitmap(R.id.clock_surface, WidgetAppearance.surface(shape, SIZE, SIZE));
         }
-        CACHE.put(key,b);return b;
+        if (style == ClockStyle.Clover) return views;
+
+        Locale locale = c.getResources().getConfiguration().getLocales().get(0);
+        String label = style.label(LocalDate.now(), locale);
+        Bitmap marks = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(marks);
+        canvas.scale(SIZE / 200f, SIZE / 200f);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setTextLocale(locale);
+        p.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        float scale = style.shape.equals(shape) ? 1f : contentScale(shape);
+        canvas.scale(scale, scale, 100, 100);
+        if (style == ClockStyle.Scallop) {
+            p.setTextSize(19);
+            p.setTextSize(19 * Math.min(1, 99 / p.measureText(label)));
+            Path arc = new Path();
+            arc.addArc(26, 26, 174, 174, 180, 180);
+            canvas.drawTextOnPath(label, arc, (74 * (float)Math.PI - p.measureText(label)) / 2, 0, p);
+        } else if (style == ClockStyle.Day) {
+            Bitmap badge = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888);
+            Canvas plate = new Canvas(badge);
+            plate.scale(SIZE / 200f, SIZE / 200f);
+            plate.scale(scale, scale, 100, 100);
+            plate.drawRoundRect(149, 87, 189, 113, 9, 9, p);
+            views.setImageViewBitmap(R.id.clock_badge, badge);
+            p.setTextSize(16);
+            p.setTextAlign(Paint.Align.CENTER);
+            canvas.drawText(label, 169, 100 - (p.ascent() + p.descent()) / 2, p);
+        } else {
+            p.setTypeface(Typeface.create("sans-serif-black", Typeface.NORMAL));
+            p.setTextSize(80);
+            numeral(canvas, p, "12", 100, 48, 78, 59);
+            numeral(canvas, p, "3", 164, 100, 43, 55);
+            numeral(canvas, p, "6", 100, 157, 44, 64);
+            numeral(canvas, p, "9", 35, 100, 44, 60);
+        }
+        views.setImageViewBitmap(R.id.clock_marks, marks);
+        if (!label.isEmpty()) views.setContentDescription(R.id.clock_root, label);
+        return views;
     }
+
+    private static float contentScale(String shape) {
+        if ("Soft star".equals(shape)) return .66f;
+        if ("Clover".equals(shape)) return .72f;
+        if ("Bloom".equals(shape)) return .80f;
+        if ("Scallop".equals(shape)) return .88f;
+        return MaterialShape.decorative(shape) ? .76f : 1f;
+    }
+
+    private static void numeral(Canvas c, Paint p, String text, float x, float y, float w, float h) {
+        Path glyph = new Path();
+        p.getTextPath(text, 0, text.length(), 0, 0, glyph);
+        RectF bounds = new RectF();
+        glyph.computeBounds(bounds, true);
+        Matrix fit = new Matrix();
+        fit.setRectToRect(bounds, new RectF(x-w/2, y-h/2, x+w/2, y+h/2), Matrix.ScaleToFit.FILL);
+        glyph.transform(fit);
+        c.drawPath(glyph, p);
+    }
+
     static void sizeDigital(android.widget.TextClock clock,int width,int height) {
         ClockTypography.Fit fit=ClockTypography.fit(clock.getContext(),width,height);
         clock.setTypeface(fit.typeface);clock.setFontFeatureSettings("tnum");

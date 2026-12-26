@@ -23,11 +23,12 @@ final class ShapePicker extends LinearLayout {
                 ImageView icon=new ImageView(activity);icon.setImageBitmap(WidgetAppearance.surface(name,120,120));icon.setColorFilter(0xffd0d0d0,android.graphics.PorterDuff.Mode.SRC_IN);icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
                 cell.addView(icon,new LayoutParams(PhotoUi.dp(activity,44),PhotoUi.dp(activity,44)));
                 TextView label=new TextView(activity);label.setText(name);label.setTextColor(0xffeeeeee);label.setTextSize(12);label.setGravity(android.view.Gravity.CENTER);cell.addView(label);
-                cell.setOnClickListener(v -> {this.selected=name;updateSelection();selection.select(name);});
+                cell.setOnClickListener(v -> {select(name);selection.select(name);});
             }
         }
         updateSelection();
     }
+    void select(String name) {selected=name;updateSelection();}
     private void updateSelection() {
         for(int i=0;i<cells.size();i++) {
             boolean active=names[i].equals(selected);LinearLayout cell=cells.get(i);

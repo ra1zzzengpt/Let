@@ -1,0 +1,6 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="1024dp" android:height="1024dp"
+    android:viewportWidth="200" android:viewportHeight="200">
+    <path android:strokeColor="@color/clock_minute" android:strokeWidth="16"
+        android:strokeLineCap="round" android:pathData="M100,100 V41" />
+</vector>

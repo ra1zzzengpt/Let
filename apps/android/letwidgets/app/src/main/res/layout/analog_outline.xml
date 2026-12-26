@@ -1,4 +1,11 @@
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/clock_root" android:layout_width="match_parent" android:layout_height="match_parent">
-<ImageView android:id="@+id/clock_surface" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/clock_dial" android:scaleType="fitCenter" android:importantForAccessibility="no"/>
-<AnalogClock android:id="@+id/analog_clock" android:layout_width="match_parent" android:layout_height="match_parent" android:dial="@drawable/clock_blank" android:hand_hour="@drawable/clock_hour_outline" android:hand_minute="@drawable/clock_minute"/>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/clock_root" android:layout_width="match_parent" android:layout_height="match_parent">
+    <ImageView android:id="@+id/clock_surface" style="@style/ClockLayer"
+        android:src="@drawable/clock_round" android:tint="@color/clock_face" />
+    <ImageView android:id="@+id/clock_badge" style="@style/ClockLayer" android:tint="@color/clock_mark" />
+    <ImageView android:id="@+id/clock_marks" style="@style/ClockLayer" android:tint="@color/clock_minute" />
+    <AnalogClock android:id="@+id/analog_clock"
+        android:layout_width="match_parent" android:layout_height="match_parent"
+        android:dial="@drawable/clock_blank" android:hand_hour="@drawable/clock_hour_outline"
+        android:hand_minute="@drawable/clock_minute" android:hand_second="@drawable/clock_second" />
 </FrameLayout>

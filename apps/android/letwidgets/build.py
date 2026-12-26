@@ -133,37 +133,42 @@ def main():
     parser.add_argument('--offline',action='store_true',help='Fail rather than download missing SDK tools')
     parser.add_argument('--compile-sdk', default='35', choices=['35','36'])
     parser.add_argument('--build-tools', default='35.0.0', choices=['35.0.0','36.0.0'])
-    parser.add_argument('--standalone', action='store_true', help='Build a separately installable app with its own signing key')
+    identity=parser.add_mutually_exclusive_group()
+    identity.add_argument('--standalone', action='store_true', help='Build the standalone release package')
+    identity.add_argument('--preview', action='store_true', help='Build a side-by-side preview with a separate package and key')
     parser.add_argument('--version-name', help='Override the APK version name without editing source files')
     parser.add_argument('--version-code', type=int, help='Override the Android update version code')
     parser.add_argument('--signing-dir', type=Path, help='Directory containing release.p12 and password.txt')
     parser.add_argument('--require-signing-key', action='store_true', help='Fail if signing material is missing; never create a new key')
-    parser.add_argument('--output-dir', type=Path, default=ROOT/'dist', help='APK, source archive and checksum destination')
+    parser.add_argument('--output-dir', type=Path, help='APK, source archive and checksum destination')
     args=parser.parse_args()
     ns='{http://schemas.android.com/apk/res/android}'
     source_tree=ET.parse(APP/'AndroidManifest.xml')
     version=args.version_name or source_tree.getroot().get(ns+'versionName')
     version_code=args.version_code if args.version_code is not None else int(source_tree.getroot().get(ns+'versionCode'))
     validate_version(version, version_code)
-    signing=args.signing_dir or ROOT/'signing'/('standalone' if args.standalone else '.')
+    signing=args.signing_dir or ROOT/'signing'/('preview' if args.preview else 'standalone' if args.standalone else '.')
     key=signing/'release.p12'; password=signing/'password.txt'
     if (args.require_signing_key or os.environ.get('GITHUB_ACTIONS')=='true') and (not key.is_file() or not password.is_file()):
         raise RuntimeError('Release signing material is missing. Configure DEVWIDGETS_KEYSTORE_BASE64 and DEVWIDGETS_KEYSTORE_PASSWORD; refusing to generate a replacement key.')
     global PLATFORM, TOOLS_VERSION
     PLATFORM='android-'+args.compile_sdk; TOOLS_VERSION=args.build_tools
-    if not args.standalone and not key.exists() and list((ROOT/'dist').glob('*.apk')):
+    if not args.standalone and not args.preview and not key.exists() and list((ROOT/'dist').glob('*.apk')):
         raise RuntimeError('Original update signing key is missing. Restore signing/ or use --standalone for a separate app.')
     home=java_home(); android,bt=tools(args.offline)
     print('JDK:',home); print('SDK:',android.parent)
     if BUILD.exists(): shutil.rmtree(BUILD)
     for folder in ('generated','classes','dex'): (BUILD/folder).mkdir(parents=True)
     manifest=APP/'AndroidManifest.xml'
-    if args.standalone or args.version_name is not None or args.version_code is not None:
+    if args.standalone or args.preview or args.version_name is not None or args.version_code is not None:
         tree=source_tree; node=tree.getroot()
         node.set(ns+'versionName',version); node.set(ns+'versionCode',str(version_code))
-        if args.standalone:
-            package=node.get('package'); node.set('package','local.monochrome.devwidgets')
+        if args.standalone or args.preview:
+            package=node.get('package')
+            node.set('package','local.monochrome.devwidgets.preview' if args.preview else 'local.monochrome.devwidgets')
             for item in node.iter():
+                if args.preview and item.get(ns+'label','').startswith('LetWidgets'):
+                    item.set(ns+'label',item.get(ns+'label').replace('LetWidgets','LetWidgets Preview',1))
                 for attr in ('name','targetActivity'):
                     value=item.get(ns+attr,'')
                     if value.startswith('.'): item.set(ns+attr,package+value)
@@ -189,8 +194,9 @@ def main():
              '-keyalg','RSA','-keysize','3072','-validity','10000','-dname','CN=LetWidgets'],env=env)
         key.chmod(0o600)
     if not password.is_file(): raise RuntimeError('Signing password file missing; preserve the original signing folder.')
-    dist=args.output_dir; dist.mkdir(parents=True,exist_ok=True)
-    apk=dist/('LetWidgets-'+version+('-standalone' if args.standalone else '')+'.apk')
+    dist=args.output_dir or (ROOT/'dist/preview' if args.preview else ROOT/'dist')
+    dist.mkdir(parents=True,exist_ok=True)
+    apk=dist/('LetWidgets-'+version+('-preview' if args.preview else '-standalone' if args.standalone else '')+'.apk')
     signer=[home/'bin/java','-jar',bt/'lib/apksigner.jar']
     run([*signer,'sign','--ks',key,'--ks-key-alias','monochrome','--ks-pass','file:'+str(password),
          '--out',apk,BUILD/'aligned.apk'])
@@ -199,13 +205,13 @@ def main():
     with ZipFile(apk) as z:
         assert z.testzip() is None and 'classes.dex' in z.namelist()
     source_archive=dist/'LetWidgets-source.zip'
-    source_files=[ROOT/'README.md',ROOT/'build.py',ROOT/'release.py',ROOT/'.gitignore',ROOT/'CONTRIBUTORS.md']
+    source_files=[ROOT/'README.md',ROOT/'build.py',ROOT/'release.py',ROOT/'.gitignore',ROOT/'CONTRIBUTORS.md',ROOT/'analog-faces.webp']
     source_files.extend(p for folder in ('app','tests','tools') for p in (ROOT/folder).rglob('*')
                         if p.is_file() and '__pycache__' not in p.parts and p.suffix not in ('.pyc','.class'))
     with ZipFile(source_archive,'w',ZIP_DEFLATED) as z:
         for path in sorted(source_files):z.write(path,'letwidgets/'+str(path.relative_to(ROOT)))
         z.writestr('letwidgets/BUILD-INFO.json',json.dumps({'version_name':version,'version_code':version_code,
-            'standalone':args.standalone,'compile_sdk':args.compile_sdk,'build_tools':args.build_tools},indent=2)+'\n')
+            'standalone':args.standalone,'preview':args.preview,'compile_sdk':args.compile_sdk,'build_tools':args.build_tools},indent=2)+'\n')
     (dist/'SHA256SUMS').write_text(''.join(hashlib.sha256(p.read_bytes()).hexdigest()+'  '+p.name+'\n' for p in (apk,source_archive)))
     print('INSTALLABLE APK:',apk)
 

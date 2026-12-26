@@ -1,0 +1,8 @@
+<resources>
+    <color name="clock_face">@android:color/system_accent2_100</color>
+    <color name="clock_hour">@android:color/system_accent2_500</color>
+    <color name="clock_minute">@android:color/system_accent1_700</color>
+    <color name="clock_second">@android:color/system_accent3_600</color>
+    <color name="clock_mark">@android:color/system_accent2_300</color>
+    <color name="clock_date">@android:color/system_accent2_900</color>
+</resources>

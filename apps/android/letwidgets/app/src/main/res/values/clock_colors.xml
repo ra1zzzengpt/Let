@@ -1,0 +1,8 @@
+<resources>
+    <color name="clock_face">#25352B</color>
+    <color name="clock_hour">#839588</color>
+    <color name="clock_minute">#A8F5C3</color>
+    <color name="clock_second">#BDE9FC</color>
+    <color name="clock_mark">#526458</color>
+    <color name="clock_date">#EFF0EC</color>
+</resources>

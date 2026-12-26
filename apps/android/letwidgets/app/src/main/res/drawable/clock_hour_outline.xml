@@ -1,1 +1,6 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="1024dp" android:height="1024dp" android:viewportWidth="200" android:viewportHeight="200"><path android:fillColor="#353535" android:strokeColor="#FFFFFF" android:strokeWidth="3.5" android:pathData="M92,100 L92,64 A8,8 0,0 1,108 64 L108,100 A8,8 0,0 1,92 100 Z"/></vector>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="1024dp" android:height="1024dp"
+    android:viewportWidth="200" android:viewportHeight="200">
+    <path android:strokeColor="@color/clock_hour" android:strokeWidth="3.3"
+        android:pathData="M94.6,100 V46 a5.4,5.4 0,0 1,10.8 0 V100 a5.4,5.4 0,0 1,-10.8 0 Z" />
+</vector>

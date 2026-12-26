@@ -51,16 +51,15 @@ public class MainActivity extends Activity {
         button(root, "GitHub and server settings", v -> startActivity(new Intent(this, SettingsActivity.class)));
         button(root, "Widget shapes", v -> startActivity(new Intent(this, AppearanceActivity.class)));
         text(root, "Pixel-style clocks & weather", 22, "#E0E0E0");
-        analogPreview=getLayoutInflater().inflate(R.layout.analog_bloom,root,false);
+        analogPreview=ClockFace.analog(this, ClockStyle.Scallop, ClockStyle.Scallop.shape).apply(this,root);
         root.addView(analogPreview,new LinearLayout.LayoutParams(dp(190),dp(190)));
         button(root, "Add analog clock", v -> pin(PixelClockWidget.class));
-        text(root, "Pixel-style Minimal, Numeral and Outline faces, with ten Material shapes in gray. Tap any clock to open alarms; customize it under Widget shapes.",14,"#A0A0A0");
+        text(root, "Material You: Scallop, Numeral, Day and Clover. Tap any clock to open alarms; customize it under Widget shapes.",14,"#A0A0A0");
         clockPreview=getLayoutInflater().inflate(R.layout.ios_clock,root,false);
         root.addView(clockPreview,new LinearLayout.LayoutParams(-1,dp(230)));
         clockPreview.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{if(r>l&&b>t)ClockFace.sizeDigital(v.findViewById(R.id.clock_digits),r-l-8,b-t-8);});
         clockPreview.setOnClickListener(v->startActivity(new Intent(this,AlarmActivity.class)));
         analogPreview.setOnClickListener(v->startActivity(new Intent(this,AlarmActivity.class)));
-        ((ImageView)analogPreview.findViewById(R.id.clock_surface)).setImageBitmap(ClockFace.dial("Circle","Minimal",400));
         button(root, "Add stretch clock", v -> pin(IosClockWidget.class));
         text(root, "Let Display: light, open numerals with fine strokes and round punctuation. Drag the handles to change height and width. No date. Transparent or shaped background.",14,"#A0A0A0");
         weatherPreview=getLayoutInflater().inflate(R.layout.weather_widget,root,false);

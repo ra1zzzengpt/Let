@@ -11,7 +11,7 @@ A Material 3 desktop for **Arch Linux and Hyprland**. Group windows into spaces,
 
 *Lavender · A sample layout assembled from the desktop renderers. The galleries use demo data, not a live session. Open an image for a closer look.*
 
-**Just here for the apps?** [JetBrains plugins](#jetbrains) · [Android widgets & Wear OS](#mobile) · [Firefox extensions](#firefox) · [Monochrome themes](#themes) · [Server agent](apps/server/agent/README.md). Each works independently of the desktop.
+**Just here for the apps?** [JetBrains plugins](#jetbrains) · [Android apps & Wear OS](#mobile) · [Firefox extensions](#firefox) · [Monochrome themes](#themes) · [Server agent](apps/server/agent/README.md). Each works independently of the desktop.
 
 <a id="start-here"></a>
 <a id="install"></a>
@@ -309,6 +309,10 @@ In the IDE, choose **Settings → Plugins → ⚙ → Install Plugin from Disk�
 
 <a id="mobile"></a>
 ## Android &amp; Wear OS
+
+**[Let Island 1.6 · Android 8+](apps/android/letisland/README.md)** · [Download signed APK](apps/android/letisland/dist/Let-Island-1.6.apk)
+
+A floating pill for music controls, focus timers and charging. Tap to expand, swipe up to collapse or hold to open settings. Try the interactive preview without granting any permissions.
 
 <img src="docs/assets/let-mobile.svg" alt="LetWidgets Android showcase: clocks, weather, GitHub, server, streak, Code/Life and Photos" width="100%">
 

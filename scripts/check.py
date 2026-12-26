@@ -68,15 +68,20 @@ def main():
         artifacts = core.artifact_files(core.COMPONENTS)
         plan = json.loads((ROOT / 'installers/let/example-plan.json').read_text())
         core.validate_plan(plan)
-        dist = ROOT / 'apps/android/letwidgets/dist'
-        for line in (dist / 'SHA256SUMS').read_text().splitlines():
-            expected, name = line.split()
-            if hashlib.sha256((dist / name).read_bytes()).hexdigest() != expected:
-                raise ValueError(f'Checksum mismatch: {name}')
-        version = ET.parse(ROOT / 'apps/android/letwidgets/app/src/main/AndroidManifest.xml').getroot().get(
-            '{http://schemas.android.com/apk/res/android}versionName')
-        if not any(name in (dist / 'SHA256SUMS').read_text() for name in (f'{brand}-{version}{suffix}.apk' for brand in ('Let', 'LetWidgets', 'Homelet', 'DevWidgets') for suffix in ('', '-standalone'))):
-            raise ValueError('Current APK is missing from SHA256SUMS')
+        for app, brands in (('letwidgets', ('Let', 'LetWidgets', 'Homelet', 'DevWidgets')),
+                            ('letisland', ('Let-Island',))):
+            project = ROOT / 'apps/android' / app
+            dist = project / 'dist'
+            names = set()
+            for line in (dist / 'SHA256SUMS').read_text().splitlines():
+                expected, name = line.split()
+                names.add(name)
+                if hashlib.sha256((dist / name).read_bytes()).hexdigest() != expected:
+                    raise ValueError(f'Checksum mismatch: {name}')
+            version = ET.parse(project / 'app/src/main/AndroidManifest.xml').getroot().get(
+                '{http://schemas.android.com/apk/res/android}versionName')
+            if not any(f'{brand}-{version}{suffix}.apk' in names for brand in brands for suffix in ('', '-standalone')):
+                raise ValueError(f'Current {app} APK is missing from SHA256SUMS')
     except (OSError, ValueError, ET.ParseError) as error:
         errors.append(str(error))
     if errors:

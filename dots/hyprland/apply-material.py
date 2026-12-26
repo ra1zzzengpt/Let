@@ -62,11 +62,19 @@ LEGACY = {
         '944b69a13a6f0ef1ea82a57d7837bd4ca137588f2be91664e746e149806ed126',
         'c45b8e30cfba1a70caa2527770be6e19a24da7cb78cb4012dd7a0a6af3423dcd',
     },
-    'waybar/vibe_audio.py': {'65bd2311ea3f558a6c806668e170afa82a10782193225bec27563ed6b7410d38'},
+    'waybar/vibe_audio.py': {
+        '65bd2311ea3f558a6c806668e170afa82a10782193225bec27563ed6b7410d38',
+        '1c58cc3ffb836ab83b0135c9190f4e34d286f90947344d84fb0aa6371f4e4414',
+    },
+    'waybar/vibe_media.py': {'d7a64691c0c4e0dcf232ad12820f68469b4c8317894bc92fd6d71ffe90508b04'},
     'waybar/vibe_popup.py': {
         '8fbc54e77d3e04ced8f8187277eac56ec84adf824c17e668715605b24e19fbb1',
         '97e45e75b25abd16898b6ee56560108ef30df24962ec65e46cf0b546820479e6',
+        'e64bc176fccf4f2ae4190ee78ff165b96c0a960a31e211621f1dbe3d935cd703',
+        '789acc816a8fde5d90cb97d3b9863a15e1acc687d80fa33be8f6e042cfc335bd',
     },
+    'waybar/vibe_sfx.py': {'d9037e74d5be97c31dbf8214d3670d95a1ebd2d51643c54046e8cc745358fe32'},
+    'hypr/config/settings.lua': {'3b70bb1dc90a9108ac59a9e9fb8b941cce7ffa327b5d6deff12d37035805f786'},
     'waybar/media_popup.py': {
         '3b16cf8e68346cc20c369ac831f03a401e2243e3298b72772af3fd6c38803f24',
         '633c5002dc4b256c6d5b807a791eb00431afe8779caed0205c36ad28cb041adc',
@@ -149,6 +157,7 @@ LEGACY = {
         '95ec29713eaadd42c3d8d69b7b76f3465eb014320b912ef20578e8161c665ce7',
         '671666f249aac3686c98201472363745150cf92e13af690ce33780bf83744a24',
         '924fa47c601c705b019e061f129af9eb0a1acfab8832050529edacaf0194be77',
+        'd649819c0a4293951c0aa5e2d3d4c369b41c2aaae6350c430ac629672e38d090',
     },
     'waybar/WORKSPACE-TURN-LICENSE.txt': {'1f6ad4edae6479aaace3112ede5279a23284ae54b2a34db66357aef5f64df160'},
     'waybar/wireless_battery.py': {
@@ -212,6 +221,7 @@ LEGACY = {
         '4e5e92654e535d5e1b95d9077f65d5a680897503246c5a82bbe4741ee7353169',
         '7e6d9e7375bfd2dbf3e9786950d7f54415f7e3946203160ced9b0a5695ad1fbc',
         'd83e6b8cec99c19078311994762d0c6fbc2a9f8ca873b6a175ab8b6480247933',
+        '83c60da7181ba74d578d61f6a8b020fadde904278f8f8bcfc048eeba4d714555',
     },
     'waybar/popup_position.py': {
         'f81edd5cdacdf53b2a708c97516ccc348e9db64e4bebb18ba521db7a7f82fcc7',

@@ -52,6 +52,7 @@ if fastAnimations then
   hl.animation({ leaf = "layers", enabled = true, speed = 2.5, bezier = "materialOut", style = "fade" })
 end
 hl.layer_rule({ name = "homelet-popup-motion", match = { namespace = "minimal-popup|notifications" }, animation = "slide top" })
+hl.layer_rule({ name = "homelet-vibe-motion", match = { namespace = "^homelet-vibe$" }, animation = "fade" })
 hl.layer_rule({ name = "homelet-wallpaper-stable", match = { namespace = "homelet-wallpaper" }, no_anim = true })
 hl.layer_rule({ name = "homelet-picker-motion", match = { namespace = "homelet-wallpaper-picker" }, animation = "slide bottom" })
 

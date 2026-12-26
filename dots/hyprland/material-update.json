@@ -124,6 +124,7 @@
   "waybar/vibe_popup.py": null,
   "waybar/vibe_audio.py": null,
   "waybar/vibe_media.py": null,
+  "waybar/vibe_sfx.py": null,
   "waybar/key_count.py": null,
   "waybar/key_stats.py": null,
   "waybar/app_activity.py": null,

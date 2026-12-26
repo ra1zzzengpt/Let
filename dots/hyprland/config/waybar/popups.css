@@ -282,3 +282,8 @@ button.network-larp:hover, button.network-larp:focus { opacity: 1; }
 .workspace-tile:hover, .workspace-tile:focus { background: mix(@raised, @primary, 0.16); }
 .workspace-current, .workspace-move:checked { background: mix(@raised, @primary, 0.24); border-color: @primary; }
 .workspace-current label:first-child { color: @primary; }
+
+/* Full-screen Let Vibe stage: edge-to-edge without card borders. */
+window.vibe-fullscreen { background: #050608; border: none; border-radius: 0; }
+button.vibe-close { background: rgba(12, 14, 18, 0.34); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 999px; min-width: 38px; min-height: 38px; padding: 0; color: rgba(255, 255, 255, 0.72); }
+button.vibe-close:hover { background: rgba(255, 255, 255, 0.18); border-color: rgba(255, 255, 255, 0.36); color: #ffffff; }

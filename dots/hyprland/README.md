@@ -119,7 +119,7 @@ by the former standalone installer. It uses their saved manifest under
 | Super+Ctrl+F / Super+Shift+F | Fullscreen (panel hidden) / maximize (panel stays) |
 | Super+Alt+F | Toggle floating |
 | Super+Tab | Overview of all ten spaces |
-| Super+V | Toggle Vibe, a stereo vinyl visualization with lyrics |
+| Super+V | Toggle full-screen Let Vibe with 2.5D speakers and synced lyrics |
 | Super+1…0 / Super+Shift+1…0 | Workspace / move window within the current space |
 | Super+Ctrl+1…0 / Super+Ctrl+Shift+1…0 | Switch space / move window to another space |
 | Super+Ctrl+wheel | Previous / next space |
@@ -959,24 +959,27 @@ custom commands and disabled-module choices.
 
 Click the track title in Waybar for the media panel: player selection, previous/next, play/pause and elapsed time. Controls follow the selected MPRIS player’s capabilities.
 
-**Super+V** opens **Let Vibe** on the current monitor. Each speaker follows the
-volume of its own output channel, with extra movement on bass hits. Light behind
-the record and speakers picks up the cover colors and pulses in stereo. This works
-even for apps without MPRIS. Vibe uses `parec` (from `libpulse`) only while open,
-never the microphone, and does not save audio. Press **Super+V** or **Esc** to close.
+**Super+V** opens **Let Vibe** full-screen on the current monitor. The active
+track's cover art fills the screen with cinematic color grading and edge
+vignetting, flanked by a pair of 2.5D monolith speakers that slam into place
+with a synthesized glass-shatter impact sound and react violently across stereo
+bass, mid, treble, and kick transients. Vibe uses `parec` (from `libpulse`) only
+while open, never the microphone, and does not save audio. Set
+`HOMELET_VIBE_MUTE=1` to silence the opening shatter impact. Press **Super+V**
+or **Esc** to close.
 
-The spinning record uses the active player's Spotify image or track ID (via
-Spotify oEmbed), then local cover art or a Let label. Native Spotify playback
+Cover artwork uses the active player's Spotify image or track ID (via Spotify
+oEmbed), then local cover art or a dark studio fallback. Native Spotify playback
 needs no key. For players that only provide a title and artist, an optional
 `HOMELET_SPOTIFY_TOKEN` Web API access token enables Spotify search by those
 fields. Never put a token in a keybind, tracked config or command line.
 
 When the player doesn't supply timed text, Vibe searches LRCLIB by track title
-and artist. Lyrics scroll below the record, with a large current line between
-the faded previous line and a preview of the next. The display follows pause
-and seeking. Use the scroll wheel if the text has no timestamps
-or the player doesn't report a position. Set `HOMELET_VIBE_OFFLINE=1` to use
-only local art and lyrics supplied by the player, without network lookups.
+and artist. Synced lyrics animate smoothly in the center between the speakers,
+with a glowing active line, track progress header, and instrumental pulse dots.
+The display follows pause and seeking. Use the scroll wheel if the text has no
+timestamps or the player doesn't report a position. Set `HOMELET_VIBE_OFFLINE=1`
+to use only local art and lyrics supplied by the player, without network lookups.
 
 The GitHub popup lists the five latest public authored commits below the contribution calendar. Click a commit to open it on GitHub. Results depend on GitHub search indexing and unauthenticated API rate limits.
 

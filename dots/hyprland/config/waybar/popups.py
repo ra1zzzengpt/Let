@@ -380,13 +380,22 @@ class Popup(Gtk.Application):
         win.set_resizable(False)
         Layer.init_for_window(win)
         drawer = mode in ("power", "notifications")
-        Layer.set_namespace(win, "homelet-system-panel" if drawer else "minimal-popup")
+        vibe_mode = mode == "vibe"
+        Layer.set_namespace(win, "homelet-system-panel" if drawer else "homelet-vibe" if vibe_mode else "minimal-popup")
         Layer.set_layer(win, Layer.Layer.OVERLAY)
         Layer.set_keyboard_mode(win, Layer.KeyboardMode.EXCLUSIVE)
         if drawer:
             popup_position.attach_drawer(win,origin)
             win.get_style_context().add_class('system-drawer')
-        elif mode in ('activity', 'keys', 'g435', 'microphone', 'workspaces', 'vibe'):
+        elif vibe_mode:
+            # Cover the entire output edge-to-edge for immersive full-screen Vibe.
+            Layer.set_exclusive_zone(win, -1)
+            for edge in (Layer.Edge.TOP, Layer.Edge.BOTTOM, Layer.Edge.LEFT, Layer.Edge.RIGHT):
+                Layer.set_anchor(win, edge, True)
+                Layer.set_margin(win, edge, 0)
+            popup_position.bind_monitor(win, monitor)
+            win.get_style_context().add_class('vibe-fullscreen')
+        elif mode in ('activity', 'keys', 'g435', 'microphone', 'workspaces'):
             # No edge anchors: center on the clicked output. The minimal-popup
             # namespace keeps the compositor's slide-top motion and motion switch.
             Layer.set_exclusive_zone(win, -1)  # Center on the full output, not the area below Waybar.
@@ -399,18 +408,21 @@ class Popup(Gtk.Application):
             popup_position.attach(win, origin)
         win.connect("key-press-event", lambda w, e: w.destroy() if e.keyval == Gdk.KEY_Escape else False)
         win.connect("destroy", self.closed)
-        win.connect("draw", self.draw_surface)
+        if not vibe_mode:
+            win.connect("draw", self.draw_surface)
         typing_sound.attach_window(win)
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-        box.set_border_width(16 if drawer else 20)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0 if vibe_mode else 8)
+        box.set_border_width(0 if vibe_mode else 16 if drawer else 20)
         win.add(box)
         close = Gtk.Button(label="×")
         close.get_style_context().add_class("close")
+        if vibe_mode:
+            close.get_style_context().add_class("vibe-close")
         close.set_tooltip_text("Close (Esc)")
         close.get_accessible().set_name("Close")
         close.set_halign(Gtk.Align.END)
         close.connect("clicked", lambda _: win.destroy())
-        if mode == "vibe":
+        if vibe_mode:
             from vibe_popup import Vibe
             Vibe(box, close, monitor)
             win.show_all()

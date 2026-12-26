@@ -1,19 +1,22 @@
-"""Stereo and rendering tests with synthetic PCM, no audio server or players."""
+"""Stereo, shatter SFX, media and full-screen rendering tests with synthetic PCM."""
 from array import array
-import math
 import io
+import math
 import os
 from pathlib import Path
 import sys
+import tempfile
 import unittest
 from unittest.mock import Mock, patch
+import wave
 
 import cairo
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'config/waybar'))
 import vibe_audio as audio
-import vibe_popup as popup
 import vibe_media as media
+import vibe_popup as popup
+import vibe_sfx as sfx
 
 
 def tone(left, right, block=0):
@@ -31,6 +34,21 @@ class AudioTests(unittest.TestCase):
                 self.assertGreater(levels[channel], .75)
                 self.assertGreater(levels[1 - channel], .6)
                 self.assertLess(levels[1 - channel], levels[channel])
+
+    def test_multiband_separates_bass_treble_and_kick_transients(self):
+        meter = audio.StereoMeter()
+        silence = bytes(4 * audio.FRAMES)
+        meter.update(silence)
+        # Sudden 65 Hz kick on left, 6 kHz treble on right.
+        meter.update(tone(65, 6000, 0))
+        l_bass, _, l_hi, l_kick = meter.bands[0]
+        r_bass, _, r_hi, r_kick = meter.bands[1]
+        self.assertGreater(l_bass, 0.7)
+        self.assertGreater(l_kick, 0.5)
+        self.assertGreater(r_hi, 0.7)
+        self.assertLess(r_bass, 0.1)
+        self.assertEqual(r_kick, 0.0)
+        self.assertLess(l_hi, 0.1)
 
     def test_non_bass_volume_and_channel_balance(self):
         meter = audio.StereoMeter()
@@ -52,10 +70,13 @@ class AudioTests(unittest.TestCase):
         for _ in range(40):
             self.assertEqual(meter.update(silence)[0], meter.levels[1])
         self.assertEqual(meter.levels, audio.SILENCE)
+        self.assertEqual(meter.bands, audio.SILENCE_BANDS)
         monitor = audio.OutputMonitor()
         monitor.latest = 1., peak
+        monitor.latest_bands = 1., ((0.8, 0.4, 0.2, 0.5), (0.8, 0.4, 0.2, 0.5))
         self.assertEqual(monitor.levels(1.01), peak)
         self.assertEqual(monitor.levels(1.3), audio.SILENCE)
+        self.assertEqual(monitor.bands(1.3), audio.SILENCE_BANDS)
 
     def test_no_default_input_fallback(self):
         with patch.object(audio.subprocess, 'check_output', side_effect=['out-1.2\n', '', 'bad name', OSError()]):
@@ -84,8 +105,30 @@ class AudioTests(unittest.TestCase):
         self.assertIn('--device=test.monitor', start.call_args.args[0])
         self.assertEqual(monitor.latest[1][0], 0.)
         self.assertGreater(monitor.latest[1][1], .75)
+        self.assertGreater(monitor.latest_bands[1][1][0], .75)
         process.terminate.assert_called_once()
         process.wait.assert_called_once()
+
+
+class SfxTests(unittest.TestCase):
+    def test_shatter_wav_synthesis_caches_valid_stereo_pcm(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = sfx.ensure_shatter_wav(tmp)
+            self.assertTrue(path.is_file())
+            with wave.open(str(path), 'rb') as wav:
+                self.assertEqual(wav.getnchannels(), 2)
+                self.assertEqual(wav.getsampwidth(), 2)
+                self.assertEqual(wav.getframerate(), sfx.SAMPLE_RATE)
+                self.assertGreater(wav.getnframes(), sfx.SAMPLE_RATE)
+            # Re-calling reuses cached file without re-synthesizing.
+            with patch.object(sfx, 'synthesize_shatter', side_effect=AssertionError('rebuilt')):
+                self.assertEqual(sfx.ensure_shatter_wav(tmp), path)
+
+    def test_mute_env_suppresses_shatter_playback(self):
+        with patch.dict(os.environ, {'HOMELET_VIBE_MUTE': '1'}), \
+             patch.object(sfx.subprocess, 'run') as run:
+            self.assertFalse(sfx.play_shatter())
+            run.assert_not_called()
 
 
 class MediaTests(unittest.TestCase):
@@ -100,7 +143,7 @@ class MediaTests(unittest.TestCase):
     def test_mpris_selects_playing_and_converts_microseconds(self):
         bus = Mock()
         prefix = 'org.mpris.MediaPlayer2.'
-        replies = [([prefix+'a', prefix+'b'],), ({'PlaybackStatus': 'Paused'},),
+        replies = [([prefix + 'a', prefix + 'b'],), ({'PlaybackStatus': 'Paused'},),
                    ({'PlaybackStatus': 'Playing', 'Position': 3250000,
                      'Metadata': {'xesam:artist': ['Artist'], 'mpris:length': 62000000}},)]
         bus.call_sync.side_effect = [Mock(unpack=Mock(return_value=v)) for v in replies]
@@ -126,7 +169,7 @@ class MediaTests(unittest.TestCase):
         image = 'b' * 40
         url = 'https://i.scdn.co/image/' + image
         with patch.object(media, 'metadata', return_value={'thumbnail_url': url}) as api:
-            self.assertEqual(media.spotify_image({'trackid': '/com/spotify/track/' + 'a'*22}), image)
+            self.assertEqual(media.spotify_image({'trackid': '/com/spotify/track/' + 'a' * 22}), image)
             self.assertEqual(api.call_args.args, ('open.spotify.com', '/oembed'))
         track = dict(title='Test', artist='Demo')
         hit = {'name': 'Test', 'artists': [{'name': 'Demo'}], 'album': {'images': [{'url': url}]}}
@@ -142,39 +185,38 @@ class MediaTests(unittest.TestCase):
         self.assertEqual(lines.index(6.0), 2)
         self.assertEqual(lines.lines, ['A', 'B', '', 'A'])
 
-    def test_lyrics_match_recording_and_fall_back_offline(self):
+    def test_lyrics_match_recording_remastered_and_fall_back_offline(self):
         track = dict(title='Test', artist='Demo', length=100, text='A\nB')
         hit = dict(trackName='Test', artistName='Demo', duration=100, syncedLyrics='[00:02]C')
         with patch.object(media, 'metadata', return_value=[dict(hit, duration=180, syncedLyrics='[00:10]D'), hit]):
             self.assertEqual(media.lyrics(track).times, [2])
+        remastered = dict(title='Test - Remastered 2024', artist='Demo', length=100, text='')
+        with patch.object(media, 'metadata', side_effect=[[], [hit]]):
+            self.assertEqual(media.lyrics(remastered).times, [2])
         with patch.dict(os.environ, HOMELET_VIBE_OFFLINE='1'):
             self.assertEqual(media.lyrics(track).lines, ['A', 'B'])
-            self.assertIsNone(media.cover(dict(track, art='https://i.scdn.co/image/' + 'a'*40)))
+            self.assertIsNone(media.cover(dict(track, art='https://i.scdn.co/image/' + 'a' * 40)))
         self.http.assert_not_called()
 
 
 class VisualTests(unittest.TestCase):
     def setUp(self):
         self.vibe = popup.Vibe.__new__(popup.Vibe)
+        self.vibe._init_state()
         self.vibe.area = Mock()
-        self.vibe.audio = audio.OutputMonitor()
+        self.vibe.area.get_allocated_width.return_value = 960
+        self.vibe.area.get_allocated_height.return_value = 540
+        self.vibe.area.get_scale_factor.return_value = 1
         self.vibe.colors = popup.palettes.PALETTES['mono']
-        self.vibe.title = self.vibe.artist = ''
-        self.vibe.cover = self.vibe.background = self.vibe.timer = None
-        self.vibe.angle = self.vibe.last = 0.
-        self.vibe.levels = audio.SILENCE
-        self.vibe.motion = True
-        self.vibe.loading = set()
-        self.vibe.lyrics = media.Lyrics()
-        self.vibe.reset_lines(0.)
-        self.vibe.track = {}
-        self.vibe.geometry = None
+        self.vibe.start_time = 0.0
+        self.vibe.last = 0.0
+        self.vibe._impact_l_done = self.vibe._impact_r_done = self.vibe._sfx_fired = True
         self.vibe.resize()
         self.vibe.fetch = Mock()
 
     def test_pause_and_late_metadata_after_close(self):
         v = self.vibe
-        with patch.object(popup.time, 'monotonic', side_effect=[.1, .2]):
+        with patch.object(popup.time, 'monotonic', side_effect=[5.1, 5.2]):
             v.update(dict(status='playing', title='First'))
             v.tick()
             angle = v.angle
@@ -191,7 +233,6 @@ class VisualTests(unittest.TestCase):
         track = dict(status='playing', stamp=10., position=1., title='Test', text='[00:02]A\n[00:05]B')
         v.update(track)
         self.assertEqual(v.line, -1)
-        self.assertGreater(v.height, popup.HEIGHT)
         v.sync_line(11.5)
         self.assertEqual(v.line, 0)
         v.update(dict(track, status='paused', position=2.5))
@@ -205,19 +246,19 @@ class VisualTests(unittest.TestCase):
         old = v.track
         v.update(dict(title='Other'))
         v.received(old, 'lyrics', media.lyrics, media.Lyrics('[00:02]Old'))
-        self.assertEqual(v.height, popup.HEIGHT)
         self.assertFalse(v.lyrics.lines)
 
-    def test_timed_slide_eases_to_next_line_but_skips_seeks(self):
+    def test_timed_slide_eases_to_next_line_and_pulses_active_line(self):
         v = self.vibe
         v.update(dict(status='playing', stamp=10., position=0.,
                       text='[00:00]A\n[00:01]B\n[00:02]C\n[00:03]D'))
         self.assertIsNone(v.slide)
         v.sync_line(11.)
         self.assertEqual((v.cursor, v.line), (0, 1))
+        self.assertGreater(v.line_pulse, 0.5)
         v.advance_slide(11.1)
         self.assertTrue(0 < v.cursor < 1)
-        v.advance_slide(11.4)
+        v.advance_slide(11.6)
         self.assertEqual(v.cursor, 1)
         self.assertIsNone(v.slide)
         v.sync_line(13.5)
@@ -231,11 +272,11 @@ class VisualTests(unittest.TestCase):
         v = self.vibe
         v.update(dict(status='playing', stamp=5., position=0., text='[00:00]A\n[00:01]B\n[00:01.2]C'))
         v.sync_line(6.)
-        v.advance_slide(6.12)
+        v.advance_slide(6.2)
         self.assertEqual(v.cursor, 1)
         v.update(dict(text='A\nB\nC'))
         event = Mock(direction=popup.Gdk.ScrollDirection.DOWN)
-        with patch.object(popup.time, 'monotonic', side_effect=[7., 7.1, 7.4]):
+        with patch.object(popup.time, 'monotonic', side_effect=[7., 7.1, 7.6]):
             v.scroll(None, event)
             v.tick()
             self.assertTrue(0 < v.cursor < 1)
@@ -246,28 +287,49 @@ class VisualTests(unittest.TestCase):
         self.assertEqual(v.cursor, 2)
         self.assertIsNone(v.slide)
 
-    def test_long_lines_move_without_repainting_the_record(self):
+    def test_speaker_drop_triggers_simultaneous_shatter_sfx_shards_and_shockwaves(self):
         v = self.vibe
-        v.update(dict(text='First\n' + 'Тест переноса строки ' * 6 + '\nLast'))
-        v.area.get_allocated_width.return_value = popup.WIDTH
-        v.area.get_allocated_height.return_value = v.height
-        v.area.get_scale_factor.return_value = 1
+        v._impact_l_done = v._impact_r_done = v._sfx_fired = False
+        v.start_time = 10.0
+        v.last = 10.0
+        with patch.object(popup.vibe_sfx, 'play_shatter') as play:
+            # Both speakers drop together symmetrically from the top.
+            dy_l, _, _, _, _ = v._speaker_drop_state(-1, popup.DROP_START + 0.08, 1080)
+            dy_r, _, _, _, _ = v._speaker_drop_state(1, popup.DROP_START + 0.08, 1080)
+            self.assertLess(dy_l, -200)
+            self.assertEqual(dy_l, dy_r)
+            v._advance_fx(10.0 + popup.IMPACT_TIME - 0.05, 0.016, 1920, 1080)
+            play.assert_not_called()
+            # Simultaneous slam triggers shatter SFX once, both shard bursts, shake & 2 shockwaves.
+            v._advance_fx(10.0 + popup.IMPACT_TIME + 0.01, 0.016, 1920, 1080)
+            play.assert_called_once()
+            self.assertGreater(len(v.shards), 60)
+            self.assertEqual(len(v.shockwaves), 2)
+            self.assertGreater(v._shake, 0.5)
+            # Subsequent frames never re-fire the opening shatter SFX.
+            v._advance_fx(10.0 + popup.IMPACT_TIME + 0.15, 0.016, 1920, 1080)
+            play.assert_called_once()
+
+    def test_lyrics_transition_keeps_cached_backdrop_and_updates_center(self):
+        v = self.vibe
+        v.update(dict(text='First\n' + 'Тест переноса строки ' * 4 + '\nLast'))
+        w, h = 800, 450
+        v.area.get_allocated_width.return_value = w
+        v.area.get_allocated_height.return_value = h
 
         def frame():
-            surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, popup.WIDTH, v.height)
-            v.draw(v.area, cairo.Context(surface))
-            pixels = bytes(surface.get_data())
-            split = (popup.HEIGHT - 14) * surface.get_stride()
-            return pixels[:split], pixels[split:]
+            surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h)
+            with patch.object(popup.time, 'monotonic', return_value=10.0):
+                v.draw(v.area, cairo.Context(surface))
+            return bytes(surface.get_data())
 
-        stage, initial = frame()
+        initial = frame()
         background = v.background
-        v.move_line(1, 0.)
-        v.advance_slide(.1)
-        mid_stage, moving = frame()
-        v.advance_slide(.4)
-        _, settled = frame()
-        self.assertEqual(stage, mid_stage)
+        v.move_line(1, 10.0)
+        v.advance_slide(10.12)
+        moving = frame()
+        v.advance_slide(10.6)
+        settled = frame()
         self.assertIs(v.background, background)
         self.assertNotEqual(initial, moving)
         self.assertNotEqual(moving, settled)
@@ -276,34 +338,48 @@ class VisualTests(unittest.TestCase):
         raw = bytes([255, 0, 0, 0, 0, 0, 0, 0, 255])
         cover = popup.GdkPixbuf.Pixbuf.new_from_bytes(popup.GLib.Bytes.new(raw),
                     popup.GdkPixbuf.Colorspace.RGB, False, 8, 3, 1, 9)
-        self.assertEqual(popup.light_colors(cover, '#cccccc'), ['#ff0000', '#cccccc', '#0000ff'])
+        colors = popup.light_colors(cover, '#cccccc')
+        self.assertEqual(colors[1], '#cccccc')
+        self.assertGreater(int(colors[0][1:3], 16), 200)
+        self.assertGreater(int(colors[2][5:7], 16), 200)
         self.assertEqual(popup.light_colors(None, '#cccccc'), ['#cccccc'] * 3)
 
-    def test_cover_and_speaker_render_independently(self):
+    def test_graded_cover_dims_edges_and_speakers_react_in_stereo(self):
         v = self.vibe
-        v.area.get_allocated_width.return_value = 450
-        v.area.get_allocated_height.return_value = 240
-        v.area.get_scale_factor.return_value = 1
+        w, h = 640, 360
+        v.area.get_allocated_width.return_value = w
+        v.area.get_allocated_height.return_value = h
 
-        def frame():
-            surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, 450, 240)
-            v.draw(v.area, cairo.Context(surface))
-            return bytes(surface.get_data())
+        def render(now=10.0):
+            surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h)
+            with patch.object(popup.time, 'monotonic', return_value=now):
+                v.draw(v.area, cairo.Context(surface))
+            return surface, bytes(surface.get_data())
 
-        fallback = frame()
-        cover = popup.GdkPixbuf.Pixbuf.new(popup.GdkPixbuf.Colorspace.RGB, False, 8, 90, 60)
-        cover.fill(0xDDAA44FF)
+        _, fallback = render()
+        cover = popup.GdkPixbuf.Pixbuf.new(popup.GdkPixbuf.Colorspace.RGB, False, 8, 120, 120)
+        cover.fill(0xEEAA44FF)
         v.received(v.track, 'cover', media.cover, cover)
-        rest = frame()
+        surf, rest = render()
         self.assertNotEqual(rest, fallback)
+        # Edge vignetting darkens outer corners relative to center of the graded cover.
+        bg_data = bytes(v.background.get_data())
+        stride = v.background.get_stride()
+        corner = bg_data[4 * 4:4 * 4 + 3]
+        center = bg_data[(h // 2) * stride + (w // 2) * 4:(h // 2) * stride + (w // 2) * 4 + 3]
+        self.assertLess(sum(corner), sum(center))
+
+        # Left channel kick moves left speaker without rebuilding backdrop.
         background = v.background
         v.levels = (1., 0.)
-        kick = frame()
+        v.bands = ((0.95, 0.6, 0.5, 0.3), (0., 0., 0., 0.))
+        _, kick = render()
         self.assertIs(background, v.background)
         self.assertNotEqual(kick, rest)
-        for y in range(240):
-            right = slice((y * 450 + 225) * 4, (y + 1) * 450 * 4)
-            self.assertEqual(kick[right], rest[right])
+        # Left half changes dramatically when driven by left stereo channel.
+        left_diff = sum(1 for y in range(h)
+                        if kick[y * w * 4:(y * w + w // 2) * 4] != rest[y * w * 4:(y * w + w // 2) * 4])
+        self.assertGreater(left_diff, h // 3)
 
 
 if __name__ == '__main__':

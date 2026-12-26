@@ -123,7 +123,7 @@ def cover(track):
             try:
                 with Image.open(io.BytesIO(data), formats=['JPEG', 'PNG', 'WEBP']) as pic:
                     if pic.width * pic.height <= 16_000_000:
-                        pic.thumbnail((640, 640))
+                        pic.thumbnail((1280, 1280))
                         rgb = pic.convert('RGB')
                         return GdkPixbuf.Pixbuf.new_from_bytes(GLib.Bytes.new(rgb.tobytes()),
                             GdkPixbuf.Colorspace.RGB, False, 8, rgb.width, rgb.height, rgb.width * 3)
@@ -149,6 +149,13 @@ class Lyrics:
         return bisect_right(self.times, position) - 1
 
 
+CLEAN_TITLE = re.compile(r'\s*(?:\((?:feat\.?|ft\.?|with|remaster(?:ed)?|radio edit|explicit|clean)[^)]*\)|-\s*(?:remaster(?:ed)?|radio edit|single version|album version|explicit|clean).*)$', re.I)
+
+
+def _norm_title(value):
+    return CLEAN_TITLE.sub('', str(value or '')).strip().casefold()
+
+
 def lyrics(track):
     embedded = Lyrics(track.get('text', ''))
     if embedded.times or os.getenv('HOMELET_VIBE_OFFLINE') or not track.get('title') or not track.get('artist'):
@@ -156,10 +163,18 @@ def lyrics(track):
     # Match the recording, not just the song: a live or extended version can
     # have a very different timeline. Only artist/title go into the query.
     artist = track['artist'].split(', ')[0]
+    raw_title = track['title'].casefold()
+    clean_title = _norm_title(track['title'])
     hits = metadata('lrclib.net', '/api/search', artist_name=artist, track_name=track['title'])
+    if not hits and clean_title and clean_title != raw_title:
+        hits = metadata('lrclib.net', '/api/search', artist_name=artist, track_name=clean_title)
     best, score = embedded, None
     for hit in hits if isinstance(hits, list) else []:
-        if not isinstance(hit, dict) or str(hit.get('trackName')).casefold() != track['title'].casefold():
+        if not isinstance(hit, dict):
+            continue
+        hit_title = str(hit.get('trackName') or '').casefold()
+        exact = hit_title == raw_title
+        if not exact and (not clean_title or _norm_title(hit_title) != clean_title):
             continue
         if artist.casefold() not in str(hit.get('artistName')).casefold():
             continue
@@ -173,7 +188,7 @@ def lyrics(track):
         if not isinstance(text, str) or not text.strip():
             continue
         result = Lyrics(text[:64000])
-        rank = (not result.times, hit.get('albumName') != track.get('album'), delta)
+        rank = (not result.times, not exact, hit.get('albumName') != track.get('album'), delta)
         if score is None or rank < score:
             best, score = result, rank
     return best

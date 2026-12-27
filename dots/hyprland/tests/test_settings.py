@@ -647,4 +647,21 @@ class SettingsTest(unittest.TestCase):
             os.environ.pop('HOMELET_REPO', None)
             self.assertEqual(settings_mod.find_pixel_updater(), fake_script)
 
+        watch_found = settings_mod.find_pixel_watch_updater()
+        self.assertIsNotNone(watch_found)
+        self.assertEqual(watch_found.name, 'pixel_watch_updater.py')
+        self.assertTrue(watch_found.is_file())
+
+        fake_watch = self.root / 'custom-watch/pixel_watch_updater.py'
+        fake_watch.parent.mkdir(parents=True)
+        fake_watch.write_text('#!/usr/bin/env python3\n')
+        w_desktop = fake_data / 'applications/local.homelet.PixelWatchUpdater.desktop'
+        w_desktop.write_text(f'[Desktop Entry]\nExec=python3 "{fake_watch}"\n')
+        with patch.object(settings_mod, 'HERE', self.root / 'isolated/hypr/material'), \
+             patch.object(Path, 'home', return_value=self.root / 'empty-home'), \
+             patch.dict(os.environ, {'XDG_DATA_HOME': str(fake_data)}, clear=False):
+            os.environ.pop('HOMELET_PIXEL_WATCH_UPDATER', None)
+            os.environ.pop('HOMELET_REPO', None)
+            self.assertEqual(settings_mod.find_pixel_watch_updater(), fake_watch)
+
 if __name__=='__main__':unittest.main()

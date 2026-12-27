@@ -316,6 +316,10 @@ In the IDE, choose **Settings → Plugins → ⚙ → Install Plugin from Disk�
 
 Update **LetWidgets**, **Let Island** and custom `.apk` packages on a wired **Google Pixel 10 Pro** over USB (`adb`) from an App Activity-style desktop window. Rotate the cached OpenGL 3.3 3D Pixel 10 Pro on the left (4 camera poses, 5 finishes, live OLED status), and compare installed versions, rebuild &amp; install in one click, or jump straight to Pixel permission screens on the right.
 
+**[Let Pixel Watch Updater · Desktop Wear OS companion](apps/pixel-watch-updater/README.md)** · `python3 apps/pixel-watch-updater/pixel_watch_updater.py`
+
+Update **Let Bubble Arcs** and custom Wear OS `.apk` packages on **Google Pixel Watch 4** over Wireless Debugging (`adb pair` / `adb connect` / mDNS) with an interactive cached 3D Pixel Watch 4 studio view.
+
 **[Let Island 1.6 · Android 8+](apps/android/letisland/README.md)** · [Download signed APK](apps/android/letisland/dist/Let-Island-1.6.apk)
 
 A floating pill for music controls, focus timers and charging. Tap to expand, swipe up to collapse or hold to open settings. Try the interactive preview without granting any permissions.
@@ -405,7 +409,7 @@ retained. [Wear Installer 2 developer's guide](https://freepoc.org/wear-installe
 | Directory | Contents &amp; Entry Points |
 | :--- | :--- |
 | [dots/hyprland](dots/hyprland/) | [Desktop configs](dots/hyprland/config/) · [Native lock &amp; Waybar C/C++ tools](dots/hyprland/tools/) · [Update manifest](dots/hyprland/material-update.json) · [Tests](dots/hyprland/tests/) |
-| [apps](apps/) | [JetBrains builder](apps/jetbrains/build.py) · [Firefox builder](apps/firefox/build.py) · [Android](apps/android/letwidgets/) · [Pixel Updater](apps/pixel-updater/README.md) · [Wear OS](apps/wear-os/watchfaces/) · [Server agent &amp; tests](apps/server/agent/tests/) |
+| [apps](apps/) | [JetBrains builder](apps/jetbrains/build.py) · [Firefox builder](apps/firefox/build.py) · [Android](apps/android/letwidgets/) · [Pixel Updater](apps/pixel-updater/README.md) · [Pixel Watch Updater](apps/pixel-watch-updater/README.md) · [Wear OS](apps/wear-os/watchfaces/) · [Server agent &amp; tests](apps/server/agent/tests/) |
 | [themes](themes/) | [Rebuild all seven themes](scripts/build-themes.py) |
 | [installers/let](installers/let/) | [Shell wizard](install.sh) · [Python CLI](let.py) · [Example JSON plan](installers/let/example-plan.json) · [Rollback guide](installers/let/README.md) |
 | [scripts](scripts/) &amp; [workflows](.github/workflows/) | [Repo integrity checker](scripts/check.py) · [Release guide](docs/RELEASING.md) |

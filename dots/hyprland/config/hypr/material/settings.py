@@ -20,9 +20,9 @@ import quick_actions_store as quick_actions
 HERE = Path(__file__).resolve().parent
 
 
-def find_pixel_updater():
-    """Locate Let Pixel Updater from env, repo checkout, desktop entry, or standard paths."""
-    env_script = os.getenv('HOMELET_PIXEL_UPDATER')
+def _find_repo_tool(env_var, rel_script, desktop_id, data_rel):
+    """Locate a companion script from env, repo checkout, desktop entry, or standard paths."""
+    env_script = os.getenv(env_var)
     if env_script:
         path = Path(env_script).expanduser()
         if path.is_file():
@@ -31,13 +31,13 @@ def find_pixel_updater():
     candidates = []
     env_repo = os.getenv('HOMELET_REPO')
     if env_repo:
-        candidates.append(Path(env_repo).expanduser() / 'apps/pixel-updater/pixel_updater.py')
+        candidates.append(Path(env_repo).expanduser() / rel_script)
 
     for ancestor in HERE.parents:
-        candidates.append(ancestor / 'apps/pixel-updater/pixel_updater.py')
+        candidates.append(ancestor / rel_script)
 
     data_home = Path(os.getenv('XDG_DATA_HOME', Path.home() / '.local/share'))
-    desktop = data_home / 'applications/local.homelet.PixelUpdater.desktop'
+    desktop = data_home / 'applications' / desktop_id
     if desktop.is_file():
         try:
             for line in desktop.read_text().splitlines():
@@ -48,15 +48,35 @@ def find_pixel_updater():
         except (OSError, ValueError):
             pass
 
-    candidates.append(data_home / 'homelet/pixel-updater/pixel_updater.py')
+    candidates.append(data_home / data_rel)
     home = Path.home()
     for rel in ('Homelet', 'homelet', 'Projects/Homelet', 'projects/Homelet', 'repos/Homelet', 'src/Homelet', 'dev/Homelet'):
-        candidates.append(home / rel / 'apps/pixel-updater/pixel_updater.py')
+        candidates.append(home / rel / rel_script)
 
     for path in candidates:
         if path.is_file():
             return path
     return None
+
+
+def find_pixel_updater():
+    """Locate Let Pixel Updater from env, repo checkout, desktop entry, or standard paths."""
+    return _find_repo_tool(
+        'HOMELET_PIXEL_UPDATER',
+        'apps/pixel-updater/pixel_updater.py',
+        'local.homelet.PixelUpdater.desktop',
+        'homelet/pixel-updater/pixel_updater.py',
+    )
+
+
+def find_pixel_watch_updater():
+    """Locate Let Pixel Watch Updater from env, repo checkout, desktop entry, or standard paths."""
+    return _find_repo_tool(
+        'HOMELET_PIXEL_WATCH_UPDATER',
+        'apps/pixel-watch-updater/pixel_watch_updater.py',
+        'local.homelet.PixelWatchUpdater.desktop',
+        'homelet/pixel-watch-updater/pixel_watch_updater.py',
+    )
 
 
 def install_launcher():
@@ -318,6 +338,21 @@ def draw_vector_icon(cr, kind, size, hex_color, accent_color=None):
         bar_w, bar_h = w * 0.78, size * 0.14
         widget.rounded(cr, c - bar_w / 2, y + h * 0.16, bar_w, bar_h, bar_h / 2)
         cr.fill()
+    elif kind == 'watch':
+        wr = size * 0.28
+        cr.arc(c, c, wr, 0, math.tau)
+        cr.stroke()
+        cr.move_to(c + wr + size * 0.08, c - wr * 0.34)
+        cr.line_to(c + wr + size * 0.08, c + wr * 0.34)
+        cr.move_to(c - wr * 0.45, c - wr - size * 0.11)
+        cr.line_to(c + wr * 0.45, c - wr - size * 0.11)
+        cr.move_to(c - wr * 0.45, c + wr + size * 0.11)
+        cr.line_to(c + wr * 0.45, c + wr + size * 0.11)
+        cr.move_to(c, c)
+        cr.line_to(c, c - wr * 0.48)
+        cr.move_to(c, c)
+        cr.line_to(c + wr * 0.38, c + wr * 0.20)
+        cr.stroke()
 
 
 
@@ -2984,11 +3019,12 @@ class Settings(Gtk.Application):
 
     def page_update(self):
         import package_updates
-        self.heading('Update', 'System packages and Google Pixel USB companion.')
+        self.heading('Update', 'System packages and Google Pixel device companions.')
 
-        pixel_card, pixel_inner = self.card()
-        self.content.pack_start(pixel_card, False, False, 0)
+        device_card = self.blob()
+        self.content.pack_start(device_card, False, False, 0)
         pixel_script = find_pixel_updater()
+        watch_script = find_pixel_watch_updater()
 
         def open_pixel(_):
             target = find_pixel_updater()
@@ -2998,6 +3034,14 @@ class Settings(Gtk.Application):
             self.launch(target)
             self.status.set_text('Opened Let Pixel Updater.')
 
+        def open_watch(_):
+            target = find_pixel_watch_updater()
+            if not target:
+                self.status.set_text('Pixel Watch Updater not found. Clone Homelet or run pixel_watch_updater.py --install-launcher.')
+                return
+            self.launch(target)
+            self.status.set_text('Opened Let Pixel Watch Updater.')
+
         pixel_btn = self.button('Open Pixel Updater', open_pixel, 'primary-btn')
         pixel_btn.set_sensitive(pixel_script is not None)
         pixel_desc = (
@@ -3005,8 +3049,21 @@ class Settings(Gtk.Application):
             if pixel_script is not None
             else 'Requires a local Homelet checkout (apps/pixel-updater/pixel_updater.py).'
         )
-        pixel_inner.pack_start(
+        device_card.pack_start(
             self.setting_row('Pixel Updater', pixel_desc, 'pixel', controls=(pixel_btn,)),
+            False, False, 0,
+        )
+        device_card.pack_start(self.divider(), False, False, 0)
+
+        watch_btn = self.button('Open Watch Updater', open_watch, 'primary-btn')
+        watch_btn.set_sensitive(watch_script is not None)
+        watch_desc = (
+            'Update Let Bubble Arcs watchface and custom Wear OS APKs on Google Pixel Watch 4 over Wi-Fi ADB.'
+            if watch_script is not None
+            else 'Requires a local Homelet checkout (apps/pixel-watch-updater/pixel_watch_updater.py).'
+        )
+        device_card.pack_start(
+            self.setting_row('Pixel Watch Updater', watch_desc, 'watch', controls=(watch_btn,)),
             False, False, 0,
         )
 

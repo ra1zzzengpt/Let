@@ -20,6 +20,45 @@ import quick_actions_store as quick_actions
 HERE = Path(__file__).resolve().parent
 
 
+def find_pixel_updater():
+    """Locate Let Pixel Updater from env, repo checkout, desktop entry, or standard paths."""
+    env_script = os.getenv('HOMELET_PIXEL_UPDATER')
+    if env_script:
+        path = Path(env_script).expanduser()
+        if path.is_file():
+            return path
+
+    candidates = []
+    env_repo = os.getenv('HOMELET_REPO')
+    if env_repo:
+        candidates.append(Path(env_repo).expanduser() / 'apps/pixel-updater/pixel_updater.py')
+
+    for ancestor in HERE.parents:
+        candidates.append(ancestor / 'apps/pixel-updater/pixel_updater.py')
+
+    data_home = Path(os.getenv('XDG_DATA_HOME', Path.home() / '.local/share'))
+    desktop = data_home / 'applications/local.homelet.PixelUpdater.desktop'
+    if desktop.is_file():
+        try:
+            for line in desktop.read_text().splitlines():
+                if line.startswith('Exec='):
+                    for token in shlex.split(line[5:]):
+                        if token.endswith('.py'):
+                            candidates.append(Path(token).expanduser())
+        except (OSError, ValueError):
+            pass
+
+    candidates.append(data_home / 'homelet/pixel-updater/pixel_updater.py')
+    home = Path.home()
+    for rel in ('Homelet', 'homelet', 'Projects/Homelet', 'projects/Homelet', 'repos/Homelet', 'src/Homelet', 'dev/Homelet'):
+        candidates.append(home / rel / 'apps/pixel-updater/pixel_updater.py')
+
+    for path in candidates:
+        if path.is_file():
+            return path
+    return None
+
+
 def install_launcher():
     root = Path(os.getenv('XDG_DATA_HOME', Path.home() / '.local/share')) / 'applications'
     def quoted(relative):
@@ -271,6 +310,14 @@ def draw_vector_icon(cr, kind, size, hex_color, accent_color=None):
         cr.move_to(x + w * 0.16, y + h * 0.60)
         cr.line_to(x + w * 0.38, y + h * 0.60)
         cr.stroke()
+    elif kind == 'pixel':
+        w, h = size * 0.50, size * 0.80
+        x, y = (size - w) / 2, (size - h) / 2
+        widget.rounded(cr, x, y, w, h, size * 0.11)
+        cr.stroke()
+        bar_w, bar_h = w * 0.78, size * 0.14
+        widget.rounded(cr, c - bar_w / 2, y + h * 0.16, bar_w, bar_h, bar_h / 2)
+        cr.fill()
 
 
 
@@ -2937,7 +2984,32 @@ class Settings(Gtk.Application):
 
     def page_update(self):
         import package_updates
-        self.heading('Update', 'Available packages · read-only. No downloads of packages or system changes.')
+        self.heading('Update', 'System packages and Google Pixel USB companion.')
+
+        pixel_card, pixel_inner = self.card()
+        self.content.pack_start(pixel_card, False, False, 0)
+        pixel_script = find_pixel_updater()
+
+        def open_pixel(_):
+            target = find_pixel_updater()
+            if not target:
+                self.status.set_text('Pixel Updater not found. Clone Homelet or run pixel_updater.py --install-launcher.')
+                return
+            self.launch(target)
+            self.status.set_text('Opened Let Pixel Updater.')
+
+        pixel_btn = self.button('Open Pixel Updater', open_pixel, 'primary-btn')
+        pixel_btn.set_sensitive(pixel_script is not None)
+        pixel_desc = (
+            'Update LetWidgets, Let Island, and custom APKs on Google Pixel 10 Pro over USB-C.'
+            if pixel_script is not None
+            else 'Requires a local Homelet checkout (apps/pixel-updater/pixel_updater.py).'
+        )
+        pixel_inner.pack_start(
+            self.setting_row('Pixel Updater', pixel_desc, 'pixel', controls=(pixel_btn,)),
+            False, False, 0,
+        )
+
         search = Gtk.SearchEntry(placeholder_text='Filter packages or versions')
         self.content.pack_start(search, False, False, 0)
 

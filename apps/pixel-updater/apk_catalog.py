@@ -237,11 +237,11 @@ def discover_apps(repo_root=None):
         has_release_key = (lw_dir / 'signing/standalone/release.p12').is_file()
         offline = ['--offline'] if _has_local_sdk(lw_dir, 'android-35', '35.0.0') else []
         build_cmd = [sys.executable, str(lw_dir / 'build.py'), '--standalone', *offline]
-        note = '' if has_release_key else 'Локальный ключ standalone отсутствует — сборка создаст новую подпись'
+        note = '' if has_release_key else 'Local standalone signing key missing — building will create a new signature'
         apps.append(ManagedApp(
             key='letwidgets',
             title='LetWidgets',
-            subtitle='Виджеты часов, погоды, фото и GitHub',
+            subtitle='Clock, weather, photo, and GitHub widgets',
             package=best.package if best else 'local.monochrome.devwidgets',
             icon_kind='widgets',
             project_dir=lw_dir,
@@ -265,11 +265,11 @@ def discover_apps(repo_root=None):
         best, all_apks = _pick_best_apk(candidates)
         offline = ['--offline'] if _has_local_sdk(li_dir, 'android-36', '36.0.0') else []
         build_cmd = [sys.executable, str(li_dir / 'build.py'), *(['--local'] if not has_release else []), *offline]
-        note = '' if has_release else 'Локальная подпись (--local): перед установкой может потребоваться переустановка'
+        note = '' if has_release else 'Local signing (--local): may require reinstalling before updating'
         apps.append(ManagedApp(
             key='letisland',
             title='Let Island',
-            subtitle='Плавающая капсула медиа, таймера и зарядки',
+            subtitle='Floating pill for media, timers, and charging',
             package=best.package if best else 'local.let.island',
             icon_kind='island',
             project_dir=li_dir,
@@ -292,11 +292,11 @@ def app_status(app, installed):
       state_code in {'no_apk', 'not_installed', 'update_ready', 'source_newer', 'up_to_date', 'phone_newer', 'disconnected'}
     """
     if app.apk is None:
-        return 'no_apk', 'APK не собран', 'Собрать'
+        return 'no_apk', 'APK not built', 'Build'
     if installed is None:
-        return 'disconnected', f'APK {app.apk.version_name}', 'Установить'
+        return 'disconnected', f'APK {app.apk.version_name}', 'Install'
     if not installed.installed:
-        return 'not_installed', 'Не установлено', 'Установить'
+        return 'not_installed', 'Not installed', 'Install'
 
     local_code = app.apk.version_code
     phone_code = installed.version_code
@@ -308,26 +308,26 @@ def app_status(app, installed):
 
     if local_code is not None and phone_code is not None:
         if local_code > phone_code:
-            return 'update_ready', f'Доступно {app.apk.version_name}', 'Обновить'
+            return 'update_ready', f'{app.apk.version_name} available', 'Update'
         if local_code < phone_code:
-            return 'phone_newer', f'На Pixel новее ({installed.version_name})', 'Переустановить'
+            return 'phone_newer', f'Newer on Pixel ({installed.version_name})', 'Reinstall'
         if source_ahead:
-            return 'source_newer', f'Исходник {app.source_version_name} новее APK', 'Собрать и обновить'
-        return 'up_to_date', 'Актуально', 'Переустановить'
+            return 'source_newer', f'Source {app.source_version_name} newer than APK', 'Build & update'
+        return 'up_to_date', 'Up to date', 'Reinstall'
 
     # Fallback when versionCode is unavailable
     if version_key(app.apk.version_name) > version_key(installed.version_name):
-        return 'update_ready', f'Доступно {app.apk.version_name}', 'Обновить'
+        return 'update_ready', f'{app.apk.version_name} available', 'Update'
     if app.apk.version_name != installed.version_name:
-        return 'update_ready', f'APK {app.apk.version_name}', 'Обновить'
+        return 'update_ready', f'APK {app.apk.version_name}', 'Update'
     if source_ahead:
-        return 'source_newer', f'Исходник {app.source_version_name} новее APK', 'Собрать и обновить'
-    return 'up_to_date', 'Актуально', 'Переустановить'
+        return 'source_newer', f'Source {app.source_version_name} newer than APK', 'Build & update'
+    return 'up_to_date', 'Up to date', 'Reinstall'
 
 
 def format_size(size_bytes):
     if size_bytes <= 0:
         return '—'
     if size_bytes < 1024 * 1024:
-        return f'{size_bytes / 1024:.0f} КБ'
-    return f'{size_bytes / (1024 * 1024):.1f} МБ'
+        return f'{size_bytes / 1024:.0f} KB'
+    return f'{size_bytes / (1024 * 1024):.1f} MB'

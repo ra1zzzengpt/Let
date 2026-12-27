@@ -54,6 +54,13 @@ class ApkCatalogTests(unittest.TestCase):
         app.apk = None
         self.assertEqual(catalog.app_status(app, None)[0], 'no_apk')
 
+    def test_ui_strings_are_english(self):
+        import re
+        cyrillic = re.compile(r'[А-Яа-яЁё]')
+        for rel in ('pixel_updater.py', 'adb_backend.py', 'apk_catalog.py', 'pixel_view.py', 'README.md'):
+            text = (APP_DIR / rel).read_text()
+            self.assertIsNone(cyrillic.search(text), f'Unexpected Cyrillic text in {rel}')
+
 
 class AdbBackendTests(unittest.TestCase):
     def test_parse_devices_and_prefer_pixel(self):
@@ -207,13 +214,14 @@ class ShaderTests(unittest.TestCase):
                 gl.glClearColor(c.c_float(0.0), c.c_float(0.0), c.c_float(0.0), c.c_float(0.0))
                 gl.glClear(0x4000)
                 gl.glUseProgram(prog)
-                gl.glUniform4f(gl.glGetUniformLocation(prog, b'view'), c.c_float(96), c.c_float(96), c.c_float(2.7), c.c_float(0.14))
-                gl.glUniform1f(gl.glGetUniformLocation(prog, b'zoom'), c.c_float(1.04))
+                yaw, pitch, zoom = pv.POSES['hero']
+                gl.glUniform4f(gl.glGetUniformLocation(prog, b'view'), c.c_float(96), c.c_float(96), c.c_float(yaw), c.c_float(pitch))
+                gl.glUniform1f(gl.glGetUniformLocation(prog, b'zoom'), c.c_float(zoom))
                 gl.glUniform3f(gl.glGetUniformLocation(prog, b'accent'), c.c_float(0.71), c.c_float(0.83), c.c_float(0.68))
                 gl.glUniform1f(gl.glGetUniformLocation(prog, b'u_time'), c.c_float(1.2))
                 gl.glUniform1f(gl.glGetUniformLocation(prog, b'u_state'), c.c_float(1.0))
                 gl.glUniform1f(gl.glGetUniformLocation(prog, b'u_progress'), c.c_float(0.5))
-                gl.glUniform1f(gl.glGetUniformLocation(prog, b'u_finish'), c.c_float(2.0))
+                gl.glUniform1f(gl.glGetUniformLocation(prog, b'u_finish'), c.c_float(0.0))
                 gl.glUniform1f(gl.glGetUniformLocation(prog, b'u_quality'), c.c_float(1.0))
                 gl.glBindVertexArray(vao)
                 gl.glDrawArrays(4, 0, 3)
@@ -221,10 +229,23 @@ class ShaderTests(unittest.TestCase):
                 raw = (c.c_ubyte * (96 * 96 * 4))()
                 gl.glReadPixels(0, 0, 96, 96, 0x1908, 0x1401, raw)
                 rgba = bytes(raw)
-                self.assertTrue(any(rgba[3::4]), 'Expected rendered Pixel 10 Pro pixels in FBO')
+                # The default rear view should almost fill even a square viewport, without clipping.
+                rows = [y for y in range(96) if any(rgba[y * 384 + 3:(y + 1) * 384:4])]
+                self.assertGreaterEqual(len(rows), 86)
+                self.assertGreater(rows[0], 0)
+                self.assertLess(rows[-1], 95)
+
+                # Sample the flash and dark IR window on the right of the camera bar.
+                # glReadPixels starts at the bottom, unlike the UI coordinates here.
+                def red(x, y):
+                    return rgba[((95 - y) * 96 + x) * 4]
+
+                self.assertGreater(red(61, 15), 210)
+                self.assertLess(red(61, 20), 70)
+                self.assertGreater(red(61, 18), red(61, 20) + 35)
 
                 # Roundtrip frame through L2 disk cache and blit back to default surface
-                fkey = rcache.frame_cache_key(digest, 96, 96, 2.7, 0.14, 1.04, 1.0, 2.0, (0.71, 0.83, 0.68))
+                fkey = rcache.frame_cache_key(digest, 96, 96, yaw, pitch, zoom, 1.0, 0.0, (0.71, 0.83, 0.68))
                 rcache.save_frame(fkey, 96, 96, rgba)
                 loaded_rgba = rcache.load_frame(fkey, 96, 96)
                 self.assertEqual(loaded_rgba, rgba)

@@ -1,7 +1,7 @@
 #version 330 core
 // Google Pixel 10 Pro — Reference-matched CAD-proportioned (152.8 x 72.0 x 8.5 mm) raymarched SDF model.
 // Authentic asymmetric Pixel 10 Pro Camera Bar: full-width matte/polished metal pill with
-// left-shifted obsidian glass lens bay (Wide + Ultrawide + 5x Periscope) and right metal bay (Flash + Temp sensor).
+// left-shifted obsidian glass lens bay (Ultrawide + Wide + 5x Periscope) and right metal bay (Flash + Temp sensor).
 // Supports adaptive quality (u_quality = 0 fast 60fps interactive; u_quality = 1 cached 4x SSAA + soft shadows).
 uniform vec4 view;       // viewport width, height, yaw, pitch
 uniform float zoom;
@@ -19,17 +19,15 @@ const float HALF_H = 76.4;
 const float HALF_T = 4.25;
 const float CORNER_R = 13.4;  // Large concentric Pixel 10 Pro corners
 
-// Iconic Pixel 10 Pro Camera Bar (rear -Z; in rear view +X is viewer-left, -X is viewer-right)
-const float BAR_Y = 50.0;
-const float BAR_HALF_W = 32.3;
-const float BAR_HALF_H = 12.1;
+// Rear (-Z) layout in mm, scaled from Google's straight-on 6.3-inch Pro view.
+// +X is viewer-left. Offsets below are relative to the camera bar centre.
+const float BAR_Y = 51.1;
+const vec2 BAR_HALF = vec2(32.3, 11.35);
 const float BAR_DEPTH = 3.55;
-
-// Left-shifted glossy black glass lens pill inside the metallic Camera Bar
-// Spans x in [-20.0, +31.0] (viewer left..mid-right), leaving open metal bay [-32.3, -20.0] on viewer-right!
-const float BAY_CX = 5.5;
-const float BAY_HALF_W = 25.5;
-const float BAY_HALF_H = 10.9;
+const vec2 BAY_CENTER = vec2(7.7, 0.0);
+const vec2 BAY_HALF = vec2(23.95, 10.6);
+const vec2 FLASH = vec2(-22.55, 4.5);
+const vec2 TEMP_SENSOR = vec2(-22.55, -4.5);
 
 // Material IDs
 const float M_FRAME     = 1.0;
@@ -37,9 +35,6 @@ const float M_BACK      = 2.0;
 const float M_FRONT     = 3.0;
 const float M_CAM_METAL = 4.0;
 const float M_CAM_RIM   = 5.0;
-const float M_VISOR     = 6.0;
-const float M_FLASH     = 7.0;
-const float M_SENSOR    = 8.0;
 const float M_ANTENNA   = 9.0;
 const float M_PORT      = 10.0;
 const float M_TONGUE    = 11.0;
@@ -83,20 +78,13 @@ void addMat(inout vec2 hit, float d, float mat) {
     if (d < hit.x) hit = vec2(d, mat);
 }
 
-// Reference-matched Google 'G' (centered at origin of rear face; diameter ~17.6 mm).
+// Polished 13.6 mm G, viewed from the back.
 float sdGoogleG(vec2 uv) {
     float r = length(uv);
-    float ring = abs(r - 7.15) - 1.65;
-    // Upper-right wedge opening (~2 deg to ~44 deg)
-    float belowDiag = dot(uv, normalize(vec2(-0.695, 0.719)));
-    float aboveHoriz = -uv.y + 0.20;
-    float rightHalf = -uv.x;
-    float wedge = max(belowDiag, max(aboveHoriz, rightHalf));
-    float gRing = max(ring, -wedge);
-    // Horizontal bar extending from slightly past center to outer right radius
-    float bar = sdRoundRect(uv - vec2(4.45, -0.10), vec2(4.35, 1.55), 0.14);
-    bar = max(bar, r - 8.80);
-    return min(gRing, bar);
+    float ring = abs(r - 5.45) - 1.35;
+    float notch = min(uv.x - uv.y, uv.y - 1.25);
+    float bar = sdRoundRect(uv - vec2(3.4, -0.05), vec2(3.4, 1.30), 0.10);
+    return min(max(ring, notch), max(bar, r - 6.8));
 }
 
 // 12-wave scallop contour (LetWidgets 4.9 Pixel analog clock).
@@ -136,14 +124,14 @@ vec2 modelMM(vec3 p) {
     float frame = sdExtrude(body2D, p.z, HALF_T, 0.92);
     vec2 hit = vec2(frame, M_FRAME);
 
-    // Antenna band breaks (visible on left/right rails near top & bottom, plus top-left & mmWave pill)
+    // Antenna band breaks (visible on left/right rails near top & bottom, plus top centre & mmWave pill)
     if (abs(p.z) < 3.1) {
-        float sideTop = abs(p.y - 59.5) - 0.85;
-        float sideBot = abs(p.y + 61.0) - 0.85;
+        float sideTop = abs(p.y - BAR_Y) - 0.72;
+        float sideBot = abs(p.y + 60.5) - 0.72;
         float sideBands = min(sideTop, sideBot);
-        float topLeftBand = max(abs(p.x + 21.0) - 0.85, -(p.y - (HALF_H - 1.6)));
+        float topBand = max(abs(p.x) - 0.72, HALF_H - 1.6 - p.y);
         float onRail = max(abs(body2D + 0.22) - 0.36, abs(p.z) - 2.85);
-        float ant = min(max(sideBands, onRail), max(topLeftBand, onRail));
+        float ant = min(max(sideBands, onRail), max(topBand, onRail));
         float mmWave = sdBox3(p - vec3(0.0, HALF_H - 0.12, 0.0), vec3(9.4, 0.45, 1.35), 0.36);
         ant = min(ant, mmWave);
         addMat(hit, max(frame - 0.015, ant), M_ANTENNA);
@@ -168,11 +156,11 @@ vec2 modelMM(vec3 p) {
 
     // Right rail hardware buttons (Pixel signature: Power ABOVE Volume rocker; visible on left of rear view!)
     if (p.x > HALF_W - 2.2) {
-        float pwrRec = sdBox3(p - vec3(HALF_W + 0.04, 21.0, 0.0), vec3(0.32, 6.3, 1.42), 0.42);
-        float volRec = sdBox3(p - vec3(HALF_W + 0.04, -2.5, 0.0), vec3(0.32, 12.7, 1.42), 0.42);
+        float pwrRec = sdBox3(p - vec3(HALF_W + 0.04, 27.5, 0.0), vec3(0.32, 6.3, 1.72), 0.30);
+        float volRec = sdBox3(p - vec3(HALF_W + 0.04, 4.1, 0.0), vec3(0.32, 11.1, 1.72), 0.30);
         hit.x = max(hit.x, -min(pwrRec, volRec));
-        float pwr = sdBox3(p - vec3(HALF_W + 0.46, 21.0, 0.0), vec3(0.94, 5.8, 1.08), 0.52);
-        float vol = sdBox3(p - vec3(HALF_W + 0.46, -2.5, 0.0), vec3(0.94, 12.2, 1.08), 0.52);
+        float pwr = sdBox3(p - vec3(HALF_W + 0.20, 27.5, 0.0), vec3(0.48, 5.8, 1.55), 0.46);
+        float vol = sdBox3(p - vec3(HALF_W + 0.20, 4.1, 0.0), vec3(0.48, 10.6, 1.55), 0.46);
         addMat(hit, min(pwr, vol), M_BUTTON);
     }
 
@@ -205,7 +193,7 @@ vec2 modelMM(vec3 p) {
         float simPin = length(p.xz - vec2(-23.0, 0.0)) - 0.50;
         hit.x = max(hit.x, -max(simPin, p.y - (-HALF_H + 1.1)));
         float simTray = abs(sdRoundRect(p.xz - vec2(-25.6, 0.0), vec2(4.1, 1.22), 1.18)) - 0.08;
-        addMat(hit, max(simTray, abs(p.y + HALF_H) - 0.25), M_GASKET);
+        addMat(hit, max(simTray, frame - 0.015), M_GASKET);
     }
 
     // Top microphone pinhole
@@ -221,51 +209,15 @@ vec2 modelMM(vec3 p) {
         addMat(hit, max(ear, abs(p.z - (HALF_T - 0.55)) - 0.08), M_SPEAKER);
     }
 
-    // ===== Iconic Google Pixel 10 Pro Asymmetric Camera Bar (-Z) =====
-    if (p.z < -HALF_T + 1.6 && p.y > BAR_Y - BAR_HALF_H - 3.5 && p.y < BAR_Y + BAR_HALF_H + 3.5) {
-        vec2 bp = p.xy - vec2(0.0, BAR_Y);
-        float barZ0 = -HALF_T;
-        float barZ1 = -HALF_T - BAR_DEPTH;
-        float barMidZ = 0.5 * (barZ0 + barZ1);
-        float barHalfZ = 0.5 * BAR_DEPTH;
-
-        // Wide, bold machined aluminum stadium island with subtle taper and smooth base fillet
-        float taper = clamp((-p.z - HALF_T) / BAR_DEPTH, 0.0, 1.0);
-        float outerPill = sdRoundRect(bp, vec2(BAR_HALF_W, BAR_HALF_H) - 0.28 * taper, BAR_HALF_H - 0.28 * taper);
-        float barBody = sdExtrude(outerPill, p.z - barMidZ, barHalfZ, 0.58);
-        float collarPill = sdRoundRect(bp, vec2(BAR_HALF_W + 0.52, BAR_HALF_H + 0.52), BAR_HALF_H + 0.52);
-        float collar = sdExtrude(collarPill, p.z - (barZ0 - 0.36), 0.42, 0.38);
-        addMat(hit, smin(barBody, collar, 0.28), M_CAM_METAL);
-
-        // Polished hairline outer edge highlight along the front face of the Camera Bar
-        float outerLip = abs(outerPill + 0.45) - 0.45;
-        addMat(hit, max(barBody - 0.02, max(outerLip, abs(p.z - barZ1) - 0.55)), M_CAM_RIM);
-
-        // Left-shifted glossy black glass lens pill (x in [-20.0, +31.0]), framed by crisp 0.7mm bright metal lip!
-        vec2 bayP = bp - vec2(BAY_CX, 0.0);
-        float bay2D = sdRoundRect(bayP, vec2(BAY_HALF_W, BAY_HALF_H), BAY_HALF_H);
-        // Fine bright polished chamfer ring right around the black glass capsule
-        float bayRim = abs(bay2D - 0.30) - 0.38;
-        addMat(hit, sdExtrude(bayRim, p.z - (barZ1 + 0.14), 0.18, 0.08), M_CAM_RIM);
-
-        // Flush glossy black obsidian visor glass covering all 3 lenses cleanly as one unified dark pill!
-        float visorGlass = sdExtrude(bay2D, p.z - (barZ1 + 0.18), 0.18, 0.08);
-        addMat(hit, visorGlass, M_VISOR);
-
-        // Open metallic right bay (viewer-right = -X, centered around x = -25.6):
-        // LED Flash (upper) + Temperature Sensor (lower) + tiny mic pinhole!
-        float dFlash = length(bp - vec2(-25.3, 3.85));
-        addMat(hit, sdExtrude(abs(dFlash - 2.38) - 0.22, p.z - (barZ1 + 0.10), 0.14, 0.06), M_CAM_RIM);
-        addMat(hit, sdExtrude(dFlash - 2.18, p.z - (barZ1 + 0.14), 0.14, 0.06), M_FLASH);
-
-        float dTemp = length(bp - vec2(-25.3, -3.85));
-        addMat(hit, sdExtrude(abs(dTemp - 1.85) - 0.20, p.z - (barZ1 + 0.10), 0.14, 0.06), M_CAM_RIM);
-        addMat(hit, sdExtrude(dTemp - 1.66, p.z - (barZ1 + 0.15), 0.14, 0.06), M_SENSOR);
-
-        // Rear microphone pinhole in open metal between black lens pill and flash/sensor
-        float rMic = length(bp - vec2(-21.6, 0.0)) - 0.56;
-        hit.x = max(hit.x, -max(rMic, p.z - (barZ1 + 0.65)));
-    }
+    // One machined capsule. The flush optical inserts are shaded on its face,
+    // not intersected as coplanar solids (ambiguous hits at grazing angles).
+    vec2 bp = p.xy - vec2(0.0, BAR_Y);
+    float pill = sdRoundRect(bp, BAR_HALF, BAR_HALF.y);
+    float depth = -p.z - HALF_T;
+    float bar = sdExtrude(pill, depth - BAR_DEPTH * 0.5, BAR_DEPTH * 0.5, 0.32);
+    float collar = sdExtrude(pill - 0.18, depth - 0.22, 0.32, 0.30);
+    float material = depth > BAR_DEPTH - 0.32 && pill > -0.34 ? M_CAM_RIM : M_CAM_METAL;
+    addMat(hit, smin(bar, collar, 0.22), material);
 
     return hit;
 }
@@ -317,9 +269,9 @@ float calcAO(vec3 p, vec3 n) {
 void finishPalette(float f, out vec3 backCol, out vec3 railCol, out vec3 barCol, out vec3 antCol) {
     if (f < 0.5) {
         // Obsidian — matches the reference photo: slate-graphite matte glass + bright satin aluminum/titanium bar
-        backCol = vec3(0.218, 0.228, 0.238);
+        backCol = vec3(0.225, 0.237, 0.238);
         railCol = vec3(0.390, 0.405, 0.422);
-        barCol  = vec3(0.370, 0.386, 0.404);
+        barCol  = vec3(0.52, 0.535, 0.545);
         antCol  = vec3(0.240, 0.252, 0.264);
     } else if (f < 1.5) {
         // Porcelain — warm ceramic off-white matte glass + polished silver-champagne frame & bar
@@ -348,77 +300,44 @@ void finishPalette(float f, out vec3 backCol, out vec3 railCol, out vec3 barCol,
     }
 }
 
-// Unified glossy black glass visor with recessed subtle optics (matching the reference photo!).
-vec3 renderCameraVisor(vec2 bp, vec3 ray, vec3 nWorld, vec3 env, float fresnel, float gloss) {
-    // Deep jet-black monolithic optical glass base
-    vec3 col = vec3(0.008, 0.009, 0.012);
+// Concentric optical barrel and coated pupil. Local coordinates are scaled
+// by the housing radius; the inner glass shifts with the refracted view.
+vec3 cameraLens(vec2 p, vec2 offset) {
+    float r = length(p);
+    vec2 q = p + offset;
+    float pupil = length(q);
+    float diagonal = q.y - q.x;
+    float sheen = smoothstep(0.20, 1.0, abs(diagonal));
+    vec3 barrel = vec3(0.044, 0.045, 0.051) + vec3(0.09, 0.10, 0.11) * sheen;
+    barrel *= 0.35 + 0.65 * smoothstep(0.43, 0.50, pupil);
+    barrel = mix(barrel, vec3(0.017), smoothstep(0.78, 0.82, r));
+    barrel += vec3(0.04) * smoothstep(0.85, 0.90, r);
+    vec3 glass = vec3(0.026, 0.022, 0.060);
+    float arc = 1.0 - smoothstep(0.0, 0.13, abs(pupil - 0.42));
+    glass += vec3(0.17, 0.19, 0.23) * arc * smoothstep(0.28, 0.60, abs(diagonal));
+    return mix(glass, barrel, smoothstep(0.42, 0.46, pupil));
+}
 
-    // Refracted parallax vector inside the protective glass cover
-    vec3 refr = refract(ray, nWorld, 1.0 / 1.52);
-    vec2 deepOff = refr.xy / max(0.35, abs(refr.z));
-
-    // Three optical assemblies inside the left-shifted black pill (rear view: +X left, -X right):
-    // 1) Wide 50MP at x=+20.2, 2) Ultrawide 48MP at x=+5.5, 3) 5x Periscope Telephoto at x=-9.5
-    vec2 pWide  = bp - vec2(20.2, 0.0);
-    vec2 pUltra = bp - vec2(5.5, 0.0);
-    vec2 pTele  = bp - vec2(-9.5, 0.0);
-
-    // --- 1. Wide Lens (viewer-left, subtle dark barrel + blue/violet optical depth) ---
-    float rW = length(pWide);
-    if (rW < 5.6) {
-        vec2 wm = pWide + deepOff * 0.85;
-        vec2 wd = pWide + deepOff * 1.65;
-        float rimW = abs(rW - 4.7) - 0.32;
-        col = mix(col, vec3(0.042, 0.046, 0.056), smoothstep(0.30, -0.30, rimW));
-        float baffleW = 0.5 + 0.5 * sin(length(wm) * 6.5);
-        col += vec3(0.014, 0.016, 0.022) * baffleW * smoothstep(4.6, 1.8, rW);
-        float pupilW = length(wd) - 1.85;
-        col = mix(col, vec3(0.016, 0.028, 0.062), smoothstep(0.35, -0.35, pupilW));
-        float gW = exp(-0.85 * dot(wm - vec2(-1.1, 1.0), wm - vec2(-1.1, 1.0)));
-        col += vec3(0.28, 0.34, 0.72) * (0.42 * gW);
+vec3 renderCameraVisor(vec2 bp, vec3 ray, vec3 normal) {
+    vec3 refr = refract(ray, normal, 1.0 / 1.52);
+    vec2 offset = refr.xy / max(0.35, abs(refr.z));
+    vec3 col = vec3(0.037, 0.033, 0.038);
+    vec2 ultra = (bp - vec2(22.4, 0.0)) / 4.25;
+    vec2 mainLens = (bp - vec2(6.8, 0.0)) / 6.50;
+    vec2 tele = bp - vec2(-5.8, 0.0);
+    float well = sdRoundRect(tele, vec2(3.85, 5.15), 1.9);
+    if (length(ultra) < 1.0) {
+        col = cameraLens(ultra, offset * 0.32);
+    } else if (length(mainLens) < 1.0) {
+        col = cameraLens(mainLens, offset * 0.25);
+    } else if (well < 0.0) {
+        // Rectangular periscope housing with a round front element.
+        vec2 prism = tele + offset;
+        col = mix(vec3(0.018), vec3(0.055), smoothstep(0.20, 0.48, -well));
+        if (length(prism) < 2.8) col = cameraLens(prism / 6.4, vec2(0.0));
     }
-
-    // --- 2. Main/Ultrawide Center Lens (larger, prominent dark multi-element barrel like reference!) ---
-    float rU = length(pUltra);
-    if (rU < 6.4) {
-        vec2 um = pUltra + deepOff * 0.90;
-        vec2 ud = pUltra + deepOff * 1.80;
-        float outerU = abs(rU - 5.45) - 0.36;
-        float midU = abs(length(um) - 3.65) - 0.28;
-        col = mix(col, vec3(0.058, 0.064, 0.076), smoothstep(0.30, -0.30, outerU));
-        col = mix(col, vec3(0.045, 0.052, 0.068), smoothstep(0.28, -0.28, midU));
-        float baffleU = 0.5 + 0.5 * sin(length(um) * 7.2);
-        col += vec3(0.016, 0.018, 0.024) * baffleU * smoothstep(5.2, 2.0, rU);
-        float domeU = length(um) - 2.65;
-        float pupilU = length(ud) - 1.45;
-        col = mix(col, vec3(0.018, 0.036, 0.074), smoothstep(0.35, -0.35, domeU));
-        col = mix(col, vec3(0.008, 0.014, 0.028), smoothstep(0.28, -0.28, pupilU));
-        // Signature subtle blue-cyan arc reflection on the big center lens (visible in reference!)
-        float gU1 = exp(-0.70 * dot(um - vec2(-1.25, 1.15), um - vec2(-1.25, 1.15)));
-        float gU2 = exp(-1.20 * dot(um - vec2(1.45, -1.20), um - vec2(1.45, -1.20)));
-        col += vec3(0.26, 0.42, 0.82) * (0.50 * gU1) + vec3(0.18, 0.52, 0.62) * (0.28 * gU2);
-    }
-
-    // --- 3. 5x Periscope Telephoto (rectangular dark optical well + subtle square prism!) ---
-    vec2 tm = pTele + deepOff * 0.80;
-    vec2 td = pTele + deepOff * 1.65;
-    float well = sdRoundRect(pTele, vec2(4.2, 5.1), 1.35);
-    if (well < 0.8) {
-        float wellRim = abs(well) - 0.25;
-        col = mix(col, vec3(0.032, 0.036, 0.046), smoothstep(0.28, -0.28, wellRim));
-        col = mix(col, vec3(0.012, 0.015, 0.022), smoothstep(0.25, -0.25, well));
-        float prism = sdRoundRect(td, vec2(2.35, 3.15), 0.55);
-        float prismEdge = abs(prism) - 0.22;
-        float diag = smoothstep(1.5, -1.5, td.x * 0.6 - td.y * 0.8);
-        col = mix(col, mix(vec3(0.014, 0.024, 0.048), vec3(0.045, 0.095, 0.165), diag * 0.72), smoothstep(0.25, -0.25, prism));
-        col = mix(col, vec3(0.14, 0.18, 0.24), smoothstep(0.22, -0.22, prismEdge) * 0.75);
-        float gT = exp(-0.90 * dot(tm - vec2(-0.9, 1.2), tm - vec2(-0.9, 1.2)));
-        col += vec3(0.22, 0.46, 0.78) * (0.38 * gT);
-    }
-
-    // Smooth monolithic glass reflection across the entire black visor pill
-    col += env * (0.07 + 0.28 * fresnel) + vec3(0.88, 0.92, 1.0) * (0.36 * gloss);
-    return col;
+    float mic = length(bp - vec2(16.0, -6.4));
+    return col * smoothstep(0.25, 0.43, mic);
 }
 
 // Sculptural Google Pixel 10 Pro abstract silky-wave wallpaper (matching the reference photo!).
@@ -697,20 +616,24 @@ vec4 tracePixel(vec2 pixel) {
     if (id == M_FRONT && pMM.z > HALF_T - 0.9) {
         col = renderScreen(pMM.xy, nView, incident, reflView, gloss, backCol);
     } else if (id == M_BACK) {
-        // Silky matte frosted Gorilla Glass back with subtle vertical studio lighting gradient (as in reference!)
-        float vGrad = 0.82 + 0.28 * smoothstep(-76.0, 76.0, pMM.y);
-        vec3 matte = backCol * vGrad * (0.58 + 0.54 * keyLight + 0.018 * grain);
-        matte += mix(backCol, env, 0.50) * (0.10 * softSpec + 0.20 * fresnel);
+        // Diffuse overhead light fades down the frosted back. Dark Obsidian
+        // has a more pronounced gradient than the pale finishes.
+        float vertical = clamp(0.5 + pMM.y / (2.0 * HALF_H), 0.0, 1.0);
+        float gradient = u_finish < 0.5 ? mix(0.51, 1.60, vertical) : mix(0.78, 1.05, vertical);
+        vec3 matte = backCol * gradient * (0.82 + 0.26 * keyLight + 0.016 * grain);
+        matte += mix(backCol, env, 0.5) * (0.10 * softSpec + 0.20 * fresnel);
 
-        // Centered mirror-polished Google 'G' (bright studio top reflection, deep dark lower reflection — exact reference look!)
+        // Soft contact shadow, slightly longer below the raised camera bar.
+        vec2 bp = pMM.xy - vec2(0.0, BAR_Y);
+        float gap = sdRoundRect(bp + vec2(0.0, 0.9), BAR_HALF, BAR_HALF.y);
+        matte *= 1.0 - 0.55 * exp(-0.49 * max(0.0, gap));
         vec2 gUV = vec2(-pMM.x, pMM.y);
-        float gD = sdGoogleG(gUV);
-        float gMask = smoothstep(0.24, -0.24, gD);
-        float gGrad = smoothstep(-7.5, 8.5, gUV.y - 0.35 * gUV.x);
-        vec3 gDark = u_finish < 0.5 ? vec3(0.045, 0.050, 0.058) : railCol * 0.45;
-        vec3 gBright = u_finish < 0.5 ? vec3(0.62, 0.65, 0.69) : mix(railCol * 1.15, vec3(0.98), 0.38);
-        vec3 gCol = mix(gDark, gBright, pow(gGrad, 1.15)) + env * 0.45 + vec3(0.55) * gloss;
-        col = mix(matte, gCol, gMask * 0.94);
+        float gMask = 1.0 - smoothstep(-0.18, 0.18, sdGoogleG(gUV));
+        float gGrad = smoothstep(-5.0, 0.6, gUV.y - 0.42 * gUV.x + 2.0 * nView.y);
+        vec3 gDark = u_finish < 0.5 ? vec3(0.035) : railCol * 0.45;
+        vec3 gBright = u_finish < 0.5 ? vec3(0.45, 0.47, 0.47) : mix(railCol, vec3(0.98), 0.38);
+        vec3 logo = mix(gDark, gBright, gGrad) + env * 0.28 + vec3(0.35) * gloss;
+        return vec4(mix(matte, logo, gMask), 1.0);
     } else if (id == M_FRAME || id == M_CAM_RIM || id == M_BUTTON) {
         // Mirror-polished machined aluminum/titanium frame, camera bar edge chamfer & side buttons
         vec3 metalBase = railCol * (0.40 + 0.42 * keyLight + 0.012 * grain);
@@ -720,30 +643,31 @@ vec4 tracePixel(vec2 pixel) {
         if (id == M_CAM_RIM) col = mix(col, vec3(0.88, 0.90, 0.93), 0.22);
         if (id == M_BUTTON) col *= 1.06;
     } else if (id == M_CAM_METAL) {
-        // Satin-blasted machined aluminum Camera Bar surface (slightly lighter & silky vs back glass, like reference!)
-        float barSheen = 0.88 + 0.20 * smoothstep(-32.0, 32.0, -pMM.x);
-        col = barCol * barSheen * (0.56 + 0.52 * keyLight + 0.022 * grain);
-        col += mix(barCol, env, 0.58) * (0.28 + 0.32 * fresnel) + vec3(0.75) * (0.42 * gloss);
+        vec2 bp = pMM.xy - vec2(0.0, BAR_Y);
+        float sheen = smoothstep(-11.0, 12.0, bp.y + 0.12 * (bp.x - FLASH.x));
+        col = barCol * (0.66 + 0.30 * keyLight + 0.35 * sheen + 0.042 * grain);
+        col += env * (0.20 + 0.36 * fresnel) + vec3(0.4) * gloss;
+        if (pMM.z < -HALF_T - BAR_DEPTH + 0.10) {
+            float bay = sdRoundRect(bp - BAY_CENTER, BAY_HALF, BAY_HALF.y);
+            if (bay < 0.32) {
+                vec3 visor = renderCameraVisor(bp, ray, nWorld);
+                visor += env * (0.055 + 0.28 * fresnel) + vec3(0.36) * gloss;
+                vec3 bevel = mix(railCol, vec3(1.0), 0.64) + env * 0.3;
+                col = mix(visor, bevel, smoothstep(-0.08, 0.08, bay));
+                col = mix(col, barCol, smoothstep(0.12, 0.32, bay));
+            }
+            float flash = length(bp - FLASH);
+            float sensor = length(bp - TEMP_SENSOR);
+            vec3 diffuser = vec3(0.96, 0.96, 0.95) - 0.05 * smoothstep(2.4, 3.0, flash);
+            col = mix(diffuser, col, smoothstep(2.94, 3.10, flash));
+            vec3 infrared = vec3(0.155, 0.17, 0.17) + env * 0.15 + vec3(0.24) * gloss;
+            col = mix(infrared, col, smoothstep(3.04, 3.20, sensor));
+            return vec4(col, 1.0);
+        }
     } else if (id == M_ANTENNA) {
         col = antCol * (0.62 + 0.48 * keyLight) + vec3(0.10) * rim;
     } else if (id == M_GASKET) {
         col = vec3(0.022, 0.024, 0.028) * (0.7 + 0.4 * keyLight);
-    } else if (id == M_VISOR) {
-        vec2 bp = pMM.xy - vec2(0.0, BAR_Y);
-        col = renderCameraVisor(bp, ray, nWorld, env, fresnel, gloss);
-    } else if (id == M_FLASH) {
-        vec2 fp = (pMM.xy - vec2(0.0, BAR_Y)) - vec2(-25.3, 3.85);
-        float fr = length(fp);
-        float rings = 0.90 + 0.10 * sin(fr * 11.5);
-        vec3 ledTint = mix(vec3(0.98, 0.95, 0.88), vec3(0.99, 0.87, 0.68), smoothstep(-0.8, 0.8, fp.y));
-        col = ledTint * rings * (0.68 + 0.36 * keyLight) + env * 0.18 + vec3(0.55) * gloss;
-        if (fr > 1.85) col = mix(col, railCol * 0.45, smoothstep(1.85, 2.18, fr));
-    } else if (id == M_SENSOR) {
-        vec2 sp = (pMM.xy - vec2(0.0, BAR_Y)) - vec2(-25.3, -3.85);
-        float sr = length(sp);
-        vec3 irCore = vec3(0.05, 0.022, 0.050) + vec3(0.20, 0.07, 0.17) * exp(-2.2 * dot(sp - vec2(-0.35, 0.35), sp - vec2(-0.35, 0.35)));
-        col = mix(irCore, vec3(0.22, 0.24, 0.28), smoothstep(0.90, 1.45, sr));
-        col += env * 0.22 + vec3(0.58, 0.62, 0.72) * (0.42 * gloss);
     } else if (id == M_PORT || id == M_SPEAKER) {
         col = vec3(0.015, 0.017, 0.021);
         if (id == M_PORT && u_state >= 2.5 && u_state < 3.5) {

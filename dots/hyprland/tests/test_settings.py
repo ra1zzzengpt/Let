@@ -625,4 +625,26 @@ class SettingsTest(unittest.TestCase):
         self.assertIn('#language:hover', css)
         self.assertIn('#custom-media-control', css)
 
+    def test_find_pixel_updater_from_repo_and_desktop_entry(self):
+        import os
+        import settings as settings_mod
+        found = settings_mod.find_pixel_updater()
+        self.assertIsNotNone(found)
+        self.assertEqual(found.name, 'pixel_updater.py')
+        self.assertTrue(found.is_file())
+
+        fake_script = self.root / 'custom-pixel/pixel_updater.py'
+        fake_script.parent.mkdir(parents=True)
+        fake_script.write_text('#!/usr/bin/env python3\n')
+        fake_data = self.root / 'data'
+        desktop = fake_data / 'applications/local.homelet.PixelUpdater.desktop'
+        desktop.parent.mkdir(parents=True)
+        desktop.write_text(f'[Desktop Entry]\nExec=python3 "{fake_script}"\n')
+        with patch.object(settings_mod, 'HERE', self.root / 'isolated/hypr/material'), \
+             patch.object(Path, 'home', return_value=self.root / 'empty-home'), \
+             patch.dict(os.environ, {'XDG_DATA_HOME': str(fake_data)}, clear=False):
+            os.environ.pop('HOMELET_PIXEL_UPDATER', None)
+            os.environ.pop('HOMELET_REPO', None)
+            self.assertEqual(settings_mod.find_pixel_updater(), fake_script)
+
 if __name__=='__main__':unittest.main()

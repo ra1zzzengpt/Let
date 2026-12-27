@@ -12,7 +12,7 @@ GROUPS = {
         ('displays', 'Displays', 'Arrange, rotate, refresh rate, resolution and scale', 'экран монитор мониторы масштаб разрешение герцовка частота поворот вращение курсор расположение vrr displays monitors scale resolution refresh rate rotation transform arrangement'),
         ('system', 'Sounds & motion', 'Typing, button sounds and animations', 'система анимация анимации эффекты волна звук звуки печать печати нажатия громкость кнопки кнопок клики sound volume typing click button sfx serpantinum wav custom щелчок свой'),
         ('activity', 'App activity', 'Track time in focused apps and locate the history database', 'статистика активность приложений учёт отслеживание время хранение история папка путь данные tracking database path screen time usage privacy'),
-        ('update', 'Update', 'Available Pacman and AUR packages', 'обновления пакеты arch yay paru checkupdates'),
+        ('update', 'Update', 'Pacman, AUR packages and Pixel Updater', 'обновления пакеты arch yay paru checkupdates pixel updater android apk usb adb letwidgets let island телефон пиксель'),
         ('backups', 'Backups', 'Create a local archive of desktop preferences', 'копия резервное копирование бэкап архив zip backup'),
     ],
     'Input': [

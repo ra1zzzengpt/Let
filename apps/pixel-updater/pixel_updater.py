@@ -41,10 +41,10 @@ FINISH_SWATCHES = {
 }
 
 PERM_LABELS = {
-    'overlay': 'Поверх окон',
-    'notifications': 'Медиа-доступ',
-    'post_notifications': 'Уведомления',
-    'dnd_access': 'Не беспокоить',
+    'overlay': 'Overlay',
+    'notifications': 'Media access',
+    'post_notifications': 'Notifications',
+    'dnd_access': 'Do Not Disturb',
 }
 
 
@@ -319,7 +319,7 @@ class PixelUpdaterApp(Gtk.Application):
         self.notice_box.hide()
         self.progress_bar.hide()
         self._render_apps()
-        self._log('Let Pixel Updater готов. Подключите Google Pixel 10 Pro по USB-C.')
+        self._log('Let Pixel Updater ready. Connect Google Pixel 10 Pro via USB-C.')
         self._poll_once()
 
     def _on_key(self, win, event):
@@ -361,24 +361,24 @@ class PixelUpdaterApp(Gtk.Application):
         title_row = Gtk.Box(spacing=10)
         title_row.pack_start(styled(Gtk.Label(label='Pixel 10 Pro', xalign=0), 'app-title'), False, False, 0)
         self.header_pill = styled(Gtk.Box(), 'studio-badge')
-        self.header_pill_label = Gtk.Label(label='Поиск USB…')
+        self.header_pill_label = Gtk.Label(label='Searching USB…')
         self.header_pill.pack_start(self.header_pill_label, False, False, 0)
         self.header_pill.set_valign(Gtk.Align.CENTER)
         title_row.pack_start(self.header_pill, False, False, 0)
         titles.pack_start(title_row, False, False, 0)
 
-        self.header_sub = styled(Gtk.Label(label='Быстрое обновление LetWidgets, Let Island и APK по кабелю', xalign=0), 'app-subtitle')
+        self.header_sub = styled(Gtk.Label(label='Fast wired updates for LetWidgets, Let Island, and custom APKs', xalign=0), 'app-subtitle')
         titles.pack_start(self.header_sub, False, False, 0)
         left.pack_start(titles, True, True, 0)
         bar.pack_start(drag_box, True, True, 0)
 
-        refresh_btn = styled(Gtk.Button(label='Обновить'), 'icon-pill')
-        refresh_btn.set_tooltip_text('Проверить подключение USB и версии на Pixel (F5)')
+        refresh_btn = styled(Gtk.Button(label='Refresh'), 'icon-pill')
+        refresh_btn.set_tooltip_text('Check USB connection and installed versions on Pixel (F5)')
         refresh_btn.connect('clicked', lambda *_: self._poll_once(force=True))
         bar.pack_start(refresh_btn, False, False, 0)
 
         close_btn = styled(Gtk.Button(label='×'), 'close-btn')
-        close_btn.set_tooltip_text('Закрыть (Esc)')
+        close_btn.set_tooltip_text('Close (Esc)')
         close_btn.connect('clicked', lambda *_: self.window.destroy())
         bar.pack_start(close_btn, False, False, 0)
         return bar
@@ -405,7 +405,7 @@ class PixelUpdaterApp(Gtk.Application):
         # Camera pose preset pills (matching App Activity's Grid/Bars/Line switcher)
         pose_tabs = styled(Gtk.Box(homogeneous=True, spacing=3), 'pill-tabs')
         self.pose_buttons = {}
-        for key, text in (('hero', 'Сзади'), ('front', 'Экран'), ('camera', 'Камеры'), ('usbc', 'USB-C')):
+        for key, text in (('hero', 'Back'), ('front', 'Screen'), ('camera', 'Cameras'), ('usbc', 'USB-C')):
             btn = Gtk.Button(label=text)
             btn.connect('clicked', lambda _, k=key: self._select_pose(k))
             pose_tabs.pack_start(btn, True, True, 0)
@@ -432,7 +432,7 @@ class PixelUpdaterApp(Gtk.Application):
         set_selected(self.finish_buttons, self.current_finish)
         card.pack_start(finish_row, False, False, 0)
 
-        hint = styled(Gtk.Label(label='Потяните модель для вращения · Колёсико — масштаб'), 'hint-text')
+        hint = styled(Gtk.Label(label='Drag model to rotate · Scroll to zoom'), 'hint-text')
         card.pack_start(hint, False, False, 0)
         return col
 
@@ -460,17 +460,17 @@ class PixelUpdaterApp(Gtk.Application):
 
         # 4 Hero Stat Cards (first card accented just like App Activity!)
         stats = Gtk.Box(homogeneous=True, spacing=10)
-        self.stat_status_val, self.stat_status_sub = self._make_stat(stats, 'Не подключён', 'Подключите USB', hero=True)
-        self.stat_batt_val, self.stat_batt_sub = self._make_stat(stats, '—', 'Заряд батареи')
-        self.stat_updates_val, self.stat_updates_sub = self._make_stat(stats, '0', 'Обновлений готово')
-        self.stat_installed_val, self.stat_installed_sub = self._make_stat(stats, '0 / 2', 'Установлено')
+        self.stat_status_val, self.stat_status_sub = self._make_stat(stats, 'Disconnected', 'Connect USB', hero=True)
+        self.stat_batt_val, self.stat_batt_sub = self._make_stat(stats, '—', 'Battery level')
+        self.stat_updates_val, self.stat_updates_sub = self._make_stat(stats, '0', 'Updates ready')
+        self.stat_installed_val, self.stat_installed_sub = self._make_stat(stats, '0 / 2', 'Installed')
         panel.pack_start(stats, False, False, 0)
 
         # Toolbar: Mode switcher + Update All primary button
         toolbar = Gtk.Box(spacing=10)
         tabs = styled(Gtk.Box(homogeneous=True, spacing=3), 'pill-tabs')
         self.tab_buttons = {}
-        for key, title in (('apps', 'Приложения'), ('custom', 'Свой APK'), ('log', 'Журнал')):
+        for key, title in (('apps', 'Apps'), ('custom', 'Custom APK'), ('log', 'Log')):
             btn = Gtk.Button(label=title)
             btn.connect('clicked', lambda _, k=key: self._select_tab(k))
             tabs.pack_start(btn, True, True, 0)
@@ -480,8 +480,8 @@ class PixelUpdaterApp(Gtk.Application):
 
         toolbar.pack_start(Gtk.Box(), True, True, 0)
 
-        self.update_all_btn = styled(Gtk.Button(label='Обновить всё'), 'primary-btn')
-        self.update_all_btn.set_tooltip_text('Установить или обновить все готовые Let-приложения на Pixel 10 Pro')
+        self.update_all_btn = styled(Gtk.Button(label='Update all'), 'primary-btn')
+        self.update_all_btn.set_tooltip_text('Install or update all ready Let apps on Pixel 10 Pro')
         self.update_all_btn.connect('clicked', lambda *_: self._update_all())
         toolbar.pack_start(self.update_all_btn, False, False, 0)
         panel.pack_start(toolbar, False, False, 0)
@@ -496,7 +496,7 @@ class PixelUpdaterApp(Gtk.Application):
         notice_texts.pack_start(self.notice_title, False, False, 0)
         notice_texts.pack_start(self.notice_body, False, False, 0)
         self.notice_box.pack_start(notice_texts, True, True, 0)
-        self.notice_action_btn = styled(Gtk.Button(label='Действие'), 'primary-btn', 'card-action')
+        self.notice_action_btn = styled(Gtk.Button(label='Action'), 'primary-btn', 'card-action')
         self.notice_action_btn.set_valign(Gtk.Align.CENTER)
         self.notice_action_btn.connect('clicked', self._on_notice_action)
         self.notice_box.pack_start(self.notice_action_btn, False, False, 0)
@@ -550,12 +550,12 @@ class PixelUpdaterApp(Gtk.Application):
         )
         drop.connect('drag-data-received', self._on_apk_dropped)
 
-        drop.pack_start(styled(Gtk.Label(label='Установка любого APK на Pixel 10 Pro', xalign=0.5), 'app-name'), False, False, 0)
+        drop.pack_start(styled(Gtk.Label(label='Install any APK on Pixel 10 Pro', xalign=0.5), 'app-name'), False, False, 0)
         drop.pack_start(
-            styled(Gtk.Label(label='Перетащите файл .apk сюда или выберите вручную — пакет и версия определятся автоматически', xalign=0.5, wrap=True), 'app-meta'),
+            styled(Gtk.Label(label='Drop an .apk file here or pick one manually — package name and version are detected automatically', xalign=0.5, wrap=True), 'app-meta'),
             False, False, 0,
         )
-        pick_btn = styled(Gtk.Button(label='Выбрать .apk файл…'), 'primary-btn')
+        pick_btn = styled(Gtk.Button(label='Choose .apk file…'), 'primary-btn')
         pick_btn.set_halign(Gtk.Align.CENTER)
         pick_btn.connect('clicked', self._choose_custom_apk)
         drop.pack_start(pick_btn, False, False, 0)
@@ -568,17 +568,17 @@ class PixelUpdaterApp(Gtk.Application):
     def _build_log_tab(self):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         controls = Gtk.Box(spacing=8)
-        controls.pack_start(styled(Gtk.Label(label='Вывод ADB и сборки APK', xalign=0), 'app-meta'), True, True, 0)
+        controls.pack_start(styled(Gtk.Label(label='ADB and APK build output', xalign=0), 'app-meta'), True, True, 0)
 
-        dev_btn = styled(Gtk.Button(label='Для разработчиков на Pixel'), 'card-action')
+        dev_btn = styled(Gtk.Button(label='Developer options on Pixel'), 'card-action')
         dev_btn.connect('clicked', lambda *_: self._open_settings('dev_options'))
         controls.pack_start(dev_btn, False, False, 0)
 
-        reconn_btn = styled(Gtk.Button(label='Переподключить ADB'), 'card-action')
+        reconn_btn = styled(Gtk.Button(label='Reconnect ADB'), 'card-action')
         reconn_btn.connect('clicked', lambda *_: self._reconnect_adb())
         controls.pack_start(reconn_btn, False, False, 0)
 
-        clear_btn = styled(Gtk.Button(label='Очистить'), 'card-action')
+        clear_btn = styled(Gtk.Button(label='Clear'), 'card-action')
         clear_btn.connect('clicked', lambda *_: self.log_buffer.set_text(''))
         controls.pack_start(clear_btn, False, False, 0)
         box.pack_start(controls, False, False, 0)
@@ -600,7 +600,7 @@ class PixelUpdaterApp(Gtk.Application):
         footer = Gtk.Box(spacing=12)
 
         left = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-        self.status_label = styled(Gtk.Label(label='Готово к подключению Google Pixel 10 Pro', xalign=0), 'hint-text')
+        self.status_label = styled(Gtk.Label(label='Ready to connect Google Pixel 10 Pro', xalign=0), 'hint-text')
         self.status_label.set_ellipsize(Pango.EllipsizeMode.END)
         left.pack_start(self.status_label, False, False, 0)
 
@@ -609,12 +609,12 @@ class PixelUpdaterApp(Gtk.Application):
         left.pack_start(self.progress_bar, False, False, 0)
         footer.pack_start(left, True, True, 0)
 
-        self.auto_launch_toggle = styled(Gtk.ToggleButton(label='Открывать после установки'), 'toggle-chip')
+        self.auto_launch_toggle = styled(Gtk.ToggleButton(label='Open after install'), 'toggle-chip')
         self.auto_launch_toggle.set_active(True)
         footer.pack_start(self.auto_launch_toggle, False, False, 0)
 
-        self.downgrade_toggle = styled(Gtk.ToggleButton(label='Даунгрейд (-d)'), 'toggle-chip')
-        self.downgrade_toggle.set_tooltip_text('Разрешить установку более старого versionCode поверх нового')
+        self.downgrade_toggle = styled(Gtk.ToggleButton(label='Downgrade (-d)'), 'toggle-chip')
+        self.downgrade_toggle.set_tooltip_text('Allow installing an older versionCode over a newer one')
         footer.pack_start(self.downgrade_toggle, False, False, 0)
 
         return footer
@@ -724,59 +724,59 @@ class PixelUpdaterApp(Gtk.Application):
         offline = bool(self.device and self.device.state == 'offline')
 
         if self.adb_error:
-            self.header_pill_label.set_text('Нет ADB')
-            self.stat_status_val.set_text('Нет ADB')
+            self.header_pill_label.set_text('No ADB')
+            self.stat_status_val.set_text('No ADB')
             self.stat_status_sub.set_text('android-tools')
-            self._show_notice('ADB не найден', self.adb_error)
+            self._show_notice('ADB not found', self.adb_error)
         elif connected and self.details:
             model = self.details.model or 'Google Pixel 10 Pro'
-            and_ver = f'Android {self.details.android_version}' if self.details.android_version else 'USB-отладка'
+            and_ver = f'Android {self.details.android_version}' if self.details.android_version else 'USB debugging'
             self.model_title.set_text(model)
             self.header_pill_label.set_text(f'USB · {and_ver}')
-            self.stage_badge_label.set_text('Подключён')
-            self.stat_status_val.set_text('Подключён')
+            self.stage_badge_label.set_text('Connected')
+            self.stat_status_val.set_text('Connected')
             self.stat_status_sub.set_text(model)
             if self.details.battery_level is not None:
                 self.stat_batt_val.set_text(f'{self.details.battery_level}%')
-                self.stat_batt_sub.set_text('Заряжается по USB' if self.details.charging else 'Батарея Pixel')
+                self.stat_batt_sub.set_text('Charging via USB' if self.details.charging else 'Pixel battery')
             else:
                 self.stat_batt_val.set_text('—')
-                self.stat_batt_sub.set_text('Батарея')
+                self.stat_batt_sub.set_text('Battery')
             if not self.pending_reinstall and not self.busy:
                 self._clear_notice()
         elif unauth:
-            self.header_pill_label.set_text('Подтвердите на Pixel')
-            self.stage_badge_label.set_text('Ждёт экран')
-            self.stat_status_val.set_text('Подтвердите')
-            self.stat_status_sub.set_text('Разрешите USB-отладку')
+            self.header_pill_label.set_text('Confirm on Pixel')
+            self.stage_badge_label.set_text('Awaiting screen')
+            self.stat_status_val.set_text('Authorize')
+            self.stat_status_sub.set_text('Allow USB debugging')
             self.stat_batt_val.set_text('—')
-            self.stat_batt_sub.set_text('Ожидание доступа')
+            self.stat_batt_sub.set_text('Awaiting access')
             self._show_notice(
-                'Подтвердите подключение на Google Pixel 10 Pro',
-                'Разблокируйте телефон и нажмите «Разрешить» в окне отладки по USB (можно отметить «Всегда разрешать с этого компьютера»).',
-                'Проверить',
+                'Confirm connection on Google Pixel 10 Pro',
+                'Unlock your phone and tap "Allow" on the USB debugging prompt (you can check "Always allow from this computer").',
+                'Recheck',
                 lambda: self._poll_once(force=True),
             )
         elif offline:
             self.header_pill_label.set_text('USB offline')
             self.stage_badge_label.set_text('Offline')
             self.stat_status_val.set_text('Offline')
-            self.stat_status_sub.set_text('Переподключите кабель')
+            self.stat_status_sub.set_text('Reconnect cable')
             self.stat_batt_val.set_text('—')
             self._show_notice(
-                'Pixel 10 Pro в состоянии offline',
-                'Переподключите USB-C кабель или сбросьте соединение ADB.',
-                'Переподключить ADB',
+                'Pixel 10 Pro is offline',
+                'Reconnect the USB-C cable or reset the ADB connection.',
+                'Reconnect ADB',
                 self._reconnect_adb,
             )
         else:
             self.model_title.set_text('Google Pixel 10 Pro')
-            self.header_pill_label.set_text('Ожидание USB')
-            self.stage_badge_label.set_text('Не подключён')
-            self.stat_status_val.set_text('Не подключён')
-            self.stat_status_sub.set_text('Подключите USB-C')
+            self.header_pill_label.set_text('Waiting for USB')
+            self.stage_badge_label.set_text('Disconnected')
+            self.stat_status_val.set_text('Disconnected')
+            self.stat_status_sub.set_text('Connect USB-C')
             self.stat_batt_val.set_text('—')
-            self.stat_batt_sub.set_text('Заряд батареи')
+            self.stat_batt_sub.set_text('Battery level')
             if not self.pending_reinstall:
                 self._clear_notice()
 
@@ -792,9 +792,9 @@ class PixelUpdaterApp(Gtk.Application):
                 updates_ready += 1
 
         self.stat_updates_val.set_text(str(updates_ready) if connected else str(sum(a.apk is not None for a in self.apps)))
-        self.stat_updates_sub.set_text('К обновлению' if connected else 'Локальных APK')
+        self.stat_updates_sub.set_text('To update' if connected else 'Local APKs')
         self.stat_installed_val.set_text(f'{installed_count} / {len(self.apps)}' if connected else f'— / {len(self.apps)}')
-        self.stat_installed_sub.set_text('На Pixel 10 Pro')
+        self.stat_installed_sub.set_text('On Pixel 10 Pro')
         self.update_all_btn.set_sensitive(connected and not self.busy and any(app.apk is not None for app in self.apps))
 
     def _render_apps(self):
@@ -841,24 +841,24 @@ class PixelUpdaterApp(Gtk.Application):
             if connected:
                 if inst and inst.installed:
                     vc = f' ({inst.version_code})' if inst.version_code is not None else ''
-                    parts.append(f'На Pixel: v{inst.version_name}{vc}')
+                    parts.append(f'On Pixel: v{inst.version_name}{vc}')
                 else:
-                    parts.append('На Pixel: не установлено')
+                    parts.append('On Pixel: not installed')
             if app.apk:
                 vc = f' ({app.apk.version_code})' if app.apk.version_code is not None else ''
                 parts.append(f'APK: v{app.apk.version_name}{vc} · {catalog.format_size(app.apk.size_bytes)}')
             else:
-                parts.append('Локальный APK отсутствует')
+                parts.append('No local APK')
             if app.source_version_name and (
                 not app.apk or app.source_version_code != app.apk.version_code
             ):
-                parts.append(f'Исходник: v{app.source_version_name} ({app.source_version_code})')
+                parts.append(f'Source: v{app.source_version_name} ({app.source_version_code})')
             card.pack_start(styled(Gtk.Label(label='  ·  '.join(parts), xalign=0, wrap=True), 'app-meta'), False, False, 0)
 
             # Row 3: Interactive permission chips when app is installed on Pixel
             if connected and inst and inst.installed and app.permissions:
                 perm_row = Gtk.Box(spacing=6)
-                perm_row.pack_start(styled(Gtk.Label(label='Права на Pixel:', xalign=0), 'hint-text'), False, False, 0)
+                perm_row.pack_start(styled(Gtk.Label(label='Pixel permissions:', xalign=0), 'hint-text'), False, False, 0)
                 for perm_key in app.permissions:
                     granted = inst.permissions.get(perm_key)
                     mark = ' ✓' if granted is True else ' !' if granted is False else ''
@@ -867,7 +867,7 @@ class PixelUpdaterApp(Gtk.Application):
                         styled(btn, 'perm-ok')
                     elif granted is False:
                         styled(btn, 'perm-missing')
-                    btn.set_tooltip_text('Открыть это разрешение прямо на экране Pixel 10 Pro')
+                    btn.set_tooltip_text('Open this permission screen on Pixel 10 Pro')
                     btn.set_sensitive(not self.busy)
                     btn.connect('clicked', lambda _, pk=perm_key, pkg=app.package: self._open_settings(pk, pkg))
                     perm_row.pack_start(btn, False, False, 0)
@@ -888,7 +888,7 @@ class PixelUpdaterApp(Gtk.Application):
                 primary_btn.connect('clicked', lambda _, a=app: self._install_managed(a))
             actions.pack_start(primary_btn, False, False, 0)
 
-            build_btn = styled(Gtk.Button(label='Собрать и обновить' if connected else 'Собрать APK'), 'card-action')
+            build_btn = styled(Gtk.Button(label='Build & update' if connected else 'Build APK'), 'card-action')
             build_btn.set_sensitive(not self.busy)
             if app.build_note:
                 build_btn.set_tooltip_text(app.build_note)
@@ -896,13 +896,13 @@ class PixelUpdaterApp(Gtk.Application):
             actions.pack_start(build_btn, False, False, 0)
 
             if connected and inst and inst.installed:
-                open_btn = styled(Gtk.Button(label='Открыть'), 'card-action')
+                open_btn = styled(Gtk.Button(label='Open'), 'card-action')
                 open_btn.set_sensitive(not self.busy)
                 open_btn.connect('clicked', lambda _, a=app: self._launch_app(a.package, a.title))
                 actions.pack_start(open_btn, False, False, 0)
 
-                info_btn = styled(Gtk.Button(label='Настройки'), 'card-action')
-                info_btn.set_tooltip_text('Открыть «О приложении» на Pixel 10 Pro')
+                info_btn = styled(Gtk.Button(label='Settings'), 'card-action')
+                info_btn.set_tooltip_text('Open App info on Pixel 10 Pro')
                 info_btn.set_sensitive(not self.busy)
                 info_btn.connect('clicked', lambda _, pkg=app.package: self._open_settings('app_info', pkg))
                 actions.pack_start(info_btn, False, False, 0)
@@ -913,11 +913,11 @@ class PixelUpdaterApp(Gtk.Application):
         # Compact wired connection helper when Pixel is not plugged in yet
         if not connected and not self.device:
             guide = styled(Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4), 'guide-card')
-            guide.pack_start(styled(Gtk.Label(label='Как быстро подключить Google Pixel 10 Pro по кабелю', xalign=0), 'app-name'), False, False, 0)
+            guide.pack_start(styled(Gtk.Label(label='How to connect Google Pixel 10 Pro over USB', xalign=0), 'app-name'), False, False, 0)
             for step in (
-                '1. На телефоне: Настройки → Система → Для разработчиков → включите «Отладка по USB».',
-                '2. Подключите Pixel 10 Pro по USB-C кабелю к ПК.',
-                '3. Подтвердите запрос «Разрешить отладку по USB» на экране телефона — список обновится сам.',
+                '1. On your phone: Settings → System → Developer options → enable "USB debugging".',
+                '2. Connect Pixel 10 Pro to your PC using a USB-C cable.',
+                '3. Tap "Allow" on the USB debugging prompt on your phone — the list will refresh automatically.',
             ):
                 guide.pack_start(styled(Gtk.Label(label=step, xalign=0, wrap=True), 'hint-text'), False, False, 0)
             self.apps_container.pack_start(guide, False, False, 0)
@@ -928,11 +928,11 @@ class PixelUpdaterApp(Gtk.Application):
 
     def _choose_custom_apk(self, *_):
         dialog = Gtk.FileChooserDialog(
-            title='Выберите APK файл',
+            title='Choose an APK file',
             parent=self.window,
             action=Gtk.FileChooserAction.OPEN,
         )
-        dialog.add_buttons(Gtk.STOCK_CANCEL, Gtk.ResponseType.CANCEL, 'Выбрать', Gtk.ResponseType.OK)
+        dialog.add_buttons(Gtk.STOCK_CANCEL, Gtk.ResponseType.CANCEL, 'Choose', Gtk.ResponseType.OK)
         flt = Gtk.FileFilter()
         flt.set_name('Android APK (*.apk)')
         flt.add_pattern('*.apk')
@@ -955,13 +955,13 @@ class PixelUpdaterApp(Gtk.Application):
     def _load_custom_apk(self, path):
         info = catalog.inspect_apk(path)
         if info is None:
-            self._show_notice('Некорректный APK', f'Не удалось прочитать AndroidManifest.xml из {path.name}')
+            self._show_notice('Invalid APK', f'Could not read AndroidManifest.xml from {path.name}')
             return
         self.selected_custom = info
         if all(item.path != info.path for item in self.custom_apks):
             self.custom_apks.insert(0, info)
             del self.custom_apks[5:]
-        self._log(f'Выбран APK: {info.path.name} ({info.package} v{info.version_name})')
+        self._log(f'Selected APK: {info.path.name} ({info.package} v{info.version_name})')
         self._poll_once(force=True)
 
     def _render_custom_detail(self):
@@ -991,27 +991,27 @@ class PixelUpdaterApp(Gtk.Application):
             top.pack_start(pill, False, False, 0)
             card.pack_start(top, False, False, 0)
 
-            meta = f'Размер: {catalog.format_size(info.size_bytes)}'
+            meta = f'Size: {catalog.format_size(info.size_bytes)}'
             if connected:
                 if inst and inst.installed:
-                    meta += f'  ·  На Pixel: v{inst.version_name} ({inst.version_code})'
+                    meta += f'  ·  On Pixel: v{inst.version_name} ({inst.version_code})'
                 else:
-                    meta += '  ·  На Pixel не установлено'
+                    meta += '  ·  Not installed on Pixel'
             card.pack_start(styled(Gtk.Label(label=meta, xalign=0), 'app-meta'), False, False, 0)
 
             actions = Gtk.Box(spacing=8)
-            inst_btn = styled(Gtk.Button(label='Установить на Pixel'), 'primary-btn', 'card-action')
+            inst_btn = styled(Gtk.Button(label='Install on Pixel'), 'primary-btn', 'card-action')
             inst_btn.set_sensitive(connected and not self.busy)
             inst_btn.connect('clicked', lambda _, ap=info: self._install_apk_file(ap.path, ap.package, ap.label or ap.path.stem))
             actions.pack_start(inst_btn, False, False, 0)
 
             if connected and inst and inst.installed:
-                open_btn = styled(Gtk.Button(label='Открыть'), 'card-action')
+                open_btn = styled(Gtk.Button(label='Open'), 'card-action')
                 open_btn.set_sensitive(not self.busy)
                 open_btn.connect('clicked', lambda _, ap=info: self._launch_app(ap.package, ap.label))
                 actions.pack_start(open_btn, False, False, 0)
 
-                perm_btn = styled(Gtk.Button(label='О приложении'), 'card-action')
+                perm_btn = styled(Gtk.Button(label='App info'), 'card-action')
                 perm_btn.set_sensitive(not self.busy)
                 perm_btn.connect('clicked', lambda _, pkg=info.package: self._open_settings('app_info', pkg))
                 actions.pack_start(perm_btn, False, False, 0)
@@ -1058,26 +1058,26 @@ class PixelUpdaterApp(Gtk.Application):
             self.stage.view.set_device_state(2.0)
             self.pending_reinstall = (package, apk_path, title)
             self._show_notice(
-                f'Конфликт подписи: {title}',
+                f'Signature mismatch: {title}',
                 result.message,
-                'Переустановить с заменой',
+                'Reinstall & replace',
                 self._confirm_reinstall,
             )
         elif result.needs_phone_confirm:
             self.stage.view.set_device_state(2.0)
             self._select_pose('front')
-            self._show_notice('Требуется подтверждение на Pixel 10 Pro', result.message)
+            self._show_notice('Confirmation required on Pixel 10 Pro', result.message)
         elif result.needs_downgrade:
             self.stage.view.set_device_state(1.0)
             self._show_notice(
-                'На Pixel установлена более новая версия',
+                'Newer version installed on Pixel',
                 result.message,
-                'Включить -d и повторить',
+                'Enable -d & retry',
                 lambda: self._enable_downgrade_and_retry(apk_path, package, title),
             )
         else:
             self.stage.view.set_device_state(1.0 if (self.device and self.device.state == 'device') else 0.0)
-            self._show_notice('Ошибка операции', result.message)
+            self._show_notice('Operation failed', result.message)
 
         self._poll_once(force=True)
         return False
@@ -1100,15 +1100,15 @@ class PixelUpdaterApp(Gtk.Application):
         serial = self.device.serial
         auto_launch = self.auto_launch_toggle.get_active()
         self._clear_notice()
-        self._begin_work(f'Переустановка {title} с новой подписью…', 0.25, show_front=True)
+        self._begin_work(f'Reinstalling {title} with new signature…', 0.25, show_front=True)
 
         def worker():
-            GLib.idle_add(self._log, f'Удаление старой подписи {package}…')
+            GLib.idle_add(self._log, f'Removing previous signature for {package}…')
             un = adb.uninstall_package(serial, package, on_line=lambda ln: GLib.idle_add(self._log, ln))
             if not un.ok:
                 GLib.idle_add(self._finish_work, un, package, apk_path, title)
                 return
-            GLib.idle_add(self._set_work_progress, f'Установка {title} на Pixel…', 0.65)
+            GLib.idle_add(self._set_work_progress, f'Installing {title} on Pixel…', 0.65)
             res = adb.install_apk(serial, apk_path, allow_downgrade=True, on_line=lambda ln: GLib.idle_add(self._log, ln))
             if res.ok and auto_launch:
                 adb.launch_package(serial, package, on_line=lambda ln: GLib.idle_add(self._log, ln))
@@ -1127,17 +1127,17 @@ class PixelUpdaterApp(Gtk.Application):
         serial = self.device.serial
         allow_downgrade = self.downgrade_toggle.get_active()
         auto_launch = self.auto_launch_toggle.get_active()
-        self._begin_work(f'Установка {title} на Pixel 10 Pro… (подтвердите на экране, если появится запрос)', 0.35, show_front=True)
+        self._begin_work(f'Installing {title} on Pixel 10 Pro… (confirm on screen if prompted)', 0.35, show_front=True)
 
         def worker():
-            GLib.idle_add(self._log, f'Установка {title} ({apk_path.name}) → {serial}')
+            GLib.idle_add(self._log, f'Installing {title} ({apk_path.name}) → {serial}')
             res = adb.install_apk(
                 serial, apk_path,
                 allow_downgrade=allow_downgrade,
                 on_line=lambda ln: GLib.idle_add(self._log, ln),
             )
             if res.ok:
-                GLib.idle_add(self._set_work_progress, f'{title} установлен!', 0.92)
+                GLib.idle_add(self._set_work_progress, f'{title} installed!', 0.92)
                 if auto_launch:
                     adb.launch_package(serial, package, on_line=lambda ln: GLib.idle_add(self._log, ln))
             GLib.idle_add(self._finish_work, res, package, apk_path, title)
@@ -1150,10 +1150,10 @@ class PixelUpdaterApp(Gtk.Application):
         serial = self.device.serial if (self.device and self.device.state == 'device') else None
         allow_downgrade = self.downgrade_toggle.get_active()
         auto_launch = self.auto_launch_toggle.get_active()
-        self._begin_work(f'Сборка {app.title}…', 0.22, show_front=install_after)
+        self._begin_work(f'Building {app.title}…', 0.22, show_front=install_after)
 
         def worker():
-            GLib.idle_add(self._log, f'Запуск сборки {app.title}…')
+            GLib.idle_add(self._log, f'Starting build for {app.title}…')
             build_res = adb.run_build(app.build_cmd, app.project_dir, on_line=lambda ln: GLib.idle_add(self._log, ln))
             if not build_res.ok:
                 GLib.idle_add(self._finish_work, build_res, app.package, None, app.title)
@@ -1163,7 +1163,7 @@ class PixelUpdaterApp(Gtk.Application):
             if not install_after or not serial or not apk:
                 GLib.idle_add(self._finish_work, build_res, app.package, apk.path if apk else None, app.title)
                 return
-            GLib.idle_add(self._set_work_progress, f'Установка собранного {app.title} на Pixel…', 0.68)
+            GLib.idle_add(self._set_work_progress, f'Installing built {app.title} on Pixel…', 0.68)
             inst_res = adb.install_apk(
                 serial, apk.path,
                 allow_downgrade=allow_downgrade,
@@ -1183,15 +1183,15 @@ class PixelUpdaterApp(Gtk.Application):
             return
         serial = self.device.serial
         allow_downgrade = self.downgrade_toggle.get_active()
-        self._begin_work(f'Обновление {len(queue)} приложений на Pixel 10 Pro…', 0.12, show_front=True)
+        self._begin_work(f'Updating {len(queue)} apps on Pixel 10 Pro…', 0.12, show_front=True)
 
         def worker():
             ok_count = 0
             last_fail = None
             for idx, app in enumerate(queue):
                 frac = 0.15 + 0.80 * (idx / max(1, len(queue)))
-                GLib.idle_add(self._set_work_progress, f'[{idx + 1}/{len(queue)}] Установка {app.title}…', frac)
-                GLib.idle_add(self._log, f'Пакетное обновление: {app.title} ({app.apk.path.name})')
+                GLib.idle_add(self._set_work_progress, f'[{idx + 1}/{len(queue)}] Installing {app.title}…', frac)
+                GLib.idle_add(self._log, f'Batch update: {app.title} ({app.apk.path.name})')
                 res = adb.install_apk(
                     serial, app.apk.path,
                     allow_downgrade=allow_downgrade,
@@ -1202,7 +1202,7 @@ class PixelUpdaterApp(Gtk.Application):
                 else:
                     last_fail = (res, app)
             if last_fail is None:
-                final = adb.ActionResult(ok=True, message=f'Обновлено приложений: {ok_count} из {len(queue)}.')
+                final = adb.ActionResult(ok=True, message=f'Updated {ok_count} of {len(queue)} apps.')
                 GLib.idle_add(self._finish_work, final)
             else:
                 res, failed_app = last_fail
@@ -1217,13 +1217,13 @@ class PixelUpdaterApp(Gtk.Application):
 
         def worker():
             res = adb.launch_package(serial, package, on_line=lambda ln: GLib.idle_add(self._log, ln))
-            GLib.idle_add(self.status_label.set_text, f'Открыто на Pixel: {title}' if res.ok else res.message)
+            GLib.idle_add(self.status_label.set_text, f'Opened on Pixel: {title}' if res.ok else res.message)
 
         threading.Thread(target=worker, daemon=True).start()
 
     def _open_settings(self, target, package=None):
         if self.busy or not self.device or self.device.state != 'device':
-            self.status_label.set_text('Сначала подключите Google Pixel 10 Pro по USB.')
+            self.status_label.set_text('Connect Google Pixel 10 Pro via USB first.')
             return
         serial = self.device.serial
 

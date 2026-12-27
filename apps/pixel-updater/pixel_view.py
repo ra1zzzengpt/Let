@@ -34,8 +34,8 @@ void main() {
 
 # Named camera poses: (yaw, pitch, zoom)
 POSES = {
-    'hero':   (math.pi - 0.44, 0.14, 1.04),  # Iconic 3/4 Back showing Pixel 10 Pro Camera Bar
-    'front':  (0.24, 0.08, 1.06),            # 3/4 Front showing OLED screen + Let Island + LetWidgets
+    'hero':   (math.pi - 0.32, 0.10, 1.18),  # Iconic 3/4 Back showing Pixel 10 Pro Camera Bar
+    'front':  (0.24, 0.08, 1.18),            # 3/4 Front showing OLED screen + Let Island + LetWidgets
     'camera': (math.pi + 0.14, 0.10, 1.44),  # Close-up of the triple camera bar
     'usbc':   (-0.26, -1.14, 1.24),          # Bottom rail USB-C port + speaker cutouts
 }
@@ -149,7 +149,7 @@ class Pixel3DView(Gtk.GLArea):
         self.set_has_alpha(True)
         self.set_auto_render(False)
         self.set_can_focus(True)
-        self.set_tooltip_text('Потяните для вращения · Колёсико для зума · Двойной клик — сброс')
+        self.set_tooltip_text('Drag to rotate · Scroll to zoom · Double-click to reset')
         self.get_accessible().set_name('Google Pixel 10 Pro 3D view')
         self.add_events(
             Gdk.EventMask.BUTTON_PRESS_MASK
@@ -571,9 +571,10 @@ class PixelStage(Gtk.Overlay):
     def _draw_fallback(self, widget, cr):
         w, h = widget.get_allocated_width(), widget.get_allocated_height()
         rgb = self._accent_rgb(widget)
-        pw, ph = min(w * 0.44, 150), min(h * 0.72, 310)
+        ph = min(w, h) * 0.92
+        pw = ph * 72 / 152.8
         x, y = (w - pw) / 2, (h - ph) / 2
-        r = 22
+        r = pw * 0.18
         cr.new_sub_path()
         for px, py, a in ((x + pw - r, y + r, -math.pi / 2), (x + pw - r, y + ph - r, 0),
                           (x + r, y + ph - r, math.pi / 2), (x + r, y + r, math.pi)):
@@ -584,15 +585,23 @@ class PixelStage(Gtk.Overlay):
         cr.set_source_rgba(*rgb, 0.55)
         cr.set_line_width(2.0)
         cr.stroke()
-        bw, bh = pw * 0.82, 34
-        bx, by = x + (pw - bw) / 2, y + 36
+        bw, bh = pw * 0.90, pw * 0.315
+        bx, by = x + (pw - bw) / 2, y + ph * 0.166 - bh / 2
         br = bh / 2
         cr.new_sub_path()
         cr.arc(bx + br, by + br, br, math.pi / 2, math.pi * 1.5)
         cr.arc(bx + bw - br, by + br, br, -math.pi / 2, math.pi / 2)
         cr.close_path()
-        cr.set_source_rgba(0.06, 0.07, 0.08, 0.9)
-        cr.fill_preserve()
         cr.set_source_rgba(*rgb, 0.45)
-        cr.stroke()
+        cr.fill()
+        cr.new_sub_path()
+        cr.arc(bx + br, by + br, br * 0.93, math.pi / 2, math.pi * 1.5)
+        cr.arc(bx + bw * 0.75 - br, by + br, br * 0.93, -math.pi / 2, math.pi / 2)
+        cr.close_path()
+        cr.set_source_rgb(0.04, 0.04, 0.05)
+        cr.fill()
+        for offset, level in ((-0.20, 0.96), (0.20, 0.16)):
+            cr.arc(bx + bw * 0.85, by + br + bh * offset, bh * 0.135, 0, math.tau)
+            cr.set_source_rgb(level, level, level)
+            cr.fill()
         return False

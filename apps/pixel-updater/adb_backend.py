@@ -96,13 +96,13 @@ def parse_devices_output(output):
 def list_devices():
     adb = adb_binary()
     if not adb:
-        return None, 'Утилита adb не найдена. Установите пакет android-tools.'
+        return None, 'adb not found. Install the android-tools package.'
     try:
         res = _run([adb, 'devices', '-l'], timeout=5)
     except (OSError, subprocess.TimeoutExpired) as error:
-        return [], f'ADB не отвечает: {error}'
+        return [], f'ADB is not responding: {error}'
     if res.returncode != 0:
-        return [], (res.stderr or res.stdout).strip() or 'Ошибка запуска adb'
+        return [], (res.stderr or res.stdout).strip() or 'Failed to run adb'
     return parse_devices_output(res.stdout), ''
 
 
@@ -246,48 +246,48 @@ def classify_install_error(raw_output):
     if 'INSTALL_FAILED_UPDATE_INCOMPATIBLE' in text or 'INSTALL_PARSE_FAILED_INCONSISTENT_CERTIFICATES' in text:
         return ActionResult(
             ok=False,
-            message='Подпись APK отличается от установленной версии. Можно переустановить с заменой подписи (данные приложения сбросятся).',
+            message='APK signature differs from the installed version. You can reinstall to replace the signature (app data will be reset).',
             raw=text,
             needs_reinstall=True,
         )
     if 'INSTALL_FAILED_VERSION_DOWNGRADE' in text:
         return ActionResult(
             ok=False,
-            message='На Pixel уже установлена более новая версия. Включите «Разрешить даунгрейд (-d)» или соберите свежий APK.',
+            message='A newer version is already installed on Pixel. Enable "Allow downgrade (-d)" or build a newer APK.',
             raw=text,
             needs_downgrade=True,
         )
     if 'INSTALL_FAILED_USER_RESTRICTED' in text or 'INSTALL_FAILED_ABORTED' in text:
         return ActionResult(
             ok=False,
-            message='Установка отклонена на телефоне. Разблокируйте Pixel 10 Pro и подтвердите установку по USB на экране.',
+            message='Installation was rejected on the phone. Unlock Pixel 10 Pro and confirm USB installation on screen.',
             raw=text,
             needs_phone_confirm=True,
         )
     if 'device unauthorized' in text.lower():
         return ActionResult(
             ok=False,
-            message='Подтвердите запрос «Разрешить отладку по USB» на экране Google Pixel 10 Pro.',
+            message='Confirm the "Allow USB debugging" prompt on your Google Pixel 10 Pro.',
             raw=text,
             needs_phone_confirm=True,
         )
     if 'device offline' in text.lower() or 'not found' in text.lower():
         return ActionResult(
             ok=False,
-            message='Pixel 10 Pro отключился во время установки. Проверьте кабель USB-C и повторите.',
+            message='Pixel 10 Pro disconnected during installation. Check the USB-C cable and try again.',
             raw=text,
         )
     first_err = next((ln.strip() for ln in text.splitlines() if 'Failure' in ln or 'adb:' in ln or 'error' in ln.lower()), '')
-    return ActionResult(ok=False, message=first_err or 'Не удалось установить APK через ADB.', raw=text)
+    return ActionResult(ok=False, message=first_err or 'Failed to install APK via ADB.', raw=text)
 
 
 def install_apk(serial, apk_path, allow_downgrade=False, on_line=None):
     adb = adb_binary()
     if not adb:
-        return ActionResult(ok=False, message='ADB не установлен.')
+        return ActionResult(ok=False, message='ADB is not installed.')
     path = Path(apk_path)
     if not path.is_file():
-        return ActionResult(ok=False, message=f'Файл APK не найден: {path.name}')
+        return ActionResult(ok=False, message=f'APK file not found: {path.name}')
     cmd = [adb, '-s', serial, 'install', '-r']
     if allow_downgrade:
         cmd.append('-d')
@@ -309,7 +309,7 @@ def install_apk(serial, apk_path, allow_downgrade=False, on_line=None):
         proc.kill()
         return ActionResult(
             ok=False,
-            message='Истекло время ожидания (90 с). Возможно, Pixel ждёт подтверждения установки на экране.',
+            message='Timed out after 90s. Pixel may be waiting for on-screen confirmation.',
             raw='\n'.join(lines),
             needs_phone_confirm=True,
         )
@@ -318,7 +318,7 @@ def install_apk(serial, apk_path, allow_downgrade=False, on_line=None):
 
     raw = '\n'.join(lines)
     if code == 0 and 'Success' in raw:
-        return ActionResult(ok=True, message=f'Успешно установлено: {path.name}', raw=raw)
+        return ActionResult(ok=True, message=f'Successfully installed: {path.name}', raw=raw)
     return classify_install_error(raw)
 
 
@@ -326,7 +326,7 @@ def uninstall_package(serial, package, on_line=None):
     _validate_package(package)
     adb = adb_binary()
     if not adb:
-        return ActionResult(ok=False, message='ADB не установлен.')
+        return ActionResult(ok=False, message='ADB is not installed.')
     cmd = [adb, '-s', serial, 'uninstall', package]
     if on_line:
         on_line('$ ' + ' '.join(cmd))
@@ -338,15 +338,15 @@ def uninstall_package(serial, package, on_line=None):
     if on_line and raw:
         on_line(raw)
     if res.returncode == 0 and 'Success' in raw:
-        return ActionResult(ok=True, message=f'Удалено: {package}', raw=raw)
-    return ActionResult(ok=False, message=raw or 'Не удалось удалить приложение', raw=raw)
+        return ActionResult(ok=True, message=f'Uninstalled: {package}', raw=raw)
+    return ActionResult(ok=False, message=raw or 'Failed to uninstall app', raw=raw)
 
 
 def launch_package(serial, package, on_line=None):
     _validate_package(package)
     adb = adb_binary()
     if not adb:
-        return ActionResult(ok=False, message='ADB не установлен.')
+        return ActionResult(ok=False, message='ADB is not installed.')
     cmd = [adb, '-s', serial, 'shell', 'monkey', '-p', package, '-c', 'android.intent.category.LAUNCHER', '1']
     if on_line:
         on_line('$ ' + ' '.join(cmd))
@@ -356,41 +356,41 @@ def launch_package(serial, package, on_line=None):
         return ActionResult(ok=False, message=str(error))
     raw = (res.stdout + '\n' + res.stderr).strip()
     if res.returncode == 0 and 'Events injected: 1' in raw:
-        return ActionResult(ok=True, message=f'Запущено на Pixel: {package}', raw=raw)
-    return ActionResult(ok=False, message='Не удалось открыть приложение (возможно, экран заблокирован).', raw=raw)
+        return ActionResult(ok=True, message=f'Launched on Pixel: {package}', raw=raw)
+    return ActionResult(ok=False, message='Failed to launch app (the screen may be locked).', raw=raw)
 
 
 def open_phone_settings(serial, target, package=None, on_line=None):
     """Open the exact Android Settings screen on Pixel so the user can confirm permissions."""
     adb = adb_binary()
     if not adb:
-        return ActionResult(ok=False, message='ADB не установлен.')
+        return ActionResult(ok=False, message='ADB is not installed.')
     if package is not None:
         _validate_package(package)
 
     if target == 'app_info' and package:
         intent = ['am', 'start', '-a', 'android.settings.APPLICATION_DETAILS_SETTINGS', '-d', f'package:{package}']
-        label = 'О приложении'
+        label = 'App info'
     elif target == 'overlay' and package:
         intent = ['am', 'start', '-a', 'android.settings.action.MANAGE_OVERLAY_PERMISSION', '-d', f'package:{package}']
-        label = 'Поверх других приложений'
+        label = 'Display over other apps'
     elif target == 'notifications':
         intent = ['am', 'start', '-a', 'android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS']
-        label = 'Доступ к уведомлениям'
+        label = 'Notification access'
     elif target == 'post_notifications' and package:
         intent = ['am', 'start', '-a', 'android.settings.APP_NOTIFICATION_SETTINGS', '--es', 'android.provider.extra.APP_PACKAGE', package]
-        label = 'Уведомления приложения'
+        label = 'App notifications'
     elif target == 'dnd_access':
         intent = ['am', 'start', '-a', 'android.settings.NOTIFICATION_POLICY_ACCESS_SETTINGS']
-        label = 'Доступ к «Не беспокоить»'
+        label = 'Do Not Disturb access'
     elif target == 'unknown_sources' and package:
         intent = ['am', 'start', '-a', 'android.settings.MANAGE_UNKNOWN_APP_SOURCES', '-d', f'package:{package}']
-        label = 'Установка неизвестных приложений'
+        label = 'Install unknown apps'
     elif target == 'dev_options':
         intent = ['am', 'start', '-a', 'android.settings.APPLICATION_DEVELOPMENT_SETTINGS']
-        label = 'Для разработчиков'
+        label = 'Developer options'
     else:
-        return ActionResult(ok=False, message=f'Неизвестный экран настроек: {target}')
+        return ActionResult(ok=False, message=f'Unknown settings screen: {target}')
 
     cmd = [adb, '-s', serial, 'shell', *intent]
     if on_line:
@@ -403,14 +403,14 @@ def open_phone_settings(serial, target, package=None, on_line=None):
     if on_line and raw:
         on_line(raw)
     if res.returncode == 0 and 'Error' not in raw:
-        return ActionResult(ok=True, message=f'Открыт экран «{label}» на Pixel — подтвердите действие на телефоне.', raw=raw)
-    return ActionResult(ok=False, message=f'Не удалось открыть «{label}»: {raw}', raw=raw)
+        return ActionResult(ok=True, message=f'Opened "{label}" on Pixel — confirm on your phone.', raw=raw)
+    return ActionResult(ok=False, message=f'Failed to open "{label}": {raw}', raw=raw)
 
 
 def reconnect_offline(on_line=None):
     adb = adb_binary()
     if not adb:
-        return ActionResult(ok=False, message='ADB не установлен.')
+        return ActionResult(ok=False, message='ADB is not installed.')
     cmd = [adb, 'reconnect', 'offline']
     if on_line:
         on_line('$ ' + ' '.join(cmd))
@@ -421,7 +421,7 @@ def reconnect_offline(on_line=None):
     raw = (res.stdout + '\n' + res.stderr).strip()
     if on_line and raw:
         on_line(raw)
-    return ActionResult(ok=res.returncode == 0, message='Повторное подключение ADB выполнено.', raw=raw)
+    return ActionResult(ok=res.returncode == 0, message='ADB reconnect completed.', raw=raw)
 
 
 def run_build(cmd, cwd, on_line=None):
@@ -446,11 +446,11 @@ def run_build(cmd, cwd, on_line=None):
         code = proc.wait(timeout=180)
     except subprocess.TimeoutExpired:
         proc.kill()
-        return ActionResult(ok=False, message='Сборка превысила лимит 3 минуты.', raw='\n'.join(lines))
+        return ActionResult(ok=False, message='Build timed out after 3 minutes.', raw='\n'.join(lines))
     except OSError as error:
         return ActionResult(ok=False, message=str(error))
     raw = '\n'.join(lines)
     if code == 0:
-        return ActionResult(ok=True, message='Сборка APK завершена успешно.', raw=raw)
-    last_err = lines[-1] if lines else 'Ошибка сборки APK'
+        return ActionResult(ok=True, message='APK build completed successfully.', raw=raw)
+    last_err = lines[-1] if lines else 'APK build failed'
     return ActionResult(ok=False, message=last_err, raw=raw)

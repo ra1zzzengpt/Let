@@ -102,7 +102,11 @@ import gi
 gi.require_version('Gtk', '3.0')
 gi.require_version('Gdk', '3.0')
 from gi.repository import Gdk, Gio, GLib, Gtk, Pango
-from pixel_view import FINISHES, PixelStage
+from pixel_view import FINISHES, Pixel3DView
+
+sys.path.insert(0, str(HERE.parent))
+from pixel_studio import DeviceStudio, set_selected, studio_css, styled
+from pixel_studio.popup import UpdaterPopup
 
 
 def hex_rgb(value):
@@ -228,22 +232,6 @@ def draw_app_badge(widget, cr, kind, colors):
     return False
 
 
-def styled(widget, *classes):
-    ctx = widget.get_style_context()
-    for name in classes:
-        ctx.add_class(name)
-    return widget
-
-
-def set_selected(buttons, active_key):
-    for key, btn in buttons.items():
-        ctx = btn.get_style_context()
-        if key == active_key:
-            ctx.add_class('selected')
-        else:
-            ctx.remove_class('selected')
-
-
 class PixelUpdaterApp(Gtk.Application):
     def __init__(self):
         super().__init__(
@@ -265,12 +253,11 @@ class PixelUpdaterApp(Gtk.Application):
         self.closed = False
         self.pending_reinstall = None  # (app_or_apk_info, package, apk_path)
         self.current_tab = 'apps'
-        self.current_pose = 'hero'
         self.current_finish = 'Obsidian'
         self.connect('activate', self.on_activate)
 
     def _load_css(self):
-        css_bytes = (palette_css(self.palette_name) + (HERE / 'style.css').read_text()).encode()
+        css_bytes = (palette_css(self.palette_name) + (HERE / 'style.css').read_text() + studio_css()).encode()
         provider = Gtk.CssProvider()
         provider.load_from_data(css_bytes)
         screen = Gdk.Screen.get_default()
@@ -281,7 +268,7 @@ class PixelUpdaterApp(Gtk.Application):
 
     def on_activate(self, *_):
         if self.window is not None:
-            self.window.present()
+            self.popup.activate_again(self.busy)
             return
         self._load_css()
         self.apps = catalog.discover_apps(REPO_ROOT)
@@ -289,9 +276,6 @@ class PixelUpdaterApp(Gtk.Application):
         win = Gtk.ApplicationWindow(application=self, title='Pixel 10 Pro · Let Updater')
         self.window = win
         win.set_wmclass('local.homelet.PixelUpdater', 'local.homelet.PixelUpdater')
-        win.set_decorated(False)
-        win.set_default_size(1120, 690)
-        win.set_size_request(960, 620)
         visual = win.get_screen().get_rgba_visual()
         if visual:
             win.set_visual(visual)
@@ -303,7 +287,7 @@ class PixelUpdaterApp(Gtk.Application):
 
         root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         root.set_border_width(18)
-        win.add(root)
+        self.popup = UpdaterPopup(win, root, 1080, 666)
 
         root.pack_start(self._build_header(), False, False, 0)
 
@@ -338,7 +322,7 @@ class PixelUpdaterApp(Gtk.Application):
             self.poll_timer = None
 
     def _on_header_press(self, _widget, event):
-        if event.button == 1 and self.window is not None:
+        if event.button == 1 and not self.popup.layered:
             self.window.begin_move_drag(event.button, int(event.x_root), int(event.y_root), event.time)
             return True
         return False
@@ -379,89 +363,24 @@ class PixelUpdaterApp(Gtk.Application):
 
         close_btn = styled(Gtk.Button(label='×'), 'close-btn')
         close_btn.set_tooltip_text('Close (Esc)')
-        close_btn.connect('clicked', lambda *_: self.window.destroy())
+        close_btn.connect('clicked', lambda *_: self.window.destroy() if not self.busy else None)
         bar.pack_start(close_btn, False, False, 0)
         return bar
 
     def _build_left_studio(self):
-        col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
-        col.set_size_request(384, -1)
-
-        card = styled(Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10), 'studio-card')
-        col.pack_start(card, True, True, 0)
-
-        top = Gtk.Box(spacing=8)
-        self.model_title = styled(Gtk.Label(label='Google Pixel 10 Pro', xalign=0), 'studio-caption')
-        top.pack_start(self.model_title, True, True, 0)
-        self.stage_badge = styled(Gtk.Box(), 'studio-badge')
-        self.stage_badge_label = Gtk.Label(label='USB-C')
-        self.stage_badge.pack_start(self.stage_badge_label, False, False, 0)
-        top.pack_start(self.stage_badge, False, False, 0)
-        card.pack_start(top, False, False, 0)
-
-        self.stage = PixelStage(width=352, height=404)
-        card.pack_start(self.stage, True, True, 0)
-
-        # Camera pose preset pills (matching App Activity's Grid/Bars/Line switcher)
-        pose_tabs = styled(Gtk.Box(homogeneous=True, spacing=3), 'pill-tabs')
-        self.pose_buttons = {}
-        for key, text in (('hero', 'Back'), ('front', 'Screen'), ('camera', 'Cameras'), ('usbc', 'USB-C')):
-            btn = Gtk.Button(label=text)
-            btn.connect('clicked', lambda _, k=key: self._select_pose(k))
-            pose_tabs.pack_start(btn, True, True, 0)
-            self.pose_buttons[key] = btn
-        set_selected(self.pose_buttons, self.current_pose)
-        card.pack_start(pose_tabs, False, False, 0)
-
-        # Authentic Pixel 10 Pro finish chips
-        finish_row = Gtk.Box(spacing=5, halign=Gtk.Align.CENTER)
-        self.finish_buttons = {}
-        for name, fid in FINISHES:
-            btn = styled(Gtk.Button(), 'finish-chip')
-            inner = Gtk.Box(spacing=5)
-            dot = Gtk.DrawingArea()
-            dot.set_size_request(10, 10)
-            swatch = FINISH_SWATCHES[name] or self.colors[3]
-            dot.connect('draw', lambda w, cr, hx=swatch: self._draw_dot(w, cr, hx))
-            inner.pack_start(dot, False, False, 0)
-            inner.pack_start(Gtk.Label(label=name), False, False, 0)
-            btn.add(inner)
-            btn.connect('clicked', lambda _, n=name, f=fid: self._select_finish(n, f))
-            finish_row.pack_start(btn, False, False, 0)
-            self.finish_buttons[name] = btn
-        set_selected(self.finish_buttons, self.current_finish)
-        card.pack_start(finish_row, False, False, 0)
-
-        hint = styled(Gtk.Label(label='Drag model to rotate · Scroll to zoom'), 'hint-text')
-        card.pack_start(hint, False, False, 0)
-        return col
-
-    @staticmethod
-    def _draw_dot(widget, cr, hex_color):
-        w, h = widget.get_allocated_width(), widget.get_allocated_height()
-        r, g, b = hex_rgb(hex_color)
-        cr.arc(w / 2.0, h / 2.0, min(w, h) * 0.42, 0, math.tau)
-        cr.set_source_rgb(r, g, b)
-        cr.fill()
-        return False
-
-    def _select_pose(self, key):
-        self.current_pose = key
-        set_selected(self.pose_buttons, key)
-        self.stage.view.set_pose(key, animate=True)
-
-    def _select_finish(self, name, finish_id):
-        self.current_finish = name
-        set_selected(self.finish_buttons, name)
-        self.stage.view.set_finish(finish_id)
+        self.stage = DeviceStudio(
+            Pixel3DView, preview='pixel10pro.png', model='Pixel 10 Pro', link='USB-C',
+            specs=(('Display', '6.3″ LTPO'), ('Chip', 'Tensor G5'), ('Telephoto', '5× optical')),
+            poses=(('hero', 'Back'), ('front', 'Screen'), ('camera', 'Cameras'), ('usbc', 'USB-C')),
+            finishes=FINISHES, swatches=FINISH_SWATCHES, accent=self.colors[3], finish=self.current_finish,
+        )
+        return self.stage
 
     def _build_right_panel(self):
         panel = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
 
-        # 4 Hero Stat Cards (first card accented just like App Activity!)
         stats = Gtk.Box(homogeneous=True, spacing=10)
         self.stat_status_val, self.stat_status_sub = self._make_stat(stats, 'Disconnected', 'Connect USB', hero=True)
-        self.stat_batt_val, self.stat_batt_sub = self._make_stat(stats, '—', 'Battery level')
         self.stat_updates_val, self.stat_updates_sub = self._make_stat(stats, '0', 'Updates ready')
         self.stat_installed_val, self.stat_installed_sub = self._make_stat(stats, '0 / 2', 'Installed')
         panel.pack_start(stats, False, False, 0)
@@ -600,7 +519,8 @@ class PixelUpdaterApp(Gtk.Application):
         footer = Gtk.Box(spacing=12)
 
         left = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-        self.status_label = styled(Gtk.Label(label='Ready to connect Google Pixel 10 Pro', xalign=0), 'hint-text')
+        self.ready_prompt = 'Ready to connect Google Pixel 10 Pro'
+        self.status_label = styled(Gtk.Label(label=self.ready_prompt, xalign=0), 'hint-text')
         self.status_label.set_ellipsize(Pango.EllipsizeMode.END)
         left.pack_start(self.status_label, False, False, 0)
 
@@ -708,7 +628,7 @@ class PixelUpdaterApp(Gtk.Application):
             elif chosen and chosen.state == 'unauthorized':
                 self.stage.view.set_device_state(2.0)
                 if prev_state != 'unauthorized':
-                    self._select_pose('front')
+                    self.stage.select_pose('front')
             else:
                 self.stage.view.set_device_state(0.0)
 
@@ -722,6 +642,10 @@ class PixelUpdaterApp(Gtk.Application):
         connected = bool(self.device and self.device.state == 'device')
         unauth = bool(self.device and self.device.state == 'unauthorized')
         offline = bool(self.device and self.device.state == 'offline')
+        live = self.details if connected and not self.adb_error else None
+        self.stage.update_device(live)
+        if self.status_label.get_text() in (self.ready_prompt, 'Ready to install'):
+            self.status_label.set_text('Ready to install' if live else self.ready_prompt)
 
         if self.adb_error:
             self.header_pill_label.set_text('No ADB')
@@ -731,26 +655,15 @@ class PixelUpdaterApp(Gtk.Application):
         elif connected and self.details:
             model = self.details.model or 'Google Pixel 10 Pro'
             and_ver = f'Android {self.details.android_version}' if self.details.android_version else 'USB debugging'
-            self.model_title.set_text(model)
             self.header_pill_label.set_text(f'USB · {and_ver}')
-            self.stage_badge_label.set_text('Connected')
             self.stat_status_val.set_text('Connected')
             self.stat_status_sub.set_text(model)
-            if self.details.battery_level is not None:
-                self.stat_batt_val.set_text(f'{self.details.battery_level}%')
-                self.stat_batt_sub.set_text('Charging via USB' if self.details.charging else 'Pixel battery')
-            else:
-                self.stat_batt_val.set_text('—')
-                self.stat_batt_sub.set_text('Battery')
             if not self.pending_reinstall and not self.busy:
                 self._clear_notice()
         elif unauth:
             self.header_pill_label.set_text('Confirm on Pixel')
-            self.stage_badge_label.set_text('Awaiting screen')
             self.stat_status_val.set_text('Authorize')
             self.stat_status_sub.set_text('Allow USB debugging')
-            self.stat_batt_val.set_text('—')
-            self.stat_batt_sub.set_text('Awaiting access')
             self._show_notice(
                 'Confirm connection on Google Pixel 10 Pro',
                 'Unlock your phone and tap "Allow" on the USB debugging prompt (you can check "Always allow from this computer").',
@@ -759,10 +672,8 @@ class PixelUpdaterApp(Gtk.Application):
             )
         elif offline:
             self.header_pill_label.set_text('USB offline')
-            self.stage_badge_label.set_text('Offline')
             self.stat_status_val.set_text('Offline')
             self.stat_status_sub.set_text('Reconnect cable')
-            self.stat_batt_val.set_text('—')
             self._show_notice(
                 'Pixel 10 Pro is offline',
                 'Reconnect the USB-C cable or reset the ADB connection.',
@@ -770,13 +681,9 @@ class PixelUpdaterApp(Gtk.Application):
                 self._reconnect_adb,
             )
         else:
-            self.model_title.set_text('Google Pixel 10 Pro')
             self.header_pill_label.set_text('Waiting for USB')
-            self.stage_badge_label.set_text('Disconnected')
             self.stat_status_val.set_text('Disconnected')
             self.stat_status_sub.set_text('Connect USB-C')
-            self.stat_batt_val.set_text('—')
-            self.stat_batt_sub.set_text('Battery level')
             if not self.pending_reinstall:
                 self._clear_notice()
 
@@ -938,10 +845,8 @@ class PixelUpdaterApp(Gtk.Application):
         flt.add_pattern('*.apk')
         dialog.add_filter(flt)
         dialog.set_current_folder(str(REPO_ROOT / 'apps/android'))
-        response = dialog.run()
-        chosen = dialog.get_filename()
-        dialog.destroy()
-        if response == Gtk.ResponseType.OK and chosen:
+        chosen = self.popup.choose(dialog)
+        if chosen:
             self._load_custom_apk(Path(chosen))
 
     def _on_apk_dropped(self, _widget, _context, _x, _y, selection, _info, _time):
@@ -1030,7 +935,7 @@ class PixelUpdaterApp(Gtk.Application):
         self.progress_bar.show()
         self.stage.view.set_device_state(3.0, progress)
         if show_front:
-            self._select_pose('front')
+            self.stage.select_pose('front')
         self._render_apps()
         self._render_custom_detail()
         self.update_all_btn.set_sensitive(False)
@@ -1065,7 +970,7 @@ class PixelUpdaterApp(Gtk.Application):
             )
         elif result.needs_phone_confirm:
             self.stage.view.set_device_state(2.0)
-            self._select_pose('front')
+            self.stage.select_pose('front')
             self._show_notice('Confirmation required on Pixel 10 Pro', result.message)
         elif result.needs_downgrade:
             self.stage.view.set_device_state(1.0)

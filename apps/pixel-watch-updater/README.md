@@ -1,8 +1,19 @@
 # Let Pixel Watch Updater
 
-An **App Activity**-styled desktop companion for fast Wear OS updates of Homelet watchfaces (**Let Bubble Arcs**) and any custom Wear OS `.apk` on **Google Pixel Watch 4** over Wireless Debugging (Wi-Fi ADB).
+[![Let Pixel Watch Updater — charge dial and Wear OS updates with demo data](../../docs/assets/let-pixel-watch-updater.webp)](../../docs/assets/let-pixel-watch-updater.webp)
+
+A **Let** desktop companion for fast Wear OS updates of Homelet watchfaces (**Let Bubble Arcs**) and any custom Wear OS `.apk` on **Google Pixel Watch 4** over Wireless Debugging (Wi-Fi ADB).
 
 ## Features
+
+On Hyprland with `gtk-layer-shell`, the updater slides into the center of the pointer's display
+like **App Activity**, without tiling or resizing other windows. Press **Esc**, use **×**, or run
+the launcher again to dismiss it when idle. On other displays it falls back to a compact dialog.
+
+The shared [device studio](../pixel_studio/) shows the model specifications before connection. Once authorized,
+the charge dial and system strip show the battery, Android version, API level, security patch and device codename
+reported by ADB. Missing values appear as dashes. On systems without OpenGL 3.3, the card uses a static
+render of the same model; ADB updates and device readings still work. The screenshot above uses demo data.
 
 - **Interactive 3D Google Pixel Watch 4 model** on the left (OpenGL 3.3 SDF, `45 mm` Actua 360 domed 3D glass, recycled aluminum pebble case, knurled haptic crown, recessed side button, Pixel Watch 4 dual side Quick Charge pins, rear multi-path optical HR/SpO2/cEDA sensor dome, and integrated Active Band):
   - mouse drag rotation (fast 60 fps interactive pass while moving), automatic 4× SSAA studio refinement once settled, and quick camera presets (`Front`, `Crown`, `Back`, `Pins`);
@@ -33,4 +44,5 @@ python3 apps/pixel-watch-updater/pixel_watch_updater.py --install-launcher
 
 ```sh
 python3 -m unittest discover -s apps/pixel-watch-updater/tests
+python3 apps/pixel_studio/test_studio.py  # GTK display required
 ```

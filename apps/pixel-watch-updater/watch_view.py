@@ -14,7 +14,6 @@ from pathlib import Path
 import threading
 import time
 
-import cairo
 from gi.repository import Gdk, GLib, Gtk
 import render_cache as rcache
 
@@ -501,75 +500,4 @@ class Watch3DView(Gtk.GLArea):
             dx, dy, dz = steps[event.keyval]
             self.set_view(self.yaw + dx, self.pitch + dy, self.zoom + dz, interactive=True)
             return True
-        return False
-
-
-class WatchStage(Gtk.Overlay):
-    """Studio radial-glow backdrop hosting the 3D Pixel Watch 4 turntable with 2D fallback."""
-
-    def __init__(self, width=352, height=404):
-        super().__init__()
-        self.set_size_request(width, height)
-        backdrop = Gtk.DrawingArea()
-        backdrop.set_hexpand(True)
-        backdrop.set_vexpand(True)
-        backdrop.connect('draw', self._draw_studio)
-        self.add(backdrop)
-
-        self.stack = Gtk.Stack()
-        self.stack.set_hexpand(True)
-        self.stack.set_vexpand(True)
-        self.add_overlay(self.stack)
-
-        fallback = Gtk.DrawingArea()
-        fallback.connect('draw', self._draw_fallback)
-        self.view = Watch3DView(lambda: GLib.idle_add(self._show_fallback))
-        self.stack.add_named(self.view, 'model')
-        self.stack.add_named(fallback, 'fallback')
-        self.stack.set_visible_child_name('model')
-
-    def _show_fallback(self):
-        self.stack.set_visible_child_name('fallback')
-        return False
-
-    @staticmethod
-    def _accent_rgb(widget):
-        style = widget.get_style_context()
-        ok, col = style.lookup_color('primary')
-        if not ok:
-            col = style.get_color(style.get_state())
-        return col.red, col.green, col.blue
-
-    def _draw_studio(self, widget, cr):
-        w, h = widget.get_allocated_width(), widget.get_allocated_height()
-        rgb = self._accent_rgb(widget)
-        cx, cy = w * 0.5, h * 0.5
-        r = min(w, h) * 0.48
-
-        glow = cairo.RadialGradient(cx, cy - r * 0.22, 0, cx, cy, r * 1.05)
-        glow.add_color_stop_rgba(0.0, *rgb, 0.24)
-        glow.add_color_stop_rgba(0.65, *rgb, 0.08)
-        glow.add_color_stop_rgba(1.0, *rgb, 0.0)
-        cr.arc(cx, cy, r * 1.05, 0, math.tau)
-        cr.set_source(glow)
-        cr.fill()
-
-        cr.set_line_width(1.2)
-        cr.set_source_rgba(*rgb, 0.14)
-        cr.arc(cx, cy, r * 0.88, 0, math.tau)
-        cr.stroke()
-        return False
-
-    def _draw_fallback(self, widget, cr):
-        # Static render of the same buckled watch for machines without GL 3.3.
-        if not hasattr(self, '_preview'):
-            self._preview = cairo.ImageSurface.create_from_png(str(Path(__file__).with_name('pixelwatch4.png')))
-        w, h = widget.get_allocated_width(), widget.get_allocated_height()
-        size = min(w, h)
-        cr.save()
-        cr.translate((w - size) / 2, (h - size) / 2)
-        cr.scale(size / self._preview.get_width(), size / self._preview.get_height())
-        cr.set_source_surface(self._preview)
-        cr.paint()
-        cr.restore()
         return False

@@ -14,7 +14,6 @@ from pathlib import Path
 import threading
 import time
 
-import cairo
 from gi.repository import Gdk, GLib, Gtk
 import render_cache as rcache
 
@@ -509,99 +508,4 @@ class Pixel3DView(Gtk.GLArea):
             dx, dy, dz = steps[event.keyval]
             self.set_view(self.yaw + dx, self.pitch + dy, self.zoom + dz, interactive=True)
             return True
-        return False
-
-
-class PixelStage(Gtk.Overlay):
-    """Studio radial-glow backdrop hosting the 3D Pixel 10 Pro turntable with fallback."""
-
-    def __init__(self, width=360, height=430):
-        super().__init__()
-        self.set_size_request(width, height)
-        backdrop = Gtk.DrawingArea()
-        backdrop.set_hexpand(True)
-        backdrop.set_vexpand(True)
-        backdrop.connect('draw', self._draw_studio)
-        self.add(backdrop)
-
-        self.stack = Gtk.Stack()
-        self.stack.set_hexpand(True)
-        self.stack.set_vexpand(True)
-        self.add_overlay(self.stack)
-
-        fallback = Gtk.DrawingArea()
-        fallback.connect('draw', self._draw_fallback)
-        self.view = Pixel3DView(lambda: GLib.idle_add(self._show_fallback))
-        self.stack.add_named(self.view, 'model')
-        self.stack.add_named(fallback, 'fallback')
-        self.stack.set_visible_child_name('model')
-
-    def _show_fallback(self):
-        self.stack.set_visible_child_name('fallback')
-        return False
-
-    @staticmethod
-    def _accent_rgb(widget):
-        style = widget.get_style_context()
-        ok, col = style.lookup_color('primary')
-        if not ok:
-            col = style.get_color(style.get_state())
-        return col.red, col.green, col.blue
-
-    def _draw_studio(self, widget, cr):
-        w, h = widget.get_allocated_width(), widget.get_allocated_height()
-        rgb = self._accent_rgb(widget)
-        cx, cy = w * 0.5, h * 0.5
-        r = min(w, h) * 0.48
-
-        glow = cairo.RadialGradient(cx, cy - r * 0.25, 0, cx, cy, r * 1.05)
-        glow.add_color_stop_rgba(0.0, *rgb, 0.24)
-        glow.add_color_stop_rgba(0.65, *rgb, 0.08)
-        glow.add_color_stop_rgba(1.0, *rgb, 0.0)
-        cr.arc(cx, cy, r * 1.05, 0, math.tau)
-        cr.set_source(glow)
-        cr.fill()
-
-        cr.set_line_width(1.2)
-        cr.set_source_rgba(*rgb, 0.14)
-        cr.arc(cx, cy, r * 0.88, 0, math.tau)
-        cr.stroke()
-        return False
-
-    def _draw_fallback(self, widget, cr):
-        w, h = widget.get_allocated_width(), widget.get_allocated_height()
-        rgb = self._accent_rgb(widget)
-        ph = min(w, h) * 0.92
-        pw = ph * 72 / 152.8
-        x, y = (w - pw) / 2, (h - ph) / 2
-        r = pw * 0.18
-        cr.new_sub_path()
-        for px, py, a in ((x + pw - r, y + r, -math.pi / 2), (x + pw - r, y + ph - r, 0),
-                          (x + r, y + ph - r, math.pi / 2), (x + r, y + r, math.pi)):
-            cr.arc(px, py, r, a, a + math.pi / 2)
-        cr.close_path()
-        cr.set_source_rgba(*rgb, 0.16)
-        cr.fill_preserve()
-        cr.set_source_rgba(*rgb, 0.55)
-        cr.set_line_width(2.0)
-        cr.stroke()
-        bw, bh = pw * 0.90, pw * 0.315
-        bx, by = x + (pw - bw) / 2, y + ph * 0.166 - bh / 2
-        br = bh / 2
-        cr.new_sub_path()
-        cr.arc(bx + br, by + br, br, math.pi / 2, math.pi * 1.5)
-        cr.arc(bx + bw - br, by + br, br, -math.pi / 2, math.pi / 2)
-        cr.close_path()
-        cr.set_source_rgba(*rgb, 0.45)
-        cr.fill()
-        cr.new_sub_path()
-        cr.arc(bx + br, by + br, br * 0.93, math.pi / 2, math.pi * 1.5)
-        cr.arc(bx + bw * 0.75 - br, by + br, br * 0.93, -math.pi / 2, math.pi / 2)
-        cr.close_path()
-        cr.set_source_rgb(0.04, 0.04, 0.05)
-        cr.fill()
-        for offset, level in ((-0.20, 0.96), (0.20, 0.16)):
-            cr.arc(bx + bw * 0.85, by + br + bh * offset, bh * 0.135, 0, math.tau)
-            cr.set_source_rgb(level, level, level)
-            cr.fill()
         return False

@@ -140,20 +140,6 @@ entry:focus {
     font-weight: bold;
 }
 
-/* Left 3D studio card */
-.studio-card {
-    background: @raised;
-    border: 1px solid alpha(@text, 0.05);
-    border-radius: 24px;
-    padding: 14px 14px 12px 14px;
-}
-
-.studio-caption {
-    font-size: 14px;
-    font-weight: 700;
-    color: @text;
-}
-
 .studio-badge {
     background: alpha(@primary, 0.14);
     border-radius: 999px;
@@ -163,34 +149,6 @@ entry:focus {
 .studio-badge label {
     font-size: 11px;
     font-weight: 700;
-    color: @primary;
-}
-
-.finish-chip {
-    background: alpha(@surface, 0.65);
-    border: 1px solid alpha(@text, 0.07);
-    border-radius: 14px;
-    padding: 4px 8px;
-    min-height: 24px;
-}
-
-.finish-chip label {
-    font-size: 11px;
-    font-weight: 600;
-    color: @muted;
-}
-
-.finish-chip:hover {
-    background: alpha(@primary, 0.14);
-    border-color: alpha(@primary, 0.32);
-}
-
-.finish-chip.selected {
-    background: alpha(@primary, 0.20);
-    border-color: @primary;
-}
-
-.finish-chip.selected label {
     color: @primary;
 }
 

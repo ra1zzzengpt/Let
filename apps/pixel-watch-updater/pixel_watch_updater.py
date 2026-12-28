@@ -128,7 +128,11 @@ import gi
 gi.require_version('Gtk', '3.0')
 gi.require_version('Gdk', '3.0')
 from gi.repository import Gdk, Gio, GLib, Gtk, Pango
-from watch_view import FINISHES, WatchStage
+from watch_view import FINISHES, Watch3DView
+
+sys.path.insert(0, str(HERE.parent))
+from pixel_studio import DeviceStudio, set_selected, studio_css, styled
+from pixel_studio.popup import UpdaterPopup
 
 
 def hex_rgb(value):
@@ -248,22 +252,6 @@ def draw_watch_badge(widget, cr, kind, colors):
     return False
 
 
-def styled(widget, *classes):
-    ctx = widget.get_style_context()
-    for name in classes:
-        ctx.add_class(name)
-    return widget
-
-
-def set_selected(buttons, active_key):
-    for key, btn in buttons.items():
-        ctx = btn.get_style_context()
-        if key == active_key:
-            ctx.add_class('selected')
-        else:
-            ctx.remove_class('selected')
-
-
 class PixelWatchUpdaterApp(Gtk.Application):
     def __init__(self):
         super().__init__(
@@ -287,13 +275,12 @@ class PixelWatchUpdaterApp(Gtk.Application):
         self.closed = False
         self.pending_reinstall = None
         self.current_tab = 'apps'
-        self.current_pose = 'front'
         saved_finish = self.saved.get('finish', 'Obsidian')
         self.current_finish = saved_finish if saved_finish in FINISH_SWATCHES else 'Obsidian'
         self.connect('activate', self.on_activate)
 
     def _load_css(self):
-        css_bytes = (palette_css(self.palette_name) + (HERE / 'style.css').read_text()).encode()
+        css_bytes = (palette_css(self.palette_name) + (HERE / 'style.css').read_text() + studio_css()).encode()
         provider = Gtk.CssProvider()
         provider.load_from_data(css_bytes)
         screen = Gdk.Screen.get_default()
@@ -304,7 +291,7 @@ class PixelWatchUpdaterApp(Gtk.Application):
 
     def on_activate(self, *_):
         if self.window is not None:
-            self.window.present()
+            self.popup.activate_again(self.busy)
             return
         self._load_css()
         self.apps = catalog.discover_watchfaces(REPO_ROOT)
@@ -312,9 +299,6 @@ class PixelWatchUpdaterApp(Gtk.Application):
         win = Gtk.ApplicationWindow(application=self, title='Pixel Watch 4 · Let Updater')
         self.window = win
         win.set_wmclass('local.homelet.PixelWatchUpdater', 'local.homelet.PixelWatchUpdater')
-        win.set_decorated(False)
-        win.set_default_size(1140, 700)
-        win.set_size_request(960, 620)
         visual = win.get_screen().get_rgba_visual()
         if visual:
             win.set_visual(visual)
@@ -326,7 +310,7 @@ class PixelWatchUpdaterApp(Gtk.Application):
 
         root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         root.set_border_width(18)
-        win.add(root)
+        self.popup = UpdaterPopup(win, root, 1100, 666)
 
         root.pack_start(self._build_header(), False, False, 0)
 
@@ -337,12 +321,6 @@ class PixelWatchUpdaterApp(Gtk.Application):
         columns.pack_start(self._build_right_panel(), True, True, 0)
 
         root.pack_end(self._build_footer(), False, False, 0)
-
-        # Apply saved finish to 3D stage
-        for name, fid in FINISHES:
-            if name == self.current_finish:
-                self.stage.view.set_finish(fid)
-                break
 
         win.show_all()
         self.notice_box.hide()
@@ -368,7 +346,7 @@ class PixelWatchUpdaterApp(Gtk.Application):
             self.poll_timer = None
 
     def _on_header_press(self, _widget, event):
-        if event.button == 1 and self.window is not None:
+        if event.button == 1 and not self.popup.layered:
             self.window.begin_move_drag(event.button, int(event.x_root), int(event.y_root), event.time)
             return True
         return False
@@ -412,87 +390,25 @@ class PixelWatchUpdaterApp(Gtk.Application):
 
         close_btn = styled(Gtk.Button(label='×'), 'close-btn')
         close_btn.set_tooltip_text('Close (Esc)')
-        close_btn.connect('clicked', lambda *_: self.window.destroy())
+        close_btn.connect('clicked', lambda *_: self.window.destroy() if not self.busy else None)
         bar.pack_start(close_btn, False, False, 0)
         return bar
 
     def _build_left_studio(self):
-        col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
-        col.set_size_request(384, -1)
-
-        card = styled(Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10), 'studio-card')
-        col.pack_start(card, True, True, 0)
-
-        top = Gtk.Box(spacing=8)
-        self.model_title = styled(Gtk.Label(label='Google Pixel Watch 4', xalign=0), 'studio-caption')
-        top.pack_start(self.model_title, True, True, 0)
-        self.stage_badge = styled(Gtk.Box(), 'studio-badge')
-        self.stage_badge_label = Gtk.Label(label='Wi-Fi ADB')
-        self.stage_badge.pack_start(self.stage_badge_label, False, False, 0)
-        top.pack_start(self.stage_badge, False, False, 0)
-        card.pack_start(top, False, False, 0)
-
-        self.stage = WatchStage(width=352, height=404)
-        card.pack_start(self.stage, True, True, 0)
-
-        pose_tabs = styled(Gtk.Box(homogeneous=True, spacing=3), 'pill-tabs')
-        self.pose_buttons = {}
-        for key, text in (('front', 'Front'), ('crown', 'Crown'), ('back', 'Back'), ('pins', 'Pins')):
-            btn = Gtk.Button(label=text)
-            btn.connect('clicked', lambda _, k=key: self._select_pose(k))
-            pose_tabs.pack_start(btn, True, True, 0)
-            self.pose_buttons[key] = btn
-        set_selected(self.pose_buttons, self.current_pose)
-        card.pack_start(pose_tabs, False, False, 0)
-
-        finish_row = Gtk.Box(spacing=5, halign=Gtk.Align.CENTER)
-        self.finish_buttons = {}
-        for name, fid in FINISHES:
-            btn = styled(Gtk.Button(), 'finish-chip')
-            inner = Gtk.Box(spacing=5)
-            dot = Gtk.DrawingArea()
-            dot.set_size_request(10, 10)
-            swatch = FINISH_SWATCHES[name] or self.colors[3]
-            dot.connect('draw', lambda w, cr, hx=swatch: self._draw_dot(w, cr, hx))
-            inner.pack_start(dot, False, False, 0)
-            inner.pack_start(Gtk.Label(label=name), False, False, 0)
-            btn.add(inner)
-            btn.connect('clicked', lambda _, n=name, f=fid: self._select_finish(n, f))
-            finish_row.pack_start(btn, False, False, 0)
-            self.finish_buttons[name] = btn
-        set_selected(self.finish_buttons, self.current_finish)
-        card.pack_start(finish_row, False, False, 0)
-
-        hint = styled(Gtk.Label(label='Drag model to rotate · Scroll to zoom'), 'hint-text')
-        card.pack_start(hint, False, False, 0)
-        return col
-
-    @staticmethod
-    def _draw_dot(widget, cr, hex_color):
-        w, h = widget.get_allocated_width(), widget.get_allocated_height()
-        r, g, b = hex_rgb(hex_color)
-        cr.arc(w / 2.0, h / 2.0, min(w, h) * 0.42, 0, math.tau)
-        cr.set_source_rgb(r, g, b)
-        cr.fill()
-        return False
-
-    def _select_pose(self, key):
-        self.current_pose = key
-        set_selected(self.pose_buttons, key)
-        self.stage.view.set_pose(key, animate=True)
-
-    def _select_finish(self, name, finish_id):
-        self.current_finish = name
-        set_selected(self.finish_buttons, name)
-        self.stage.view.set_finish(finish_id)
-        save_ui_state({'finish': name})
+        self.stage = DeviceStudio(
+            Watch3DView, preview='pixelwatch4.png', model='Pixel Watch 4', link='Wi-Fi ADB',
+            specs=(('Case', '41 / 45 mm'), ('Display', 'Actua 360'), ('Chip', 'Snapdragon W5')),
+            poses=(('front', 'Front'), ('crown', 'Crown'), ('back', 'Back'), ('pins', 'Pins')),
+            on_finish=lambda name: save_ui_state({'finish': name}),
+            finishes=FINISHES, swatches=FINISH_SWATCHES, accent=self.colors[3], finish=self.current_finish,
+        )
+        return self.stage
 
     def _build_right_panel(self):
         panel = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
 
         stats = Gtk.Box(homogeneous=True, spacing=10)
         self.stat_status_val, self.stat_status_sub = self._make_stat(stats, 'Disconnected', 'Connect Wi-Fi', hero=True)
-        self.stat_batt_val, self.stat_batt_sub = self._make_stat(stats, '—', 'Battery level')
         self.stat_updates_val, self.stat_updates_sub = self._make_stat(stats, '0', 'Updates ready')
         self.stat_installed_val, self.stat_installed_sub = self._make_stat(stats, '0 / 1', 'Installed')
         panel.pack_start(stats, False, False, 0)
@@ -700,7 +616,8 @@ class PixelWatchUpdaterApp(Gtk.Application):
         footer = Gtk.Box(spacing=12)
 
         left = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-        self.status_label = styled(Gtk.Label(label='Ready to connect Google Pixel Watch 4', xalign=0), 'hint-text')
+        self.ready_prompt = 'Ready to connect Google Pixel Watch 4'
+        self.status_label = styled(Gtk.Label(label=self.ready_prompt, xalign=0), 'hint-text')
         self.status_label.set_ellipsize(Pango.EllipsizeMode.END)
         left.pack_start(self.status_label, False, False, 0)
 
@@ -810,7 +727,7 @@ class PixelWatchUpdaterApp(Gtk.Application):
             elif chosen and chosen.state == 'unauthorized':
                 self.stage.view.set_device_state(2.0)
                 if prev_state != 'unauthorized':
-                    self._select_pose('front')
+                    self.stage.select_pose('front')
             else:
                 self.stage.view.set_device_state(0.0)
 
@@ -825,6 +742,10 @@ class PixelWatchUpdaterApp(Gtk.Application):
         connected = bool(self.device and self.device.state == 'device')
         unauth = bool(self.device and self.device.state == 'unauthorized')
         offline = bool(self.device and self.device.state == 'offline')
+        live = self.details if connected and not self.adb_error else None
+        self.stage.update_device(live)
+        if self.status_label.get_text() in (self.ready_prompt, 'Ready to install'):
+            self.status_label.set_text('Ready to install' if live else self.ready_prompt)
 
         if self.adb_error:
             self.header_pill_label.set_text('No ADB')
@@ -834,17 +755,9 @@ class PixelWatchUpdaterApp(Gtk.Application):
         elif connected and self.details:
             model = self.details.model or 'Google Pixel Watch 4'
             ver = f'Wear OS · Android {self.details.android_version}' if self.details.android_version else 'Wi-Fi ADB'
-            self.model_title.set_text(model)
             self.header_pill_label.set_text(ver)
-            self.stage_badge_label.set_text('Connected')
             self.stat_status_val.set_text('Connected')
             self.stat_status_sub.set_text(model)
-            if self.details.battery_level is not None:
-                self.stat_batt_val.set_text(f'{self.details.battery_level}%')
-                self.stat_batt_sub.set_text('Charging' if self.details.charging else 'Watch battery')
-            else:
-                self.stat_batt_val.set_text('—')
-                self.stat_batt_sub.set_text('Battery')
             if not self.pending_reinstall and not self.busy:
                 if self.notice_title.get_text() in (
                     'Confirm connection on Pixel Watch 4',
@@ -854,11 +767,8 @@ class PixelWatchUpdaterApp(Gtk.Application):
                     self._clear_notice()
         elif unauth:
             self.header_pill_label.set_text('Confirm on Watch')
-            self.stage_badge_label.set_text('Awaiting screen')
             self.stat_status_val.set_text('Authorize')
             self.stat_status_sub.set_text('Allow debugging')
-            self.stat_batt_val.set_text('—')
-            self.stat_batt_sub.set_text('Awaiting access')
             self._show_notice(
                 'Confirm connection on Pixel Watch 4',
                 'Wake your watch and tap "Allow" on the debugging prompt (you can select "Always allow from this computer").',
@@ -867,10 +777,8 @@ class PixelWatchUpdaterApp(Gtk.Application):
             )
         elif offline:
             self.header_pill_label.set_text('Wi-Fi offline')
-            self.stage_badge_label.set_text('Offline')
             self.stat_status_val.set_text('Offline')
             self.stat_status_sub.set_text('Reconnect Wi-Fi')
-            self.stat_batt_val.set_text('—')
             self._show_notice(
                 'Pixel Watch 4 is offline',
                 'Check Wireless debugging on your watch and reconnect ADB.',
@@ -878,13 +786,9 @@ class PixelWatchUpdaterApp(Gtk.Application):
                 self._reconnect_adb,
             )
         else:
-            self.model_title.set_text('Google Pixel Watch 4')
             self.header_pill_label.set_text('Waiting for Wi-Fi')
-            self.stage_badge_label.set_text('Disconnected')
             self.stat_status_val.set_text('Disconnected')
             self.stat_status_sub.set_text('Connect Wi-Fi')
-            self.stat_batt_val.set_text('—')
-            self.stat_batt_sub.set_text('Battery level')
 
         installed_count = sum(
             1 for app in self.apps
@@ -1095,10 +999,8 @@ class PixelWatchUpdaterApp(Gtk.Application):
         dialog.add_filter(flt)
         start_dir = REPO_ROOT / 'apps/wear-os/watchfaces/dist'
         dialog.set_current_folder(str(start_dir if start_dir.is_dir() else Path.home()))
-        response = dialog.run()
-        chosen = dialog.get_filename()
-        dialog.destroy()
-        if response == Gtk.ResponseType.OK and chosen:
+        chosen = self.popup.choose(dialog)
+        if chosen:
             self._load_custom_apk(Path(chosen))
 
     def _on_apk_dropped(self, _widget, _context, _x, _y, selection, _info, _time):
@@ -1199,7 +1101,7 @@ class PixelWatchUpdaterApp(Gtk.Application):
         self.progress_bar.show()
         self.stage.view.set_device_state(state, progress)
         if show_front:
-            self._select_pose('front')
+            self.stage.select_pose('front')
         self._render_apps()
         self._render_mdns()
         self._render_custom_detail()
@@ -1243,7 +1145,7 @@ class PixelWatchUpdaterApp(Gtk.Application):
             )
         elif result.needs_watch_confirm:
             self.stage.view.set_device_state(2.0)
-            self._select_pose('front')
+            self.stage.select_pose('front')
             self._show_notice('Confirmation required on Pixel Watch 4', result.message)
         elif result.needs_downgrade:
             self.stage.view.set_device_state(1.0)

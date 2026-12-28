@@ -2,9 +2,18 @@
 
 [![Let Pixel Updater — 3D Google Pixel 10 Pro on the left and LetWidgets / Let Island update controls on the right](../../docs/assets/let-pixel-updater.webp)](../../docs/assets/let-pixel-updater.webp)
 
-An **App Activity**-styled desktop companion for fast wired updates of Homelet Android apps (**LetWidgets**, **Let Island**, and any custom `.apk`) on **Google Pixel 10 Pro** over USB-C.
+A **Let** desktop companion for fast wired updates of Homelet Android apps (**LetWidgets**, **Let Island**, and any custom `.apk`) on **Google Pixel 10 Pro** over USB-C.
 
 ## Features
+
+On Hyprland with `gtk-layer-shell`, the updater slides into the center of the pointer's display
+like **App Activity**, without tiling or resizing other windows. Press **Esc**, use **×**, or run
+the launcher again to dismiss it when idle. On other displays it falls back to a compact dialog.
+
+The shared [device studio](../pixel_studio/) shows the model specifications before connection. Once authorized,
+the charge dial and system strip show the battery, Android version, API level, security patch and device codename
+reported by ADB. Missing values appear as dashes. On systems without OpenGL 3.3, the card uses a static
+render of the same model; ADB updates and device readings still work. The screenshot above uses demo data.
 
 - **Interactive 3D Google Pixel 10 Pro model** on the left (OpenGL 3.3 SDF, real `152.8 × 72.0 × 8.5 mm` proportions, asymmetric camera bar with 5× periscope, flash and IR temperature sensor, studio HDRI lighting, soft shadows, SIM tray, and USB-C port with pins):
   - mouse drag rotation (fast 60 fps interactive pass while moving), automatic 4× SSAA refinement once settled, and quick camera presets (`Back`, `Screen`, `Cameras`, `USB-C`);
@@ -36,4 +45,5 @@ python3 apps/pixel-updater/pixel_updater.py --install-launcher
 
 ```sh
 python3 -m unittest discover -s apps/pixel-updater/tests
+python3 apps/pixel_studio/test_studio.py  # GTK display required
 ```

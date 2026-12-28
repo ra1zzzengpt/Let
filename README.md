@@ -315,9 +315,13 @@ In the IDE, choose **Settings → Plugins → ⚙ → Install Plugin from Disk�
 
 [![Let Pixel Updater showing the interactive 3D Google Pixel 10 Pro on the left and wired LetWidgets / Let Island update controls on the right](docs/assets/let-pixel-updater.webp)](docs/assets/let-pixel-updater.webp)
 
-Update **LetWidgets**, **Let Island** and custom `.apk` packages on a wired **Google Pixel 10 Pro** over USB (`adb`) from an App Activity-style desktop window. Rotate the cached OpenGL 3.3 3D Pixel 10 Pro on the left (4 camera poses, 5 finishes, live OLED status), and compare installed versions, rebuild &amp; install in one click, or jump straight to Pixel permission screens on the right.
+Both updaters open as centered popups like App Activity on Hyprland. Press **Esc** or launch again to close when idle.
+
+Update **LetWidgets**, **Let Island** and custom `.apk` packages on a wired **Google Pixel 10 Pro** over USB (`adb`). The charge dial and device card show battery level, Android version, API level, security patch and codename. Rotate the cached OpenGL 3.3 3D Pixel 10 Pro on the left (4 camera poses, 5 finishes, live OLED status), and compare installed versions, rebuild &amp; install in one click, or jump straight to Pixel permission screens on the right.
 
 **[Let Pixel Watch Updater · Desktop Wear OS companion](apps/pixel-watch-updater/README.md)** · `python3 apps/pixel-watch-updater/pixel_watch_updater.py`
+
+[![Let Pixel Watch Updater with the charge dial and system details](docs/assets/let-pixel-watch-updater.webp)](docs/assets/let-pixel-watch-updater.webp)
 
 Update **Let Bubble Arcs** and custom Wear OS `.apk` packages on **Google Pixel Watch 4** over Wireless Debugging (`adb pair` / `adb connect` / mDNS) with an interactive cached 3D Pixel Watch 4 studio view.
 

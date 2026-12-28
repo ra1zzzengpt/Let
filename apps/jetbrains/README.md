@@ -1,9 +1,9 @@
 # Let · JetBrains
 
-Плагины для локальных IDE на IntelliJ Platform. Первые тринадцать требуют **2026.2+** (build 262), Docker Build и License Header — **2025.3+** (build 253).
+Плагины для локальных IDE на IntelliJ Platform. Первые четырнадцать требуют **2026.2+** (build 262), Docker Build и License Header — **2025.3+** (build 253).
 Скачай ZIP выбранного плагина из его `dist/`, не распаковывай. В IDE открой
 **Settings → Plugins → ⚙ → Install Plugin from Disk…**, выбери ZIP и перезапусти IDE,
-если она попросит. Отключение и удаление — в Installed. Все пятнадцать плагинов устанавливаются независимо.
+если она попросит. Отключение и удаление — в Installed. Все шестнадцать плагинов устанавливаются независимо.
 
 | Плагин | Возможности | Готовый ZIP |
 | --- | --- | --- |
@@ -11,6 +11,7 @@
 | [Let Code Poster](code-poster/README.md) | Вертикальный постер 2400×3200 из исходников папки или проекта | [Скачать](code-poster/dist/let-code-poster-1.0.0.zip) |
 | [Let File Size](file-size/README.md) | Размеры файлов и папок в Project | [Скачать](file-size/dist/let-file-size-1.0.0.zip) |
 | [Let File Modified](file-modified/README.md) | Дата изменения по ПКМ на файле или вкладке, копирование по клику | [Скачать](file-modified/dist/let-file-modified-1.0.0.zip) |
+| [Code Pet](code-pet/README.md) | До пяти пингвинов на проект. Гуляют, вайбкодят и пьют кофе. Меню в строке состояния | [Скачать](code-pet/dist/let-code-pet-2.3.0.zip) |
 | [Let Icons](icons/README.md) | Штатные иконки файлов и каталогов IDE в оттенках серого | [Скачать](icons/dist/let-icons-2.0.0.zip) |
 | [Let Screenshot](screenshot/README.md) | Выделенный код с подсветкой → PNG или буфер обмена | [Скачать](screenshot/dist/let-screenshot-1.0.0.zip) |
 | [Let Project Tree](project-tree/README.md) | Дерево каталогов в Markdown или тексте | [Скачать](project-tree/dist/let-project-tree-1.0.0.zip) |
@@ -25,14 +26,14 @@
 
 **В Let v3.1.0:** для обновления Project Map установи ZIP 2.0.0 поверх прежней версии. Переключатель **Graph / Spiral** возвращает прежнюю раскладку. Git Galaxy открывается из **Tools**, Port Manager — из группы **Run** или **Tools** (Docker Build не требуется). **View → Tool Windows → Let Build Monitor** показывает события Build, Sync и нативных сборок CLion, но не команды обычного терминала. Нужен модуль Language.
 
-Let File Modified появляется по ПКМ на файле или вкладке.
+Let File Modified появляется по ПКМ на файле или вкладке, а меню Code Pet открывается по клику на пингвина в строке состояния.
 Остальные команды ищи в **Tools** или через **Find Action**. Let Icons и Let File Size работают автоматически.
 Code Replay экспортирует MP4 через `ffmpeg`. Для истории, Git Galaxy и Commit Cards нужен локальный `git` в PATH. Друг от друга плагины не зависят.
 
 ## Сборка
 
 Docker Build и License Header — отдельные Gradle-проекты. В каталоге каждого запускай
-`./gradlew buildPlugin` с JDK 21. Сборщик ниже относится к остальным тринадцати плагинам.
+`./gradlew buildPlugin` с JDK 21. Сборщик ниже относится к остальным четырнадцати плагинам.
 
 ### Сборка без сети
 
@@ -40,7 +41,7 @@ Docker Build и License Header — отдельные Gradle-проекты. В 
 cd apps/jetbrains
 export IDE_HOME=/path/to/CLion  # каталог с lib и jbr, в macOS — Contents
 python3 build.py project-map git-galaxy port-manager build-monitor
-python3 build.py                # все 13 плагинов без Gradle
+python3 build.py                # все 14 плагинов без Gradle
 ```
 
 Для компиляции Build Monitor используй SDK CLion или RustRover с `intellij.cidr.runner` из Native Debugger. Для запуска в других IDE эта зависимость необязательна.

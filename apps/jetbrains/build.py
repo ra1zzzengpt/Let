@@ -58,7 +58,7 @@ def build(component, sdk, jdk):
                     assert el.attrib[k].replace('.', '/') + '.class' in data, el.attrib[k]
         tests = sorted((component / 'tests').glob('*.java'))
         if tests:
-            cp = str(classes) + os.pathsep + classpath
+            cp = os.pathsep.join((str(classes), str(resources), classpath))
             subprocess.run([*javac, '-cp', cp, '-d', classes, *tests], check=True)
             subprocess.run([str(jdk / 'bin/java'), '-ea', '-Djava.awt.headless=true', '-cp', cp, 'Tests'], check=True)
     dest = component / 'dist'

@@ -267,9 +267,9 @@ bash dots/hyprland/tools/build-material-lock.sh
 ---
 
 <a id="jetbrains"></a>
-## JetBrains · 15 standalone plugins
+## JetBrains · 16 standalone plugins
 
-In the IDE, choose **Settings → Plugins → ⚙ → Install Plugin from Disk…** and select a ZIP without unpacking it. The thirteen Let plugins target IntelliJ Platform **2026.2+**; Docker Build and License Header support **2025.3+**. [Full plugin guide &amp; offline builds](apps/jetbrains/README.md).
+In the IDE, choose **Settings → Plugins → ⚙ → Install Plugin from Disk…** and select a ZIP without unpacking it. The fourteen Let plugins target IntelliJ Platform **2026.2+**; Docker Build and License Header support **2025.3+**. [Full plugin guide &amp; offline builds](apps/jetbrains/README.md).
 
 <table>
 <tr>
@@ -300,6 +300,7 @@ In the IDE, choose **Settings → Plugins → ⚙ → Install Plugin from Disk�
 | [Let Project Tree](apps/jetbrains/project-tree/README.md) | Copy directory hierarchies as plain text or Markdown. | [ZIP · 1.0.0](apps/jetbrains/project-tree/dist/let-project-tree-1.0.0.zip) |
 | [Let File Size](apps/jetbrains/file-size/README.md) | Inline file sizes and folder totals in the Project tool window. | [ZIP · 1.0.0](apps/jetbrains/file-size/dist/let-file-size-1.0.0.zip) |
 | [Let File Modified](apps/jetbrains/file-modified/README.md) | Right-click a file or editor tab to see its modification time. Click to copy. | [ZIP · 1.0.0](apps/jetbrains/file-modified/dist/let-file-modified-1.0.0.zip) |
+| [Code Pet](apps/jetbrains/code-pet/README.md) | Adopt up to five penguins per project. They walk, code, nap and take coffee breaks. | [ZIP · 2.3.0](apps/jetbrains/code-pet/dist/let-code-pet-2.3.0.zip) |
 | [Let Icons](apps/jetbrains/icons/README.md) | Preserve IDE icon geometry in calm monochrome grayscale. | [ZIP · 2.0.0](apps/jetbrains/icons/dist/let-icons-2.0.0.zip) |
 | [Let Port Manager](apps/jetbrains/port-manager/README.md) | Inspect active Linux listening ports, PIDs and working directories via `iproute2`. | [ZIP · 1.0.0](apps/jetbrains/port-manager/dist/let-port-manager-1.0.0.zip) |
 | [Let Build Monitor](apps/jetbrains/build-monitor/README.md) | Track and compare the last 100 builds, Gradle/Cargo syncs, warnings and slow stages. | [ZIP · 1.0.2](apps/jetbrains/build-monitor/dist/let-build-monitor-1.0.2.zip) |

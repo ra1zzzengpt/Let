@@ -133,6 +133,8 @@
   "waybar/activity_apps.py": null,
   "waybar/activity_chart.py": null,
   "waybar/dashboard_ui.py": null,
+  "waybar/translator.py": null,
+  "waybar/translator_popup.py": null,
   "waybar/github_activity.py": null,
   "waybar/github_bar.py": null,
   "waybar/github_dashboard.py": null,

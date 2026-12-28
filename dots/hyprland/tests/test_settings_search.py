@@ -21,6 +21,14 @@ class SettingsSearchTests(unittest.TestCase):
         self.assertEqual(settings_search.search(''), [])
         self.assertEqual(settings_search.search('does-not-exist'), [])
 
+    def test_translator_keywords(self):
+        self.assertEqual(settings_search.group_of('translator'), 'Services')
+        self.assertEqual(settings_search.page_title('translator'), 'Translator')
+        for query in ('перевод', 'переводчик', 'translate', 'translator', 'deepseek',
+                      'google translate', 'ключ api', 'языки перевода', 'super+x'):
+            with self.subTest(query=query):
+                self.assertIn('translator', [row[0] for row in settings_search.search(query)])
+
     def test_group_metadata_and_lookup(self):
         self.assertEqual(set(settings_search.GROUPS), set(settings_search.GROUP_META))
         for group, pages in settings_search.GROUPS.items():

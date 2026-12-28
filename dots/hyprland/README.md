@@ -120,6 +120,7 @@ by the former standalone installer. It uses their saved manifest under
 | Super+Alt+F | Toggle floating |
 | Super+Tab | Overview of all ten spaces |
 | Super+V | Toggle full-screen Let Vibe with 2.5D speakers and synced lyrics |
+| Super+X | Toggle the translator |
 | Super+1…0 / Super+Shift+1…0 | Workspace / move window within the current space |
 | Super+Ctrl+1…0 / Super+Ctrl+Shift+1…0 | Switch space / move window to another space |
 | Super+Ctrl+wheel | Previous / next space |
@@ -870,6 +871,24 @@ Open **Super+I** and select **GitHub**, **Server**, **Weather** or **Dev session
 to configure each widget. **Waybar** controls panel modules and their order. Enable their panel modules
 after saving. Each application can be disabled or assigned a workspace from 1–99.
 The installer no longer asks for these personal values or monitor scale.
+
+**Translator.** Press **Super+X** to toggle a centered translator panel on the active
+display. Type text in the left field and choose the source language (**Auto**
+detects it) and target language; the translation appears in the selectable right
+field. By default, auto-translate sends the input after a 450 ms pause. Disable it
+for manual translation with **Ctrl+Enter** or **Translate**. Use the swap button
+to exchange languages and text, **Clear** to start over or **Copy** to copy the result. The active service is
+shown in the panel, and **Settings → Services → Translator** selects the
+provider and auto-translate preference.
+
+The default provider is free, unofficial Google Translate with no key. It has no
+guaranteed quota or availability and may rate-limit or change without notice. You
+can select **DeepSeek** instead and save your own API key in Settings →
+Services → Translator; the key is stored separately in the state directory, is
+never shown again or logged, and usage may be billed according to DeepSeek's
+terms. The text you submit is sent to the selected online provider; no automatic
+fallback sends it to the other provider. The panel never reads the clipboard
+automatically or stores translation history.
 
 The Shapes gallery uses MaterialShapes cubic contours; select a shape in the
 editor and use **Animation · On / Off** to choose still or animated rendering.

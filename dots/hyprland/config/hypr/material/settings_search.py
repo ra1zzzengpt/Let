@@ -25,6 +25,7 @@ GROUPS = {
         ('github', 'GitHub', 'Username and contribution activity', 'гитхаб коммит аккаунт commits contribution username'),
         ('server', 'Server', 'SSH host, port and monitoring agent', 'сервер подключение хост порт ssh agent monitoring'),
         ('dev', 'Dev session', 'Applications for your development session', 'разработка приложения сессия запуск свои applications commands'),
+        ('translator', 'Translator', 'Translation service, languages and DeepSeek API key', 'перевод перевода переводов переводчик переводить перевести google deepseek api ключ язык языки language languages translate translator super+x super x shortcut hotkey'),
     ],
     'About': [
         ('about_system', 'About System', 'Hardware overview and interactive 3D models', 'о системе система железо характеристики видеокарта процессор память плата накопитель gpu cpu ram ssd hdd nvme motherboard rtx 5060 i5 12400f gigabyte h610m xpg ноутбук huawei flmh-xx intel core ultra 7 155h arc lpddr pcie-411-1tb-b system hardware specs about system'),
@@ -36,7 +37,7 @@ GROUP_META = {
     'Desktop': ('appearance', 'Theme, widgets & panel'),
     'System': ('displays', 'Displays, sound & updates'),
     'Input': ('input', 'Keyboard, mouse & keys'),
-    'Services': ('server', 'Weather, GitHub & server'),
+    'Services': ('server', 'Weather, GitHub, Translator & server'),
     'About': ('about', 'Hardware & Let version'),
 }
 

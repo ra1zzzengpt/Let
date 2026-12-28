@@ -353,6 +353,29 @@ def draw_vector_icon(cr, kind, size, hex_color, accent_color=None):
         cr.move_to(c, c)
         cr.line_to(c + wr * 0.38, c + wr * 0.20)
         cr.stroke()
+    elif kind == 'translator':
+        widget.rounded(cr, size * 0.10, size * 0.12, size * 0.64, size * 0.44, size * 0.13)
+        cr.stroke()
+        cr.move_to(size * 0.30, size * 0.56)
+        cr.line_to(size * 0.20, size * 0.72)
+        cr.move_to(size * 0.20, size * 0.72)
+        cr.line_to(size * 0.42, size * 0.56)
+        cr.move_to(size * 0.22, size * 0.28)
+        cr.line_to(size * 0.62, size * 0.28)
+        cr.move_to(size * 0.22, size * 0.40)
+        cr.line_to(size * 0.48, size * 0.40)
+        cr.stroke()
+        cr.move_to(size * 0.58, size * 0.78)
+        cr.line_to(size * 0.88, size * 0.78)
+        cr.move_to(size * 0.81, size * 0.70)
+        cr.line_to(size * 0.89, size * 0.78)
+        cr.line_to(size * 0.81, size * 0.86)
+        cr.move_to(size * 0.88, size * 0.92)
+        cr.line_to(size * 0.58, size * 0.92)
+        cr.move_to(size * 0.65, size * 0.84)
+        cr.line_to(size * 0.57, size * 0.92)
+        cr.line_to(size * 0.65, size * 1.0)
+        cr.stroke()
 
 
 
@@ -2106,6 +2129,168 @@ class Settings(Gtk.Application):
     def page_weather(self):
         self.heading('Weather', 'Location shared by your weather widgets.')
         self.integration_settings('Weather')
+
+    def page_translator(self):
+        waybar = HERE.parents[1] / 'waybar'
+        if str(waybar) not in sys.path:
+            sys.path.insert(0, str(waybar))
+        import translator
+        self.heading(
+            'Translator',
+            'Super+X opens the translator popup. Text is sent to the selected online service.',
+        )
+        try:
+            prefs = translator.load_preferences()
+        except Exception:
+            prefs = {}
+        provider = prefs.get('provider') if prefs.get('provider') in ('google', 'deepseek') else 'google'
+        auto_translate = bool(prefs.get('auto_translate', True))
+        try:
+            has_key = bool(translator.has_api_key())
+        except Exception:
+            has_key = False
+
+        service_card = self.titled_card('Translation service')
+        service_card.pack_start(self.divider(), False, False, 0)
+        provider_combo = Gtk.ComboBoxText()
+        provider_combo.append('google', 'Google Translate · free')
+        provider_combo.append('deepseek', 'DeepSeek · API key')
+        provider_combo.set_active_id(provider)
+        provider_combo.get_accessible().set_name('Translation service')
+        auto_switch = self.switch(auto_translate)
+        auto_switch.get_accessible().set_name('Auto-translate')
+        service_card.pack_start(
+            self.setting_row(
+                'Service',
+                'Google Translate needs no key and uses an unofficial endpoint. '
+                'DeepSeek uses your own API key.',
+                'translator',
+                (provider_combo,),
+            ),
+            False, False, 0,
+        )
+        service_card.pack_start(self.divider(), False, False, 0)
+        service_card.pack_start(
+            self.setting_row(
+                'Auto-translate',
+                'Translate after a short pause while typing. Ctrl + Enter always translates.',
+                None,
+                (auto_switch,),
+            ),
+            False, False, 0,
+        )
+        self.content.pack_start(service_card, False, False, 0)
+
+        key_card = self.titled_card('DeepSeek API key')
+        key_card.pack_start(self.divider(), False, False, 0)
+        if has_key:
+            status_text = ('Saved in translator.token with owner-only permissions. '
+                           'The saved key is never displayed.')
+        else:
+            status_text = 'No API key saved. Required only when DeepSeek is selected.'
+        key_card.pack_start(self.setting_row('Key status', status_text, None), False, False, 0)
+        key_card.pack_start(self.divider(), False, False, 0)
+        key_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=5)
+        key_box.set_margin_start(16)
+        key_box.set_margin_end(16)
+        key_box.set_margin_top(8)
+        key_box.set_margin_bottom(8)
+        key_box.pack_start(self.label('New API key', 'row-title'), False, False, 0)
+        key_box.pack_start(
+            self.label(
+                'Leave blank to keep the saved key. The key is stored locally and never shown, '
+                'logged or passed on the command line.',
+                'row-desc',
+            ),
+            False, False, 0,
+        )
+        key_entry = Gtk.Entry()
+        key_entry.set_visibility(False)
+        key_entry.set_input_purpose(Gtk.InputPurpose.PASSWORD)
+        key_entry.set_placeholder_text('Paste a new DeepSeek API key')
+        key_entry.get_accessible().set_name('New DeepSeek API key')
+        key_entry.set_text('')
+        key_box.pack_start(key_entry, False, False, 0)
+        key_card.pack_start(key_box, False, False, 0)
+
+        def save_translator(*_):
+            if self.busy:
+                return
+            selected = provider_combo.get_active_id()
+            if selected not in ('google', 'deepseek'):
+                selected = 'google'
+            auto = bool(auto_switch.get_active())
+            new_key = key_entry.get_text().strip()
+            key_entry.set_text('')
+            saved_key = has_key
+
+            def task():
+                if selected == 'deepseek' and not new_key and not saved_key:
+                    raise translator.TranslationError(
+                        'Add a DeepSeek API key before selecting DeepSeek.'
+                    )
+                if new_key:
+                    translator.save_api_key(new_key)
+                translator.save_preferences(provider=selected, auto_translate=auto)
+
+            self.work(task, 'Translator settings saved.')
+
+        def delete_key(*_):
+            if self.busy:
+                return
+
+            def task():
+                translator.delete_api_key()
+                if translator.load_preferences().get('provider') == 'deepseek':
+                    translator.save_preferences(provider='google')
+
+            self.work(task, 'DeepSeek API key deleted.')
+
+        actions = Gtk.Box(spacing=8)
+        actions.set_margin_start(16)
+        actions.set_margin_end(16)
+        actions.set_margin_bottom(14)
+        actions.set_margin_top(4)
+        actions.pack_start(self.button('Save translator settings', save_translator, 'primary-btn'), False, False, 0)
+        delete_button = self.button('Delete saved key', delete_key, 'pill-btn')
+        delete_button.set_sensitive(has_key)
+        actions.pack_start(delete_button, False, False, 0)
+        key_card.pack_start(actions, False, False, 0)
+        self.content.pack_start(key_card, False, False, 0)
+
+        info_card = self.titled_card('Shortcut, privacy & billing')
+        info_card.pack_start(self.divider(), False, False, 0)
+        info_card.pack_start(
+            self.setting_row(
+                'Open translator',
+                'Super+X opens the centred translator popup. Choose languages there and press '
+                'Ctrl + Enter to translate.',
+                'keybinds',
+            ),
+            False, False, 0,
+        )
+        info_card.pack_start(self.divider(), False, False, 0)
+        info_card.pack_start(
+            self.setting_row(
+                'Text sent online',
+                'Text you translate is sent to the selected online service: Google Translate or '
+                'DeepSeek. Let keeps no translation history.',
+                'server',
+            ),
+            False, False, 0,
+        )
+        info_card.pack_start(self.divider(), False, False, 0)
+        info_card.pack_start(
+            self.setting_row(
+                'Possible charges',
+                'DeepSeek requests use your own key and may be billed according to your DeepSeek '
+                'account and current pricing. Free Google Translate is an unofficial endpoint and '
+                'may rate-limit or stop working.',
+                'about',
+            ),
+            False, False, 0,
+        )
+        self.content.pack_start(info_card, False, False, 0)
 
     def integration_settings(self, section):
         import service_previews as previews

@@ -16,6 +16,8 @@ import time
 ROOT = Path(__file__).resolve().parent
 # Exact shipped revisions accepted without overwriting personal edits.
 LEGACY = {
+    'waybar/translator.py': {'99a8ba5d2ce47d154c585901ad810749e4b32be385032068cd0823bbc82f9d66'},
+    'waybar/translator_popup.py': {'f50b4e00db58059258f357ae18fef57a1fcccf786bd2f9c41836b3617b17d29c'},
     'hypr/material/panel_editor.py': {'78ce90443c94a8f4204623acbd60fd4ca993fa33e3fd05b34a9aa154afb471d7'},
     'sddm/minimal-hyprland/Main.qml': {'8f2e20ed6a4d0c57fd468d1e48dfc9657b44d1e59c9f2562f169d9cd31264334'},
     'waybar/settings-logo.svg': {'df99b9ba9ebeff0ec3a31c0d951e2f41411407494c3ffabfb159463f2ff901b0'},
@@ -96,6 +98,7 @@ LEGACY = {
         '1a20b47d1f2649e35cb9bc746f9ee08915d231fd3a9e9486c9abf8056e5c8053',
     },
     'hypr/material/bindings.lua': {
+        '72de065a9c94c51b96342d508a1b1fdcaafb1ee742154254011ad4c522195553',
         '19de0b74463dca5c71b81047dd4f328cd3f1fb9e19e860e866a6386d90a28848',
         '9fca0cd435ea6dd96442a362137c50641ca8f7d12be5df07d17f7cb3258024da',
         'a0b8e80ad366a5a37b612d4f184ffde5922dab9f0b873cf3518995b2aa3f1518',
@@ -154,6 +157,7 @@ LEGACY = {
         '10e69c084a3b2ae56a87a9ad7375e2c0cfaf5761d86f023e70cc4193398a49e4',
     },
     'waybar/popups.css': {
+        'c51cde01d4a491cae669a9f2c87a75ecbacadd40f81567f0e6746019b8d44eda',
         '06ed3cf25e97d31f5cca7b56e7755ff8a30e7f4abfc4cf1ff0347a5511c2c697',
         '18fee42b9a27e00c71f93329a66e6db33ed3ba2547aa70f156a3a9e13741408e',
         '7ce90bc05b8686ecf838ecc997c5ad03a16c266799ab27b64cb3d451aebe29aa',
@@ -211,6 +215,7 @@ LEGACY = {
         'f6f3d41097c979f0864564b86cba1c17c2e41f520cc55e06ef22f1c32ab2a1a3',
     },
     'waybar/popups.py': {
+        '8391e9bb1cec0057998ecbcb9e9f75cb1bb0a481fa3f735954ad793337defd67',
         'f7ec58e7096ed390d09ca4da627054cd3c749afadbdf407ae7fec2293f6e10f8',
         '8de846dde764afef0e83e115e1942991d1b3a3aeab9a16e3a983e7c0d491ed27',
         '9ef8a6f8a927c8854200498c7ac489f0aeb53cd73a530ca043b88edac887b821',
@@ -268,6 +273,7 @@ LEGACY = {
         '6ca2a768495be28b4a01b4f4e0ec5e72445221bfe239e83233959f609f95322e',
     },
     'hypr/material/settings.py': {
+        '025ef16030f73fb2a65d9cdcf0260adb121c7e67e8e5e5fc3d44ddeac8e6b3f7',
         '57cdc5d46ce4a595a9169b89ce82c29196dafde09690c8a1e937e61998ab7418',
         '67385ad3f3a8e2ae1575f6ef69c17fc6afb8f5a408cf825b3b6c7811651f9944',
         '6d6a55af0736ac218ba245e1eb683534696193d9a2713cd26c71f3a3ff3963f5',
@@ -296,6 +302,7 @@ LEGACY = {
         '5c32ad0cb5022ecc85fa3145aa0d0c862eddb06e03802c1f8bd53e3de810f2c3',
     },
     'hypr/material/settings_search.py': {
+        '6b1a4dd973a2fc0bd956e08b6166c0b24c9bc765ef3c50ba614b62d119958365',
         '25b7cd083cbe2740a105f57927e6cf234c2c3640e5a3a5cb077c9adf1a24e22d',
         'f0f55429264994ea51f3b5570caf4f4198d0556c52924ab7f142c857ea45272a',
         '496b46a3198db5170d96b1c74ec4c117588f38a234c940081a40af766171da99',

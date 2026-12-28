@@ -1,5 +1,6 @@
 """Deterministic popup tests: no network, MPRIS bus or audio device required."""
 from pathlib import Path
+import cairo
 import sys
 from types import SimpleNamespace
 import unittest
@@ -13,6 +14,23 @@ from gi.repository import Gdk, GLib, Gtk, Playerctl
 
 
 class ForecastTests(unittest.TestCase):
+    def test_incoming_solar_arc_does_not_join_outgoing_hour_label(self):
+        colors = next(iter(weather.palettes.PALETTES.values()))
+
+        def frame(reset):
+            surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, 560, 374)
+            cr = cairo.Context(surface)
+            weather._hours(cr, 560, [dict(code=3)] * 6, 0, None, colors, -280)
+            if reset:
+                cr.new_path()
+            cr.push_group()
+            weather._summary(cr, 560, {}, dict(code=3), False, colors)
+            cr.pop_group_to_source()
+            cr.paint_with_alpha(.5)
+            return bytes(surface.get_data())
+
+        self.assertTrue(frame(False) == frame(True), 'Day transition leaked a Cairo path')
+
     def test_daylight_is_local_and_only_visible_between_sunrise_and_sunset(self):
         rise, setting = '2026-12-24T08:00', '2026-12-24T16:00'
         self.assertEqual(weather._daylight('2026-12-24T12:00', rise, setting), .5)

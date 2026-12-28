@@ -114,6 +114,8 @@ def _summary(cr, w, data, day, today, colors):
         cr.save()
         cr.translate(cx, cy)
         cr.scale(rx, ry)
+        # Cairo keeps the outgoing hour label's pen position across save/restore and groups.
+        cr.new_sub_path()
         cr.arc(0, 0, 1, math.pi, math.pi * (1 + fraction))
         cr.restore()
         color(cr, accent, opacity)

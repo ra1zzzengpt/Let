@@ -1,13 +1,24 @@
 package dev.let.minimap;
 
 /**
- * Pure VS Code-style minimap geometry and proportional scroll math.
+ * Pure VS Code-style minimap geometry, proportional scroll math, and
+ * edge/corner resize hit-testing.
  *
  * <p>Short files fit entirely inside the minimap panel; long files scroll
  * proportionally with the editor viewport so the slider travels cleanly from
  * top to bottom without clipping or sudden jumps.
  */
 public final class MinimapLayout {
+    public enum ResizeZone {
+        NONE,
+        EDGE,
+        TOP_CORNER,
+        BOTTOM_CORNER
+    }
+
+    public static final int RESIZE_EDGE_PX = 6;
+    public static final int RESIZE_CORNER_PX = 16;
+
     public final int totalLines;
     public final int lineStep;
     public final int panelHeight;
@@ -85,6 +96,52 @@ public final class MinimapLayout {
                 lines, step, height, mapContentH, mapScrollY,
                 firstLine, lastLine, sliderTop, sliderH
         );
+    }
+
+    /**
+     * Hit-test whether a pointer coordinate sits on the inner resize edge or
+     * one of the two inner corner resize grips.
+     */
+    public static ResizeZone hitTestResize(int mouseX, int mouseY, int panelWidth, int panelHeight, boolean rightSide) {
+        if (panelWidth <= 0 || panelHeight <= 0) return ResizeZone.NONE;
+        if (mouseX < 0 || mouseX >= panelWidth || mouseY < 0 || mouseY >= panelHeight) return ResizeZone.NONE;
+
+        int distFromInner = rightSide ? mouseX : (panelWidth - 1 - mouseX);
+        int cornerSize = Math.min(RESIZE_CORNER_PX, Math.max(RESIZE_EDGE_PX, panelWidth / 3));
+
+        if (distFromInner < cornerSize) {
+            if (mouseY >= panelHeight - cornerSize) {
+                return ResizeZone.BOTTOM_CORNER;
+            }
+            if (mouseY < cornerSize) {
+                return ResizeZone.TOP_CORNER;
+            }
+        }
+        if (distFromInner < RESIZE_EDGE_PX) {
+            return ResizeZone.EDGE;
+        }
+        return ResizeZone.NONE;
+    }
+
+    /**
+     * Compute clamped target width when dragging the inner edge or corner by
+     * {@code deltaScreenX} pixels from {@code startWidth}.
+     */
+    public static int computeResizedWidth(
+            int startWidth,
+            int deltaScreenX,
+            boolean rightSide,
+            int containerWidth,
+            int minWidth,
+            int maxWidth,
+            int minEditorWidth
+    ) {
+        int desired = rightSide ? (startWidth - deltaScreenX) : (startWidth + deltaScreenX);
+        int effectiveMax = maxWidth;
+        if (containerWidth > 0 && containerWidth < Integer.MAX_VALUE) {
+            effectiveMax = Math.max(minWidth, Math.min(maxWidth, containerWidth - minEditorWidth));
+        }
+        return Math.max(minWidth, Math.min(effectiveMax, desired));
     }
 
     /** Convert a visual line index to its Y coordinate inside the panel. */

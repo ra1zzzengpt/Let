@@ -1,7 +1,7 @@
 <idea-plugin>
-  <id>dev.let.minimap</id><name>Let Minimap</name><version>1.0.0</version>
+  <id>dev.let.minimap</id><name>Let Minimap</name><version>2.0.0</version>
   <vendor>Let</vendor><idea-version since-build="262"/>
-  <description>VS Code-style code minimap on the right side of the editor with a right-stripe toggle alongside Database and AI Chat, syntax-colored preview, viewport scrubbing and error markers.</description>
+  <description>VS Code-style code minimap beside the editor with miniature character rendering, inner drop shadow, translucent viewport slider, Ctrl+Wheel scaling, drag-to-resize inner edge and corner grips for long lines, syntax colors, and diagnostic markers.</description>
   <depends>com.intellij.modules.platform</depends>
   <extensions defaultExtensionNs="com.intellij">
     <editorFactoryListener implementation="dev.let.minimap.MinimapInstaller"/>

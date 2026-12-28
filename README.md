@@ -291,7 +291,7 @@ In the IDE, choose **Settings → Plugins → ⚙ → Install Plugin from Disk�
 | Plugin | Description | Prebuilt Package |
 | :--- | :--- | :--- |
 | [Let Project Map](apps/jetbrains/project-map/README.md) | Interactive dependency graph &amp; spiral navigator with PNG export. | [ZIP · 2.0.0](apps/jetbrains/project-map/dist/let-project-map-2.0.0.zip) |
-| [Let Minimap](apps/jetbrains/minimap/README.md) | VS Code-style code minimap beside the editor with syntax colors, scrolling and markers. | [ZIP · 1.0.0](apps/jetbrains/minimap/dist/let-minimap-1.0.0.zip) |
+| [Let Minimap](apps/jetbrains/minimap/README.md) | VS Code-style code minimap with miniature glyphs, Ctrl+Wheel zoom, and corner/edge drag-to-resize for long lines. | [ZIP · 2.0.0](apps/jetbrains/minimap/dist/let-minimap-2.0.0.zip) |
 | [Let Code Poster](apps/jetbrains/code-poster/README.md) | Compose multi-file source code posters. | [ZIP · 1.0.0](apps/jetbrains/code-poster/dist/let-code-poster-1.0.0.zip) |
 | [Let Screenshot](apps/jetbrains/screenshot/README.md) | Copy or export clean syntax-highlighted code snippets. | [ZIP · 1.0.0](apps/jetbrains/screenshot/dist/let-screenshot-1.0.0.zip) |
 | [Let Code Replay](apps/jetbrains/code-replay/README.md) | Export typing sessions and Git diffs as H.264 MP4s. | [ZIP · 2.3.0](apps/jetbrains/code-replay/dist/let-code-replay-2.3.0.zip) |

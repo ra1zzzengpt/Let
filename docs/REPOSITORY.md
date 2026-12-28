@@ -6,7 +6,7 @@
 │   ├── android/letisland/    # Let Island: плавающая капсула для Android, APK и тесты
 │   ├── android/letwidgets/   # LetWidgets: виджеты телефона, APK и инструменты Android SDK
 │   ├── wear-os/watchfaces/   # Bubble Arcs для Wear OS
-│   ├── jetbrains/            # Тринадцать независимых плагинов IDE и общие модули
+│   ├── jetbrains/            # Пятнадцать независимых плагинов IDE и общие модули
 │   ├── firefox/              # WebExtensions YouTube и Startpage
 │   └── server/agent/         # Серверный агент, Docker и JSON API
 ├── dots/hyprland/        # Hyprland, Waybar, Kitty, Fuzzel, Mako, SDDM

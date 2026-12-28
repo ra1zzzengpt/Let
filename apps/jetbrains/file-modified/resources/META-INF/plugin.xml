@@ -1,0 +1,13 @@
+<idea-plugin>
+  <id>dev.let.file-modified</id><name>Let File Modified</name><version>1.0.0</version>
+  <vendor>Let</vendor><idea-version since-build="262"/>
+  <description>See the saved modification time directly in a file's context menu. Click to copy.</description>
+  <depends>com.intellij.modules.platform</depends>
+  <actions>
+    <action id="Let.FileModified" class="dev.let.modified.ModifiedAction" text="Copy Last Modified Time"
+            description="Copy the saved file's local modification date and time">
+      <add-to-group group-id="ProjectViewPopupMenu" anchor="last"/>
+      <add-to-group group-id="EditorTabPopupMenu" anchor="last"/>
+    </action>
+  </actions>
+</idea-plugin>

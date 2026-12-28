@@ -13,7 +13,7 @@ For deep Hyprland, Waybar, Let Settings, desktop/lock-screen widgets, popups, an
 | Path | Scope | Notes |
 | --- | --- | --- |
 | `dots/hyprland/` | Arch Linux + Hyprland (Lua), Waybar, Kitty, Fuzzel, Mako, SDDM, Let Settings, Widgets, Screenshot Studio, Let Clips | See [`dots/hyprland/AGENTS.md`](dots/hyprland/AGENTS.md) |
-| `apps/jetbrains/` | 13 independent IntelliJ Platform plugins (`build.py` for 11 Let plugins on 2026.2+; Gradle for `docker-build` & `license-header` on 2025.3+) | Prebuilt ZIPs + `SHA256SUMS` live in each plugin's `dist/` |
+| `apps/jetbrains/` | 15 independent IntelliJ Platform plugins (`build.py` for 13 Let plugins on 2026.2+; Gradle for `docker-build` & `license-header` on 2025.3+) | Prebuilt ZIPs + `SHA256SUMS` live in each plugin's `dist/` |
 | `apps/android/letwidgets/` | LetWidgets 4.8 Android app (8 widgets, 10 shapes, no Gradle / no 3rd-party libs) | Package `local.monochrome.devwidgets`; prebuilt APK + `SHA256SUMS` in `dist/` |
 | `apps/wear-os/watchfaces/` | Let Bubble Arcs 1.5 (Wear OS 4+) | Sole maintained watchface target |
 | `apps/firefox/` | `startpage` & `youtube` WebExtensions (Firefox 140+) | Built via `apps/firefox/build.py`; smoke test in `apps/firefox/tests/smoke.py` |

@@ -63,7 +63,7 @@ python3 apps/firefox/build.py
 python3 apps/firefox/tests/smoke.py
 ```
 
-[JetBrains](../apps/jetbrains/README.md): 11 из 13 плагинов собираются через `build.py` с локальными тестами, проверками XML, ZIP и генерацией SHA256SUMS. Docker Build и License Header используют Gradle (см. ниже). [Firefox](../apps/firefox/README.md): временная установка,
+[JetBrains](../apps/jetbrains/README.md): 13 из 15 плагинов собираются через `build.py` с локальными тестами, проверками XML, ZIP и генерацией SHA256SUMS. Docker Build и License Header используют Gradle (см. ниже). [Firefox](../apps/firefox/README.md): временная установка,
 изолированный тестовый профиль, локальная HTML-страница вместо подключения к YouTube.
 Плагины и расширения устанавливаются вручную, не через мастер дотсов.
 

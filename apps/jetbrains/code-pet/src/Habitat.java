@@ -33,7 +33,7 @@ final class Habitat {
         String[] keys = saved.split(",", -1);
         for (int i = 0; i < Math.min(LIMIT, keys.length); i++) {
             for (Species species : Species.values()) {
-                if (keys[i].equals(species.key)) pets.add(new Pet(this, species, i, new Random()));
+                if (keys[i].equals(species.key) || species == Species.CODEX && keys[i].equals("byte")) pets.add(new Pet(this, species, i, new Random()));
             }
         }
     }

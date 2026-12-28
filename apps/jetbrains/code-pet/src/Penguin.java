@@ -179,7 +179,7 @@ final class Penguin {
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         if (a == PIZZA) {
             g.setTransform(origin);
-            Delivery.customer(g, t);
+            Delivery.customer(g, t, Color.BLACK);
         } else if (laptop > 0) {
             g.setTransform(origin);
             laptop(laptop, lid, typing);

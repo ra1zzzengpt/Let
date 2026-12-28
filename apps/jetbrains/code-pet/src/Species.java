@@ -6,7 +6,7 @@ import java.awt.Component;
 
 /** Stable keys are stored in the project's pet slots. */
 enum Species {
-    PENGUIN("penguin", "Tux");
+    PENGUIN("penguin", "Tux"), CODEX("codex", "Codex"), CLAWD("clawd", "Clawd");
 
     final String key, label;
     Species(String key, String label) { this.key = key; this.label = label; }
@@ -14,6 +14,8 @@ enum Species {
     void draw(Graphics g, int size, int slot, Pet.Action action, int tick, boolean left) {
         switch (this) {
             case PENGUIN -> Penguin.draw(g, size, slot, action, tick, left);
+            case CLAWD -> Clawd.draw(g, size, slot, action, tick, left);
+            case CODEX -> Codex.draw(g, size, slot, action, tick, left);
         }
     }
     Icon icon(int size, int slot) {

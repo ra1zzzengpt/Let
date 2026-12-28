@@ -53,7 +53,194 @@ public class PetTest {
             if (tick == ticks / 2) assert image.getRGB(49, 121) == 0;
         }
     }
+    private static BufferedImage cloud(Pet.Action action, int tick, boolean left) {
+        var image = new BufferedImage(128, 128, BufferedImage.TYPE_INT_ARGB);
+        var g = image.createGraphics();
+        Species.CODEX.draw(g, 128, 1, action, tick, left);
+        g.dispose();
+        assert image.getRGB(0, 0) == 0 && image.getRGB(64, 64) != 0;
+        return image;
+    }
+    private static void mixedRoster() {
+        var saved = new AtomicReference<>("penguin");
+        var home = new Habitat(56, saved.get(), saved::set);
+        find(new PetMenu(home, () -> {}), "+ Add Codex").doClick(0);
+        assert saved.get().equals("penguin,codex,,,");
+        // 2.4/2.5 rosters upgrade without losing or moving their old Byte.
+        var restored = new Habitat(56, "penguin,byte,,,", saved::set);
+        assert restored.pets().getFirst().species == Species.PENGUIN;
+        var bot = restored.pets().getLast();
+        assert bot.species == Species.CODEX && bot.slot == 1;
+        find(new PetMenu(restored, () -> {}), "Turbo").doClick(0);
+        assert bot.action() == SLIDE;
+        find(new PetMenu(restored, () -> {}), "Charge").doClick(0);
+        assert bot.action() == COFFEE;
+        restored.remove(restored.pets().getFirst());
+        assert saved.get().equals(",codex,,,");
+        for (Pet.Action action : Pet.Action.values()) {
+            cloud(action, 0, false);
+            cloud(action, 22, true);
+        }
+        // The celebratory checkmark must stay readable in both directions.
+        for (boolean left : new boolean[]{true, false}) {
+            assert pixels(cloud(CODE, 95, left), 0xffff7387) > 160;
+            assert cloud(IDLE, 0, left).getRGB(80, 85) == 0xffffffff;
+            var success = cloud(CODE, 160, left);
+            int minX = 128, maxX = 0, topLeft = 128, topRight = 128;
+            for (int y = 52; y < 98; y++) {
+                for (int x = 35; x < 93; x++) {
+                    if (success.getRGB(x, y) != 0xff6df5ca) continue;
+                    minX = Math.min(minX, x);
+                    maxX = Math.max(maxX, x);
+                    if (x < 60) topLeft = Math.min(topLeft, y);
+                    if (x > 69) topRight = Math.min(topRight, y);
+                }
+            }
+            assert maxX - minX > 30 && topLeft < 82 && topRight < topLeft;
+        }
+    }
+    private static void clawd() {
+        var image = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
+        var g = image.createGraphics();
+        Species.CLAWD.draw(g, 16, 0, IDLE, 0, false);
+        g.dispose();
+        String[] source = {
+            "..############..", "..############..", "..##o######o##..", "..##o######o##..",
+            "..############..", "################", "################", "..############..",
+            "...#.#....#.#...", "...#.#....#.#..."
+        };
+        for (int y = 0; y < 16; y++) {
+            for (int x = 0; x < 16; x++) {
+                char pixel = y < 6 ? '.' : source[y - 6].charAt(x);
+                int expected = pixel == '#' ? 0xffd87757 : pixel == 'o' ? 0xff000000 : 0;
+                assert image.getRGB(x, y) == expected : x + "," + y;
+            }
+        }
+        var saved = new AtomicReference<>("penguin,codex,,,");
+        var home = new Habitat(56, saved.get(), saved::set);
+        var menu = new PetMenu(home, () -> {});
+        assert find(menu, "Juggle") == null;
+        find(menu, "+ Add Clawd").doClick(0);
+        assert saved.get().equals("penguin,codex,clawd,,");
+        var restored = new Habitat(56, saved.get(), saved::set);
+        var pet = restored.pets().getLast();
+        assert pet.species == Species.CLAWD && pet.slot == 2;
+        find(new PetMenu(restored, () -> {}), "Juggle").doClick(0);
+        assert pet.action() == JUGGLE;
+        for (int i = 0; i < 120; i++) pet.step();
+        assert pet.action() == IDLE;
+        var autonomous = new Pet(home, Species.CLAWD, 0, new Random(17));
+        for (int i = 0; i < 20000 && autonomous.action() != JUGGLE; i++) autonomous.step();
+        assert autonomous.action() == JUGGLE;
+        restored.remove(pet);
+        assert saved.get().equals("penguin,codex,,,");
+    }
+    private static int pixels(BufferedImage image, int color) {
+        int count = 0;
+        for (int y = 0; y < image.getHeight(); y++)
+            for (int x = 0; x < image.getWidth(); x++) if (image.getRGB(x, y) == color) count++;
+        return count;
+    }
+    private static void visitors() {
+        var pane = new JLayeredPane();
+        pane.setSize(1460, 420);
+        var bar = new JPanel();
+        bar.setBounds(0, 400, 1460, 20);
+        pane.add(bar);
+        for (Species species : Species.values()) {
+            var home = new Habitat(56, species.key, s -> {});
+            home.attach(pane, bar);
+            try {
+                var pet = home.pets().getFirst();
+                for (boolean fromLeft : new boolean[]{true, false}) {
+                    pet.settle(fromLeft ? home.right() : 0);
+                    pet.pizza();
+                    int first = -1;
+                    for (int t = 1; t <= Delivery.TICKS; t++) {
+                        pet.step();
+                        if (!Delivery.visiting(t)) { assert pane.getComponentCount() == 2; continue; }
+                        var visitor = (Delivery)pane.getComponent(0);
+                        if (visitor.getWidth() == 0) continue;
+                        var image = new BufferedImage(visitor.getWidth(), 56, BufferedImage.TYPE_INT_ARGB);
+                        var g = image.createGraphics();
+                        visitor.paint(g);
+                        g.dispose();
+                        if (first < 0 && pixels(image, 0xffe9433a) > 0) {
+                            first = t;
+                            assert fromLeft ? visitor.getX() == 0 : visitor.getX() + visitor.getWidth() == pane.getWidth();
+                        }
+                        if (t == 125) {
+                            int body = switch (species) {
+                                case PENGUIN -> 0xfff1bf00;
+                                case CLAWD -> 0xffd87757;
+                                case CODEX -> 0xff86a8ff;
+                            };
+                            assert pixels(image, body) > 15 : species;
+                            assert pixels(image, 0xffe9433a) > 25;
+                        }
+                    }
+                    assert first > 0 && first < 62;
+                }
+            } finally { home.detach(); }
+        }
+    }
+    private static void codingRate(Habitat home) {
+        for (Species species : Species.values()) {
+            int coding = 0;
+            for (int roll = 0; roll < 100; roll++) {
+                int choice = roll;
+                var pet = new Pet(home, species, 0, new Random(0) {
+                    @Override public int nextInt(int bound) { return bound == 100 ? choice : super.nextInt(bound); }
+                });
+                pet.coffee();
+                for (int t = 0; t < 138; t++) pet.step();
+                if (pet.action() == CODE) coding++;
+            }
+            assert coding == (species == Species.CLAWD ? 15 : 10);
+        }
+    }
+    private static void tricks() {
+        var pane = new JLayeredPane();
+        pane.setSize(850, 360);
+        var bar = new JPanel();
+        bar.setBounds(0, 340, 850, 20);
+        pane.add(bar);
+        var home = new Habitat(56, "clawd", s -> {});
+        home.attach(pane, bar);
+        try {
+            var pet = home.pets().getFirst();
+            codingRate(home);
+            var tools = new PetMenu(home, () -> {});
+            for (Pet.Action action : new Pet.Action[]{FLY, SKATE, READ, SQUINT, COFFEE}) {
+                for (boolean left : new boolean[]{false, true}) {
+                    int start = left ? home.right() : 0;
+                    pet.settle(start);
+                    var label = action.name().toLowerCase(java.util.Locale.ROOT);
+                    find(tools, Character.toUpperCase(label.charAt(0)) + label.substring(1)).doClick(0);
+                    assert pet.action() == action;
+                    int highest = home.floor();
+                    for (int t = 0; t < 150 && pet.action() == action; t++) {
+                        var frame = new BufferedImage(56, 56, BufferedImage.TYPE_INT_ARGB);
+                        var g = frame.createGraphics();
+                        pet.paint(g);
+                        g.dispose();
+                        assert pixels(frame, 0xffd87757) > 200;
+                        highest = Math.min(highest, pet.getY());
+                        pet.step();
+                    }
+                    if (action == SKATE || action == FLY) {
+                        assert highest <= home.floor() - home.size && pet.getX() != start;
+                        assert pet.getY() == home.floor() && pet.action() == IDLE;
+                    }
+                }
+            }
+        } finally { home.detach(); }
+    }
     public static void run() {
+        clawd();
+        visitors();
+        tricks();
+        mixedRoster();
         var tux = pose(IDLE, 0);
         assert tux.getRGB(64, 15) == 0xff000000;
         assert tux.getRGB(60, 42) == 0xfff1bf00;
@@ -144,7 +331,7 @@ public class PetTest {
                 assert other.getY() >= 0 && other.getY() <= 284;
                 seen.add(other.action());
             }
-            assert seen.equals(EnumSet.complementOf(EnumSet.of(HELD))) : seen;
+            assert seen.equals(EnumSet.complementOf(EnumSet.of(HELD, JUGGLE, READ, SKATE, SQUINT, FLY))) : seen;
             for (Pet.Action action : Pet.Action.values()) frame(action, 0);
             assert frame(COFFEE, 42) != frame(COFFEE, 63);
             assert frame(WALK, 2) != frame(WALK, 10);

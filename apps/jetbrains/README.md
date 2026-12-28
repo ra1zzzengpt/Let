@@ -11,7 +11,7 @@
 | [Let Code Poster](code-poster/README.md) | Вертикальный постер 2400×3200 из исходников папки или проекта | [Скачать](code-poster/dist/let-code-poster-1.0.0.zip) |
 | [Let File Size](file-size/README.md) | Размеры файлов и папок в Project | [Скачать](file-size/dist/let-file-size-1.0.0.zip) |
 | [Let File Modified](file-modified/README.md) | Дата изменения по ПКМ на файле или вкладке, копирование по клику | [Скачать](file-modified/dist/let-file-modified-1.0.0.zip) |
-| [Code Pet](code-pet/README.md) | До пяти пингвинов на проект. Гуляют, вайбкодят и пьют кофе. Меню в строке состояния | [Скачать](code-pet/dist/let-code-pet-2.3.0.zip) |
+| [Code Pet](code-pet/README.md) | Тукс, Codex и Clawd — до пяти питомцев на проект. Гуляют, вайбкодят и пьют кофе. Меню в строке состояния | [Скачать](code-pet/dist/let-code-pet-2.6.0.zip) |
 | [Let Icons](icons/README.md) | Штатные иконки файлов и каталогов IDE в оттенках серого | [Скачать](icons/dist/let-icons-2.0.0.zip) |
 | [Let Screenshot](screenshot/README.md) | Выделенный код с подсветкой → PNG или буфер обмена | [Скачать](screenshot/dist/let-screenshot-1.0.0.zip) |
 | [Let Project Tree](project-tree/README.md) | Дерево каталогов в Markdown или тексте | [Скачать](project-tree/dist/let-project-tree-1.0.0.zip) |

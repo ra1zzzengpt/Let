@@ -35,16 +35,23 @@ final class PetMenu extends JPanel {
             var name = pet.species.label + " " + (pet.slot + 1);
             row.add(new JLabel(name, pet.species.icon(home.size * 2 / 3, pet.slot),
                     SwingConstants.LEADING), BorderLayout.WEST);
-            var tools = new JPanel(new GridLayout(2, 0, 3, 2));
+            var tools = new JPanel(new GridLayout(0, 4, 3, 2));
             tools.add(button("Call", pet::recall));
-            tools.add(button("Slide", pet::slide));
+            tools.add(button(pet.species == Species.CODEX ? "Turbo" : "Slide", pet::slide));
             tools.add(button(pet.sleeping() ? "Wake" : "Nap", pet::toggleSleep));
             var remove = button("Remove", () -> home.remove(pet));
             remove.getAccessibleContext().setAccessibleName("Remove " + name);
             tools.add(remove);
-            tools.add(button("Coffee", pet::coffee));
+            tools.add(button(pet.species == Species.CODEX ? "Charge" : "Coffee", pet::coffee));
             tools.add(button("Pizza", pet::pizza));
             tools.add(button("Vibe code", pet::code));
+            if (pet.species == Species.CLAWD) {
+                tools.add(button("Juggle", pet::juggle));
+                tools.add(button("Fly", pet::fly));
+                tools.add(button("Skate", pet::skate));
+                tools.add(button("Read", pet::read));
+                tools.add(button("Squint", pet::squint));
+            }
             row.add(tools, BorderLayout.EAST);
             add(row);
         }

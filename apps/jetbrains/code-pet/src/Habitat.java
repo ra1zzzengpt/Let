@@ -26,6 +26,8 @@ final class Habitat {
     private JLayeredPane pane;
     private JComponent bar;
     private int floor;
+    private boolean reactions = true;
+    private Consumer<Boolean> saveReactions = enabled -> {};
 
     Habitat(int size, String saved, Consumer<String> save) {
         this.size = size;
@@ -41,6 +43,19 @@ final class Habitat {
     boolean running() { return timer.isRunning(); }
     int right() { return pane == null ? 0 : Math.max(0, pane.getWidth() - size); }
     int floor() { return floor; }
+    void configureReactions(boolean enabled, Consumer<Boolean> persist) {
+        reactions = enabled;
+        saveReactions = persist;
+    }
+    boolean reactions() { return reactions; }
+    void setReactions(boolean enabled) {
+        reactions = enabled;
+        if (!enabled) pets.forEach(Pet::clearReaction);
+        saveReactions.accept(enabled);
+    }
+    void react(Signal signal) {
+        if (reactions && pane != null) pets.forEach(pet -> pet.react(signal));
+    }
     void raise(Pet pet) { pane.moveToFront(pet); }
 
     private void changed() {
@@ -71,6 +86,7 @@ final class Habitat {
         changed();
     }
     private void unmount(Pet pet) {
+        pet.clearReaction();
         pet.dismissCourier();
         Rectangle old = pet.getBounds();
         pane.remove(pet);

@@ -1,0 +1,5 @@
+<idea-plugin>
+  <extensions defaultExtensionNs="com.intellij">
+    <checkinHandlerFactory implementation="dev.let.codepet.PetCommits"/>
+  </extensions>
+</idea-plugin>

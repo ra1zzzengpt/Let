@@ -25,6 +25,7 @@ final class Pet extends JComponent {
     private Point grab;
     private double x, y, velocity, launchX;
     private Delivery courier;
+    private Reaction reaction;
     private int destination, duration;
     private boolean left, napping;
     private Action action;
@@ -74,7 +75,25 @@ final class Pet extends JComponent {
     private boolean cruising() { return action == Action.SLIDE || action == Action.FLY || action == Action.SKATE; }
     private boolean traveling() { return action == Action.WALK || action == Action.RUN; }
 
+    void react(Signal signal) {
+        if (napping || grab != null || getParent() == null) return;
+        if (reaction == null) reaction = new Reaction(this, signal);
+        else reaction.accept(signal);
+    }
+    // Never freeze a flying pet or separate a courier from its customer.
+    private boolean posing() {
+        return reaction != null && !cruising() && action != Action.PIZZA && action != Action.JUMP;
+    }
+    void clearReaction() {
+        if (reaction == null) return;
+        if (posing()) place(x, home.floor());
+        reaction.dismiss();
+        reaction = null;
+        repaint();
+    }
     private void start(Action next, int length) {
+        // Keep a newly arrived result visible after a delivery or flight finishes.
+        if (next != Action.IDLE && next != Action.LAND) clearReaction();
         if (action == Action.PIZZA) dismissCourier();
         action = next;
         age = 0;
@@ -90,12 +109,14 @@ final class Pet extends JComponent {
         destination = Math.min(destination, home.right());
         launchX = Math.min(launchX, home.right());
         place(x, action == Action.HELD || action == Action.JUMP || cruising() ? y : home.floor());
+        if (reaction != null) reaction.follow(this);
         if (action == Action.PIZZA) {
             if ((left ? getX() : home.right() - getX()) < home.size) left = getX() > home.right() / 2;
             if (courier != null) courier.follow(this, left, age);
         }
     }
     void settle(int px) {
+        clearReaction();
         grab = null;
         place(px, home.floor());
         if (!napping) start(Action.IDLE, random.nextInt(30, 95));
@@ -210,6 +231,15 @@ final class Pet extends JComponent {
 
     void step() {
         if (grab != null && action != Action.HELD) return;
+        if (reaction != null) {
+            if (!reaction.step()) clearReaction();
+            else if (posing()) {
+                place(x, home.floor() - reaction.lift(home.size));
+                reaction.follow(this);
+                repaint();
+                return; // resume this exact frame of the previous activity afterwards
+            }
+        }
         age++;
         if (traveling()) {
             double speed = getWidth() * stepLength(action) / (128.0 * stepTicks(action));
@@ -229,6 +259,7 @@ final class Pet extends JComponent {
             place(x, y + velocity);
             if (y >= home.floor()) start(Action.LAND, 8);
         } else if (action != Action.HELD && age >= duration) choose();
+        if (reaction != null) reaction.follow(this);
         if (!sleeping() || age % 3 == 0) repaint();
     }
 
@@ -241,6 +272,7 @@ final class Pet extends JComponent {
         return px >= getWidth() / 7 && px < getWidth() * 6 / 7 && py >= getHeight() / 5 && py < getHeight();
     }
     @Override protected void paintComponent(Graphics g) {
-        species.draw(g, getWidth(), slot, action, age, left);
+        if (posing()) reaction.pose(g, this, left);
+        else species.draw(g, getWidth(), slot, action, age, left);
     }
 }

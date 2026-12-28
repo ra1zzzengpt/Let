@@ -23,6 +23,7 @@ import org.jetbrains.annotations.NotNull;
 public final class CodePetFactory implements StatusBarWidgetFactory {
     private static final String ID = "Let.Tux";
     private static final String ROSTER = "dev.let.codepet.roster";
+    private static final String REACTIONS = "dev.let.codepet.reactions";
 
     @Override public @NotNull String getId() { return ID; }
     @Override public @NotNull String getDisplayName() { return "Code Pet"; }
@@ -30,7 +31,10 @@ public final class CodePetFactory implements StatusBarWidgetFactory {
         var settings = PropertiesComponent.getInstance(project);
         var home = new Habitat(JBUI.scale(56), settings.getValue(ROSTER, Species.PENGUIN.key),
                 value -> settings.setValue(ROSTER, value));
-        return new Widget(home);
+        home.configureReactions(settings.getBoolean(REACTIONS, true), value -> settings.setValue(REACTIONS, value, true));
+        var widget = new Widget(home);
+        IdeEvents.listen(project, home, widget);
+        return widget;
     }
 
     private static final class Widget implements StatusBarWidget, StatusBarWidget.IconPresentation {

@@ -6,6 +6,7 @@ import java.awt.GridLayout;
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
+import javax.swing.JCheckBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -26,6 +27,10 @@ final class PetMenu extends JPanel {
         var title = new JLabel("Code Pet");
         title.setFont(title.getFont().deriveFont(Font.BOLD));
         header.add(title, BorderLayout.WEST);
+        var reactions = new JCheckBox("React to IDE events", home.reactions());
+        reactions.setToolTipText("Build, run, debug and commit reactions for this project");
+        reactions.addActionListener(e -> home.setReactions(reactions.isSelected()));
+        header.add(reactions, BorderLayout.CENTER);
         header.add(new JLabel(pets.size() + " / " + Habitat.LIMIT), BorderLayout.EAST);
         header.setBorder(BorderFactory.createEmptyBorder(0, 4, 8, 4));
         add(header);

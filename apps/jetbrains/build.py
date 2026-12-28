@@ -40,10 +40,10 @@ def build(component, sdk, jdk):
         classes = Path(work) / 'classes'
         classes.mkdir()
         classpath = os.pathsep.join(str(p / '*') for p in (sdk / 'lib', sdk / 'lib/modules'))
-        if component.name == 'build-monitor':
+        if component.name in ('build-monitor', 'code-pet'):
             runner = sdk / 'plugins/nativeDebug-plugin/lib/modules/intellij.cidr.runner.jar'
             if not runner.is_file():
-                raise SystemExit('Build Monitor requires a CLion or RustRover SDK with the native debugger')
+                raise SystemExit(f'{component.name} requires a CLion or RustRover SDK with the native debugger')
             classpath += os.pathsep + str(runner)
         javac = [str(jdk / 'bin/javac'), '--release', '21', '-encoding', 'UTF-8', '-proc:none']
         sources = list((component / 'src').glob('*.java'))

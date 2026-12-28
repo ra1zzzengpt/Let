@@ -299,7 +299,85 @@ public class PetTest {
             assert saved.get().equals("penguin,codex,clawd,,");
         } finally { home.detach(); }
     }
+    private static void reactions() {
+        var pane = new JLayeredPane();
+        pane.setSize(520, 360);
+        var bar = new JPanel();
+        bar.setBounds(0, 340, 520, 20);
+        pane.add(bar);
+        var home = new Habitat(56, "penguin,codex,clawd,deepseek", ignored -> {});
+        var enabled = new AtomicReference<>(true);
+        home.configureReactions(true, enabled::set);
+        home.attach(pane, bar);
+        var pets = home.pets();
+        try {
+            pets.forEach(Pet::coffee);
+            for (var signal : Signal.values()) {
+                home.react(signal);
+                assert pane.getComponentCount() == 9;
+                for (int i = 0; i < 4; i++) {
+                    var bubble = (Reaction)pane.getComponent(i);
+                    assert !bubble.contains(20, 10) && bubble.signal() == signal;
+                }
+                for (int i = 0; i < 62; i++) {
+                    pets.forEach(Pet::step);
+                    if (i == 6) {
+                        for (var pet : pets) assert (pet.getY() < home.floor()) == (signal.mood == Signal.Mood.HAPPY);
+                        var frame = new BufferedImage(520, 360, BufferedImage.TYPE_INT_ARGB);
+                        var g = frame.createGraphics();
+                        pane.paint(g);
+                        g.dispose();
+                        int accent = switch (signal.mood) {
+                            case BUSY -> 0xff74dfff;
+                            case SAD -> 0xffff7587;
+                            case HAPPY -> signal == Signal.COMMITTED ? 0xffff82bf : 0xff62f2ad;
+                        };
+                        assert pixels(frame, accent) > 120 : signal;
+                    }
+                }
+                assert pane.getComponentCount() == 5;
+                for (var pet : pets) assert pet.getY() == home.floor() && pet.action() == COFFEE;
+            }
+            var tux = pets.getFirst();
+            tux.toggleSleep();
+            home.react(Signal.RUN);
+            home.react(Signal.EXIT_ERROR);
+            assert pane.getComponentCount() == 8;
+            for (int i = 0; i < 12; i++) pets.forEach(Pet::step);
+            assert ((Reaction)pane.getComponent(0)).signal() == Signal.EXIT_ERROR;
+            assert tux.sleeping();
+            var menu = new PetMenu(home, () -> {});
+            var toggle = (javax.swing.JCheckBox)Arrays.stream(((Container)menu.getComponent(0)).getComponents())
+                    .filter(c -> c instanceof javax.swing.JCheckBox).findFirst().orElseThrow();
+            toggle.doClick(0);
+            home.react(Signal.COMMITTED);
+            assert !enabled.get() && pane.getComponentCount() == 5;
+            toggle.doClick(0);
+            assert enabled.get();
+            var clawd = pets.get(2);
+            clawd.fly();
+            for (int i = 0; i < Pet.FLIGHT_TICKS - 1; i++) clawd.step();
+            clawd.react(Signal.BUILT);
+            clawd.step();
+            assert clawd.action() == IDLE && pane.getComponentCount() == 6;
+            clawd.pizza();
+            for (int i = 0; i < 80; i++) clawd.step();
+            clawd.react(Signal.COMMITTED);
+            assert pane.getComponentCount() == 7;
+            for (int i = 80; i < Delivery.TICKS; i++) clawd.step();
+            assert clawd.action() == IDLE && pane.getComponentCount() == 5;
+            mouse(clawd, MouseEvent.MOUSE_PRESSED, 15, 15, 1);
+            mouse(clawd, MouseEvent.MOUSE_DRAGGED, 15, -20, 0);
+            home.react(Signal.BUILT);
+            assert clawd.action() == HELD && pane.getComponentCount() == 7;
+            home.remove(pets.getLast());
+            assert pane.getComponentCount() == 5;
+        } finally { home.detach(); }
+        home.react(Signal.BUILT);
+        assert !home.running() && pane.getComponentCount() == 1;
+    }
     public static void run() {
+        reactions();
         deepSeek();
         clawd();
         visitors();

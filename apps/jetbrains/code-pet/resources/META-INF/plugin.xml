@@ -1,8 +1,8 @@
 <idea-plugin>
   <!-- Keep the original plugin and widget IDs so an existing installation upgrades in place. -->
-  <id>dev.let.tux</id><name>Code Pet</name><version>2.6.0</version>
+  <id>dev.let.tux</id><name>Code Pet</name><version>2.7.0</version>
   <vendor>Let</vendor><idea-version since-build="262"/>
-  <description>Adopt Tux, Codex and Clawd for your project. Manage companions from the status bar, drag them around, or watch them take a coffee break.</description>
+  <description>Adopt Tux, Codex, Clawd and DeepSeek for your project. Manage companions from the status bar, drag them around, or watch them take a coffee break.</description>
   <depends>com.intellij.modules.platform</depends>
   <extensions defaultExtensionNs="com.intellij">
     <statusBarWidgetFactory id="Let.Tux" implementation="dev.let.codepet.CodePetFactory"/>

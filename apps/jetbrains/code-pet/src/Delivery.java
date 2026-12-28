@@ -81,9 +81,10 @@ final class Delivery extends JComponent {
             int crown = switch (species) {
                 case PENGUIN -> 1 - bob;
                 case CLAWD -> 24 - bob;
+                case DEEPSEEK -> (int)round(DeepSeek.bob(action, frame) * 116 / 64.) - 1;
                 case CODEX -> (int)round(Codex.hover(frame, steps > 0) * 116 / 32.) - 22;
             };
-            rider.translate(0, crown);
+            rider.translate(species == Species.DEEPSEEK ? (returning ? 17 : -17) : 0, crown);
             rider.setColor(RED);
             if (species == Species.PENGUIN) {
                 rider.fillRoundRect(36, 0, 44, 21, 17, 17);

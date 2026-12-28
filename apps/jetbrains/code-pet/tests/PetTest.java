@@ -174,6 +174,7 @@ public class PetTest {
                                 case PENGUIN -> 0xfff1bf00;
                                 case CLAWD -> 0xffd87757;
                                 case CODEX -> 0xff86a8ff;
+                                case DEEPSEEK -> 0xff4d6bfe;
                             };
                             assert pixels(image, body) > 15 : species;
                             assert pixels(image, 0xffe9433a) > 25;
@@ -236,7 +237,70 @@ public class PetTest {
             }
         } finally { home.detach(); }
     }
+    private static BufferedImage whale(Pet.Action action, int tick, boolean left) {
+        var image = new BufferedImage(80, 80, BufferedImage.TYPE_INT_ARGB);
+        var g = image.createGraphics();
+        g.translate(8, 8);
+        Species.DEEPSEEK.draw(g, 64, 0, action, tick, left);
+        g.dispose();
+        var sprite = image.getSubimage(8, 8, 64, 64);
+        int body = pixels(sprite, 0xff4d6bfe);
+        assert body > 350 && body == pixels(image, 0xff4d6bfe) : action + " at " + tick;
+        return image;
+    }
+    private static void deepSeek() {
+        var saved = new AtomicReference<>("penguin,codex,clawd,,");
+        var roster = new Habitat(56, saved.get(), saved::set);
+        var menu = new PetMenu(roster, () -> {});
+        assert find(menu, "Dive") == null && find(menu, "Spout") == null;
+        find(menu, "+ Add DeepSeek").doClick(0);
+        assert saved.get().equals("penguin,codex,clawd,deepseek,");
+        var home = new Habitat(56, saved.get(), saved::set);
+        var pet = home.pets().getLast();
+        assert pet.species == Species.DEEPSEEK && pet.slot == 3;
+        var pane = new JLayeredPane();
+        pane.setSize(700, 360);
+        var bar = new JPanel();
+        bar.setBounds(0, 340, 700, 20);
+        pane.add(bar);
+        home.attach(pane, bar);
+        try {
+            var tools = new PetMenu(home, () -> {});
+            for (boolean left : new boolean[]{true, false}) {
+                int start = left ? home.right() : 0;
+                pet.settle(start);
+                find(tools, "Dive").doClick(0);
+                int highest = home.floor();
+                for (int i = 0; i < Pet.SLIDE_TICKS; i++) {
+                    assert pet.action() == SLIDE;
+                    whale(SLIDE, i, left);
+                    pet.step();
+                    highest = Math.min(highest, pet.getY());
+                }
+                assert pet.action() == IDLE && pet.getY() == home.floor();
+                assert highest < home.floor() - home.size && Math.abs(start - pet.getX()) == 6 * home.size;
+                find(tools, "Spout").doClick(0);
+                assert pet.action() == SPOUT && pixels(whale(SPOUT, 40, left), 0xffff729c) > 20;
+                for (int i = 0; i < 100; i++) pet.step();
+                assert pet.action() == IDLE;
+                find(tools, "Sonar").doClick(0);
+                assert pet.action() == SONAR && pixels(whale(SONAR, 78, left), 0xffffd355) > 30;
+                for (int i = 0; i < 125; i++) pet.step();
+                assert pet.action() == IDLE;
+                assert pixels(whale(CODE, 162, left), 0xff57f1ae) > 40;
+                for (Pet.Action action : Pet.Action.values()) whale(action, 0, left);
+                for (int tick = 0; tick < 40; tick++) whale(RUN, tick, left);
+            }
+            var seen = EnumSet.noneOf(Pet.Action.class);
+            var automatic = new Pet(home, Species.DEEPSEEK, 4, new Random(28));
+            for (int i = 0; i < 12000; i++) { automatic.step(); seen.add(automatic.action()); }
+            assert seen.containsAll(EnumSet.of(SPOUT, SONAR, SLIDE, CODE, PIZZA));
+            home.remove(pet);
+            assert saved.get().equals("penguin,codex,clawd,,");
+        } finally { home.detach(); }
+    }
     public static void run() {
+        deepSeek();
         clawd();
         visitors();
         tricks();
@@ -331,7 +395,7 @@ public class PetTest {
                 assert other.getY() >= 0 && other.getY() <= 284;
                 seen.add(other.action());
             }
-            assert seen.equals(EnumSet.complementOf(EnumSet.of(HELD, JUGGLE, READ, SKATE, SQUINT, FLY))) : seen;
+            assert seen.equals(EnumSet.complementOf(EnumSet.of(HELD, JUGGLE, READ, SKATE, SQUINT, FLY, SONAR, SPOUT))) : seen;
             for (Pet.Action action : Pet.Action.values()) frame(action, 0);
             assert frame(COFFEE, 42) != frame(COFFEE, 63);
             assert frame(WALK, 2) != frame(WALK, 10);

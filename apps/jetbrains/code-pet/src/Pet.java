@@ -11,7 +11,7 @@ import javax.swing.SwingUtilities;
 
 /** Motion is measured in logical pixels at 25 steps/second. No editor input is observed. */
 final class Pet extends JComponent {
-    enum Action { IDLE, LOOK, WALK, RUN, SLIDE, FLY, SKATE, READ, SQUINT, PIZZA, WAVE, JUGGLE, COFFEE, CODE, SLEEP, JUMP, HELD, LAND }
+    enum Action { IDLE, LOOK, WALK, RUN, SLIDE, FLY, SKATE, READ, SQUINT, SONAR, SPOUT, PIZZA, WAVE, JUGGLE, COFFEE, CODE, SLEEP, JUMP, HELD, LAND }
 
     // A planted foot moves back this far in sprite coordinates while the pet advances.
     static int stepTicks(Action action) { return action == Action.RUN ? 5 : 8; }
@@ -126,6 +126,8 @@ final class Pet extends JComponent {
     void code() { perform(Action.CODE, CODE_TICKS); }
     void read() { perform(Action.READ, 135); }
     void squint() { perform(Action.SQUINT, 44); }
+    void sonar() { perform(Action.SONAR, 125); }
+    void spout() { perform(Action.SPOUT, 100); }
     void pizza() {
         int room = 2 * home.size;
         left = x >= room && home.right() - x >= room ? random.nextBoolean() : x > home.right() / 2.;
@@ -149,7 +151,10 @@ final class Pet extends JComponent {
     }
     private void cruiseStep() {
         double height = 0;
-        if (action == Action.FLY) {
+        if (species == Species.DEEPSEEK && action == Action.SLIDE) {
+            double p = DeepSeek.breach(age);
+            height = 7 * p * (1 - p);
+        } else if (action == Action.FLY) {
             double p = Math.clamp((age - 6.) / (duration - 12), 0, 1);
             height = 2.6 * Math.sin(Math.PI * p) + .22 * Math.sin(4 * Math.PI * p);
         } else if (action == Action.SKATE) {
@@ -169,7 +174,8 @@ final class Pet extends JComponent {
     // Pick a destination, not a direction: pause on arrival instead of bouncing off walls.
     private void choose() {
         if (traveling() || action == Action.LAND || action == Action.SLEEP || action == Action.CODE
-                || action == Action.PIZZA || cruising() || action == Action.JUGGLE || action == Action.READ) {
+                || action == Action.PIZZA || cruising() || action == Action.JUGGLE || action == Action.READ
+                || action == Action.SPOUT || action == Action.SONAR) {
             start(Action.IDLE, random.nextInt(38, 118));
             return;
         }
@@ -181,6 +187,9 @@ final class Pet extends JComponent {
             else if (roll < 14) skate();
             else if (roll < 18) read();
             else squint();
+        } else if (species == Species.DEEPSEEK && roll >= 9 && roll < 21) {
+            if (roll < 15) spout();
+            else sonar();
         } else if (roll < 29 && home.right() > 0) {
             destination = home.destination(this, random);
             left = destination < x;

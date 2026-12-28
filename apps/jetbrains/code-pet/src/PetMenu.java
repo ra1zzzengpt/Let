@@ -37,7 +37,11 @@ final class PetMenu extends JPanel {
                     SwingConstants.LEADING), BorderLayout.WEST);
             var tools = new JPanel(new GridLayout(0, 4, 3, 2));
             tools.add(button("Call", pet::recall));
-            tools.add(button(pet.species == Species.CODEX ? "Turbo" : "Slide", pet::slide));
+            tools.add(button(switch (pet.species) {
+                case CODEX -> "Turbo";
+                case DEEPSEEK -> "Dive";
+                default -> "Slide";
+            }, pet::slide));
             tools.add(button(pet.sleeping() ? "Wake" : "Nap", pet::toggleSleep));
             var remove = button("Remove", () -> home.remove(pet));
             remove.getAccessibleContext().setAccessibleName("Remove " + name);
@@ -51,6 +55,9 @@ final class PetMenu extends JPanel {
                 tools.add(button("Skate", pet::skate));
                 tools.add(button("Read", pet::read));
                 tools.add(button("Squint", pet::squint));
+            } else if (pet.species == Species.DEEPSEEK) {
+                tools.add(button("Spout", pet::spout));
+                tools.add(button("Sonar", pet::sonar));
             }
             row.add(tools, BorderLayout.EAST);
             add(row);

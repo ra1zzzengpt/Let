@@ -353,6 +353,15 @@ def draw_vector_icon(cr, kind, size, hex_color, accent_color=None):
         cr.move_to(c, c)
         cr.line_to(c + wr * 0.38, c + wr * 0.20)
         cr.stroke()
+    elif kind == 'ai':
+        widget.rounded(cr, size * .10, size * .14, size * .80, size * .58, size * .16)
+        cr.stroke()
+        cr.move_to(size * .38, size * .72)
+        cr.line_to(size * .24, size * .88)
+        cr.stroke()
+        for x in (.32, .5, .68):
+            cr.arc(size * x, size * .43, size * .045, 0, math.tau)
+            cr.fill()
     elif kind == 'translator':
         widget.rounded(cr, size * 0.10, size * 0.12, size * 0.64, size * 0.44, size * 0.13)
         cr.stroke()
@@ -2145,11 +2154,6 @@ class Settings(Gtk.Application):
             prefs = {}
         provider = prefs.get('provider') if prefs.get('provider') in ('google', 'deepseek') else 'google'
         auto_translate = bool(prefs.get('auto_translate', True))
-        try:
-            has_key = bool(translator.has_api_key())
-        except Exception:
-            has_key = False
-
         service_card = self.titled_card('Translation service')
         service_card.pack_start(self.divider(), False, False, 0)
         provider_combo = Gtk.ComboBoxText()
@@ -2181,82 +2185,7 @@ class Settings(Gtk.Application):
         )
         self.content.pack_start(service_card, False, False, 0)
 
-        key_card = self.titled_card('DeepSeek API key')
-        key_card.pack_start(self.divider(), False, False, 0)
-        if has_key:
-            status_text = ('Saved in translator.token with owner-only permissions. '
-                           'The saved key is never displayed.')
-        else:
-            status_text = 'No API key saved. Required only when DeepSeek is selected.'
-        key_card.pack_start(self.setting_row('Key status', status_text, None), False, False, 0)
-        key_card.pack_start(self.divider(), False, False, 0)
-        key_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=5)
-        key_box.set_margin_start(16)
-        key_box.set_margin_end(16)
-        key_box.set_margin_top(8)
-        key_box.set_margin_bottom(8)
-        key_box.pack_start(self.label('New API key', 'row-title'), False, False, 0)
-        key_box.pack_start(
-            self.label(
-                'Leave blank to keep the saved key. The key is stored locally and never shown, '
-                'logged or passed on the command line.',
-                'row-desc',
-            ),
-            False, False, 0,
-        )
-        key_entry = Gtk.Entry()
-        key_entry.set_visibility(False)
-        key_entry.set_input_purpose(Gtk.InputPurpose.PASSWORD)
-        key_entry.set_placeholder_text('Paste a new DeepSeek API key')
-        key_entry.get_accessible().set_name('New DeepSeek API key')
-        key_entry.set_text('')
-        key_box.pack_start(key_entry, False, False, 0)
-        key_card.pack_start(key_box, False, False, 0)
-
-        def save_translator(*_):
-            if self.busy:
-                return
-            selected = provider_combo.get_active_id()
-            if selected not in ('google', 'deepseek'):
-                selected = 'google'
-            auto = bool(auto_switch.get_active())
-            new_key = key_entry.get_text().strip()
-            key_entry.set_text('')
-            saved_key = has_key
-
-            def task():
-                if selected == 'deepseek' and not new_key and not saved_key:
-                    raise translator.TranslationError(
-                        'Add a DeepSeek API key before selecting DeepSeek.'
-                    )
-                if new_key:
-                    translator.save_api_key(new_key)
-                translator.save_preferences(provider=selected, auto_translate=auto)
-
-            self.work(task, 'Translator settings saved.')
-
-        def delete_key(*_):
-            if self.busy:
-                return
-
-            def task():
-                translator.delete_api_key()
-                if translator.load_preferences().get('provider') == 'deepseek':
-                    translator.save_preferences(provider='google')
-
-            self.work(task, 'DeepSeek API key deleted.')
-
-        actions = Gtk.Box(spacing=8)
-        actions.set_margin_start(16)
-        actions.set_margin_end(16)
-        actions.set_margin_bottom(14)
-        actions.set_margin_top(4)
-        actions.pack_start(self.button('Save translator settings', save_translator, 'primary-btn'), False, False, 0)
-        delete_button = self.button('Delete saved key', delete_key, 'pill-btn')
-        delete_button.set_sensitive(has_key)
-        actions.pack_start(delete_button, False, False, 0)
-        key_card.pack_start(actions, False, False, 0)
-        self.content.pack_start(key_card, False, False, 0)
+        self.deepseek_key_card(translator, provider_combo, auto_switch)
 
         info_card = self.titled_card('Shortcut, privacy & billing')
         info_card.pack_start(self.divider(), False, False, 0)
@@ -2291,6 +2220,104 @@ class Settings(Gtk.Application):
             False, False, 0,
         )
         self.content.pack_start(info_card, False, False, 0)
+
+    def page_ai(self):
+        waybar = HERE.parents[1] / 'waybar'
+        if str(waybar) not in sys.path:
+            sys.path.insert(0, str(waybar))
+        import translator
+        self.heading('AI Chat', 'Super+Z opens DeepSeek Flash on the left side of the screen.')
+        self.deepseek_key_card(translator)
+        info = self.titled_card('Using AI Chat')
+        for title, detail, icon in (
+            ('Messages and images', 'Paste a screenshot with Ctrl+V or attach an image file. '
+             'Enter sends a message. Shift+Enter starts a new line.', 'ai'),
+            ('Privacy and billing', 'Sending shares your message, images and recent conversation with '
+             'DeepSeek. API usage may be billed. Messages and sent images are saved locally '
+             'until you press Clear in the chat.', 'server'),
+        ):
+            info.pack_start(self.divider(), False, False, 0)
+            info.pack_start(self.setting_row(title, detail, icon), False, False, 0)
+        self.content.pack_start(info, False, False, 0)
+
+    def deepseek_key_card(self, translator, provider_combo=None, auto_switch=None):
+        has_key = translator.has_api_key()
+        key_card = self.titled_card('DeepSeek API key')
+        key_card.pack_start(self.divider(), False, False, 0)
+        if has_key:
+            status_text = ('Saved in translator.token with owner-only permissions. '
+                           'The saved key is never displayed.')
+        else:
+            status_text = 'No API key saved. Required for AI Chat and DeepSeek translation.'
+        key_card.pack_start(self.setting_row('Key status', status_text, None), False, False, 0)
+        key_card.pack_start(self.divider(), False, False, 0)
+        key_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=5)
+        key_box.set_margin_start(16)
+        key_box.set_margin_end(16)
+        key_box.set_margin_top(8)
+        key_box.set_margin_bottom(8)
+        key_box.pack_start(self.label('New API key', 'row-title'), False, False, 0)
+        key_box.pack_start(
+            self.label(
+                'Shared by AI Chat and Translator. Leave blank to keep the saved key. Never shown, '
+                'logged or passed on the command line.',
+                'row-desc',
+            ),
+            False, False, 0,
+        )
+        key_entry = Gtk.Entry()
+        key_entry.set_visibility(False)
+        key_entry.set_input_purpose(Gtk.InputPurpose.PASSWORD)
+        key_entry.set_placeholder_text('Paste a new DeepSeek API key')
+        key_entry.get_accessible().set_name('New DeepSeek API key')
+        key_entry.set_text('')
+        key_box.pack_start(key_entry, False, False, 0)
+        key_card.pack_start(key_box, False, False, 0)
+
+        def save(*_):
+            if self.busy:
+                return
+            selected = provider_combo.get_active_id() if provider_combo else 'deepseek'
+            auto = bool(auto_switch.get_active()) if auto_switch else None
+            new_key = key_entry.get_text().strip()
+            key_entry.set_text('')
+
+            def task():
+                if selected == 'deepseek' and not new_key and not has_key:
+                    raise translator.TranslationError(
+                        'Add a DeepSeek API key before selecting DeepSeek.'
+                    )
+                if new_key:
+                    translator.save_api_key(new_key)
+                if auto is not None:
+                    translator.save_preferences(provider=selected, auto_translate=auto)
+
+            self.work(task, 'Translator settings saved.' if provider_combo else 'DeepSeek key saved.')
+
+        def delete_key(*_):
+            if self.busy:
+                return
+
+            def task():
+                translator.delete_api_key()
+                if translator.load_preferences().get('provider') == 'deepseek':
+                    translator.save_preferences(provider='google')
+
+            self.work(task, 'DeepSeek API key deleted.')
+
+        actions = Gtk.Box(spacing=8)
+        actions.set_margin_start(16)
+        actions.set_margin_end(16)
+        actions.set_margin_bottom(14)
+        actions.set_margin_top(4)
+        title = 'Save translator settings' if provider_combo else 'Save API key'
+        actions.pack_start(self.button(title, save, 'primary-btn'), False, False, 0)
+        delete_button = self.button('Delete saved key', delete_key, 'pill-btn')
+        delete_button.set_tooltip_text('Remove the key for both AI Chat and Translator')
+        delete_button.set_sensitive(has_key)
+        actions.pack_start(delete_button, False, False, 0)
+        key_card.pack_start(actions, False, False, 0)
+        self.content.pack_start(key_card, False, False, 0)
 
     def integration_settings(self, section):
         import service_previews as previews

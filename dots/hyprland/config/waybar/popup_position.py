@@ -141,14 +141,16 @@ def fuzzel_args(origin):
             '--x-margin=' + str(left_margin(origin['x'], width, origin['width']))]
 
 
-def attach_drawer(window,origin):
-    """Use the clicked monitor but anchor the system panel to its right edge."""
+def attach_drawer(window, origin, *, left=False):
+    """Use the clicked monitor, stretching along the selected vertical edge."""
     from gi.repository import GtkLayerShell as Layer
-    monitor=resolve_monitor(origin)
-    bind_monitor(window,monitor)
-    width=monitor.get_geometry().width if monitor else 1920
-    window.set_size_request(min(420,max(240,width-16)),-1)
-    Layer.set_exclusive_zone(window,0)
-    for edge in (Layer.Edge.TOP,Layer.Edge.BOTTOM,Layer.Edge.RIGHT):
-        Layer.set_anchor(window,edge,True);Layer.set_margin(window,edge,8)
-    Layer.set_anchor(window,Layer.Edge.LEFT,False)
+    monitor = resolve_monitor(origin)
+    bind_monitor(window, monitor)
+    width = monitor.get_geometry().width if monitor else 1920
+    window.set_size_request(min(420, max(240, width - 16)), -1)
+    Layer.set_exclusive_zone(window, 0)
+    side = Layer.Edge.LEFT if left else Layer.Edge.RIGHT
+    for edge in (Layer.Edge.TOP, Layer.Edge.BOTTOM, side):
+        Layer.set_anchor(window, edge, True)
+        Layer.set_margin(window, edge, 8)
+    Layer.set_anchor(window, Layer.Edge.RIGHT if left else Layer.Edge.LEFT, False)

@@ -120,6 +120,7 @@ by the former standalone installer. It uses their saved manifest under
 | Super+Alt+F | Toggle floating |
 | Super+Tab | Overview of all ten spaces |
 | Super+V | Toggle full-screen Let Vibe with 2.5D speakers and synced lyrics |
+| Super+Z | Toggle the DeepSeek Flash chat drawer |
 | Super+X | Toggle the translator |
 | Super+1…0 / Super+Shift+1…0 | Workspace / move window within the current space |
 | Super+Ctrl+1…0 / Super+Ctrl+Shift+1…0 | Switch space / move window to another space |
@@ -871,6 +872,36 @@ Open **Super+I** and select **GitHub**, **Server**, **Weather** or **Dev session
 to configure each widget. **Waybar** controls panel modules and their order. Enable their panel modules
 after saving. Each application can be disabled or assigned a workspace from 1–99.
 The installer no longer asks for these personal values or monitor scale.
+
+**AI Chat.** Press **Super+Z** to toggle the left-hand DeepSeek Flash drawer on
+the active display. Set your API key in **Settings → Services → AI Chat**. The
+key is shared with Translator; saving a key does not switch your translation
+provider. Deleting it removes it for both services and returns DeepSeek
+translation to Google. The key stays in the owner-only `translator.token` file
+outside desktop backups.
+
+Replies render Markdown locally, including headings, lists, quotes, tables,
+links and highlighted code blocks. **Copy code** copies just the code, without
+fences or the language label. **Copy** next to the author copies the complete
+original Markdown. Raw HTML is displayed as text; embedded images are never
+fetched. Older installs can add the parser and syntax highlighting with
+`sudo pacman -S --needed md4c gtksourceview4`.
+
+Type a message or attach an image with **File**, **Paste image** or **Ctrl+V**.
+Check the preview before sending; **Remove** detaches the image. **Enter** sends,
+**Shift+Enter** inserts a newline. **Send** shares the message, the actual image
+(resized locally, without original metadata) and recent conversation with
+`deepseek-flash` via the [DeepSeek API](https://api-docs.deepseek.com/guides/vision).
+API usage may be billed. The model receives up to 12 previous turns and up to
+four images including the current attachment.
+
+Use **↔** to switch between compact and wide layouts or drag the handle on the
+right edge. **Esc** and **Super+Z** close the panel without deleting the chat.
+Completed messages and their sent images are stored locally in the owner-only
+`$XDG_STATE_HOME/homelet/ai-chat.sqlite3` (default `~/.local/state/homelet/ai-chat.sqlite3`),
+not in Let backups. Reopening restores the latest 12 exchanges without another
+API call; choose **Load earlier messages** to read older ones. **Clear** deletes
+the entire local conversation, including images and older pages.
 
 **Translator.** Press **Super+X** to toggle a centered translator panel on the active
 display. Type text in the left field and choose the source language (**Auto**

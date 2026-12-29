@@ -323,3 +323,33 @@ button.vibe-close:hover { background: rgba(255, 255, 255, 0.18); border-color: r
 .translator .translator-primary:disabled { opacity: 0.42; }
 .translator.translator-compact .translator-pane { padding: 10px 12px; border-radius: 18px; }
 .translator.translator-compact .translator-bar combobox button { padding: 5px 10px; }
+
+/* DeepSeek drawer */
+.ai-chat button:not(.close) { padding: 6px 12px; min-height: 22px; border-radius: 15px; }
+.ai-chat .ai-author { font-size: 12px; font-weight: bold; color: @primary; }
+.ai-chat .ai-status { font-size: 12px; color: @muted; padding: 2px 6px; }
+.ai-chat .ai-message, .ai-chat .ai-composer { background: @raised; border-radius: 20px; padding: 14px; }
+.ai-chat .ai-user { background: alpha(@primary, 0.14); }
+.ai-chat .ai-body, .ai-chat textview, .ai-chat textview text { color: @text; font-size: 14px; background: transparent; caret-color: @primary; }
+.ai-chat .ai-body selection, .ai-chat textview text selection { background: @primary; color: @on_primary; }
+.ai-chat .ai-composer button { background: @surface; }
+.ai-chat .ai-composer button:hover { background: alpha(@primary, 0.18); }
+.ai-chat .ai-composer .ai-send { background: @primary; }
+.ai-chat .ai-composer .ai-send:hover { background: shade(@primary, 1.08); }
+.ai-chat .ai-send label { color: @on_primary; font-weight: bold; }
+.ai-chat .ai-send:disabled { opacity: 0.45; }
+.ai-chat .ai-heading { font-size: 18px; font-weight: bold; padding-top: 5px; }
+.ai-chat .ai-subheading { font-size: 15px; font-weight: bold; padding-top: 3px; }
+.ai-chat .ai-quote { border-left: 3px solid @primary; padding: 3px 8px; }
+.ai-chat .ai-body link { color: @primary; }
+.ai-chat .ai-cell { background: @surface; padding: 6px 8px; }
+.ai-chat .ai-code { background: @surface; padding: 8px 10px; border-radius: 14px; }
+.ai-chat button.ai-copy { padding: 3px 9px; min-height: 18px; background: alpha(@primary, 0.1); }
+.ai-chat button.ai-copy:hover { background: alpha(@primary, 0.22); }
+.ai-chat .ai-copy label { font-size: 11px; font-weight: bold; }
+.ai-chat textview.ai-source, .ai-chat textview.ai-source text {
+    font-family: 'JetBrains Mono', monospace; font-size: 12px; background: @surface;
+}
+.ai-chat button.ai-expand { padding: 4px 8px; min-width: 20px; }
+.ai-chat .ai-expand label { font-size: 17px; }
+.ai-grip { background: alpha(@primary, 0.48); min-width: 4px; min-height: 48px; border-radius: 2px; }

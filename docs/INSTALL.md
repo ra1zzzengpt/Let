@@ -69,7 +69,7 @@ sudo pacman -Syu --needed fastfetch pacman-contrib hyprland waybar fuzzel kitty 
   pipewire-pulse libpulse xdg-desktop-portal xdg-desktop-portal-hyprland \
   hyprpolkitagent ttf-jetbrains-mono ttf-nerd-fonts-symbols-mono playerctl \
   noto-fonts cava libnotify networkmanager iproute2 bluez bluez-utils upower power-profiles-daemon \
-  python python-gobject python-cairo python-pillow gtk3 gtk-layer-shell gcc pkgconf json-glib
+  python python-gobject python-cairo python-pillow gtk3 gtksourceview4 md4c gtk-layer-shell gcc pkgconf json-glib
 ```
 
 Последние три пакета нужны для локальной сборки [анимаций Waybar](../dots/hyprland/README.md#waybar-hover-and-click-feedback). Простое копирование конфигов не собирает CFFI-модуль. Для автоматической сборки используй [установщик Let](../installers/let/README.md).

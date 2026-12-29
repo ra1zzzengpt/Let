@@ -76,5 +76,6 @@ end
 
 -- System drawer motion is handled by the compositor, not GTK frame repainting.
 hl.layer_rule({ name = "homelet-system-drawer", match = { namespace = "^homelet-system-panel$" }, animation = "slide right" })
+hl.layer_rule({ name = "homelet-ai-drawer", match = { namespace = "^homelet-ai-panel$" }, animation = "slide left" })
 
 hl.layer_rule({ name = "homelet-launcher-motion", match = { namespace = "^(launcher|homelet-launcher)$" }, animation = "slide bottom" })

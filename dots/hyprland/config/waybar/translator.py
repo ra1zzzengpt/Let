@@ -412,18 +412,20 @@ def _deepseek_prompt(source, target):
     )
 
 
-def _deepseek_request(text, source, target, api_key):
+def deepseek_completion(messages, *, json_output=False, temperature=None, timeout=DEEPSEEK_TIMEOUT):
+    """Shared Flash transport. Callers supply either a translation prompt or a chat."""
+    api_key = _read_api_key()
+    if not api_key:
+        raise TranslationError('Add a DeepSeek API key in Settings → Services → AI Chat or Translator.')
     body = {
         'model': DEEPSEEK_MODEL,
         'thinking': {'type': 'disabled'},
-        'messages': [
-            {'role': 'system', 'content': _deepseek_prompt(source, target)},
-            {'role': 'user', 'content': text},
-        ],
-        'temperature': 0.2,
+        'messages': messages,
         'stream': False,
     }
-    if source == 'auto':
+    if temperature is not None:
+        body['temperature'] = temperature
+    if json_output:
         body['response_format'] = {'type': 'json_object'}
     request = _request.Request(
         DEEPSEEK_ENDPOINT,
@@ -432,20 +434,12 @@ def _deepseek_request(text, source, target, api_key):
         headers={
             'Content-Type': 'application/json',
             'Accept': 'application/json',
-            'User-Agent': 'Let-Translator/1.0',
+            'User-Agent': 'Let-DeepSeek/1.0',
         },
     )
     request.add_unredirected_header('Authorization', 'Bearer ' + api_key)
-    return request
-
-
-def _translate_deepseek(text, source, target):
-    api_key = _read_api_key()
-    if not api_key:
-        raise TranslationError('DeepSeek API key is not configured. Add it in Settings → Services → Translator.')
-    request = _deepseek_request(text, source, target, api_key)
     try:
-        with _request.urlopen(request, timeout=DEEPSEEK_TIMEOUT) as response:
+        with _request.urlopen(request, timeout=timeout) as response:
             payload = _read_response(response)
     except TranslationError:
         raise
@@ -461,16 +455,29 @@ def _translate_deepseek(text, source, target):
             raise TranslationError('DeepSeek account balance is insufficient.') from None
         if code == 429:
             raise TranslationError('DeepSeek rate limit reached. Try again later.') from None
+        if code == 413:
+            raise TranslationError('Message is too large. Try a smaller image or clear the chat.') from None
         if code == 400:
             raise TranslationError('DeepSeek rejected the request.') from None
         raise TranslationError('DeepSeek is temporarily unavailable.') from None
     except (_error.URLError, TimeoutError, OSError):
-        raise TranslationError('Translation service is unreachable. Check your connection.') from None
+        raise TranslationError('DeepSeek is unreachable. Check your connection.') from None
     try:
         data = json.loads(payload.decode('utf-8'))
         content = data['choices'][0]['message']['content']
         if not isinstance(content, str) or not content.strip():
             raise ValueError('empty')
+        return content
+    except (ValueError, TypeError, KeyError, IndexError):
+        raise TranslationError('DeepSeek returned an unexpected response.') from None
+
+
+def _translate_deepseek(text, source, target):
+    content = deepseek_completion([
+        {'role': 'system', 'content': _deepseek_prompt(source, target)},
+        {'role': 'user', 'content': text},
+    ], json_output=source == 'auto', temperature=0.2)
+    try:
         if source == 'auto':
             parsed = json.loads(content)
             if not isinstance(parsed, dict):

@@ -25,6 +25,7 @@ GROUPS = {
         ('github', 'GitHub', 'Username and contribution activity', 'гитхаб коммит аккаунт commits contribution username'),
         ('server', 'Server', 'SSH host, port and monitoring agent', 'сервер подключение хост порт ssh agent monitoring'),
         ('dev', 'Dev session', 'Applications for your development session', 'разработка приложения сессия запуск свои applications commands'),
+        ('ai', 'AI Chat', 'DeepSeek Flash chat and shared API key', 'ии чат нейросеть дипсик deepseek flash ai chat api ключ картинки фото super+z super z'),
         ('translator', 'Translator', 'Translation service, languages and DeepSeek API key', 'перевод перевода переводов переводчик переводить перевести google deepseek api ключ язык языки language languages translate translator super+x super x shortcut hotkey'),
     ],
     'About': [
@@ -37,7 +38,7 @@ GROUP_META = {
     'Desktop': ('appearance', 'Theme, widgets & panel'),
     'System': ('displays', 'Displays, sound & updates'),
     'Input': ('input', 'Keyboard, mouse & keys'),
-    'Services': ('server', 'Weather, GitHub, Translator & server'),
+    'Services': ('server', 'Weather, GitHub, translation & AI'),
     'About': ('about', 'Hardware & Let version'),
 }
 

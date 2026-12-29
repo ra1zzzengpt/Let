@@ -360,7 +360,7 @@ class Popup(Gtk.Application):
         return self.open_popup(invocation.get_arguments()[-1])
 
     def open_popup(self, mode):
-        if mode not in ("volume", "brightness", "power", "microphone", "notifications", "calendar", "activity", "keys", "github", "clock", "ssh", "cpu", "memory", "themes", "vpn", "weather", "media", "vibe", "clipboard", "wifi", "bluetooth", "battery", "g435", "workspaces", "translator"):
+        if mode not in ("volume", "brightness", "power", "microphone", "notifications", "calendar", "activity", "keys", "github", "clock", "ssh", "cpu", "memory", "themes", "vpn", "weather", "media", "vibe", "clipboard", "wifi", "bluetooth", "battery", "g435", "workspaces", "translator", "ai"):
             return 2
         origin = popup_position.capture()
         monitor = popup_position.resolve_monitor(origin)
@@ -379,13 +379,16 @@ class Popup(Gtk.Application):
         win.set_app_paintable(True)
         win.set_resizable(False)
         Layer.init_for_window(win)
-        drawer = mode in ("power", "notifications")
+        drawer = mode in ("power", "notifications", "ai")
         vibe_mode = mode == "vibe"
-        Layer.set_namespace(win, "homelet-system-panel" if drawer else "homelet-vibe" if vibe_mode else "minimal-popup")
+        if mode == "ai":
+            Layer.set_namespace(win, "homelet-ai-panel")
+        else:
+            Layer.set_namespace(win, "homelet-system-panel" if drawer else "homelet-vibe" if vibe_mode else "minimal-popup")
         Layer.set_layer(win, Layer.Layer.OVERLAY)
         Layer.set_keyboard_mode(win, Layer.KeyboardMode.EXCLUSIVE)
         if drawer:
-            popup_position.attach_drawer(win,origin)
+            popup_position.attach_drawer(win, origin, left=mode == "ai")
             win.get_style_context().add_class('system-drawer')
         elif vibe_mode:
             # Cover the entire output edge-to-edge for immersive full-screen Vibe.
@@ -413,7 +416,12 @@ class Popup(Gtk.Application):
         typing_sound.attach_window(win)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0 if vibe_mode else 8)
         box.set_border_width(0 if vibe_mode else 16 if drawer else 20)
-        win.add(box)
+        if mode == "ai":
+            overlay = Gtk.Overlay()
+            overlay.add(box)
+            win.add(overlay)
+        else:
+            win.add(box)
         close = Gtk.Button(label="×")
         close.get_style_context().add_class("close")
         if vibe_mode:
@@ -435,6 +443,11 @@ class Popup(Gtk.Application):
         if mode == "microphone":
             from microphone_popup import MicrophonePanel
             MicrophonePanel(win, box, close, monitor)
+            win.show_all()
+            return 0
+        if mode == "ai":
+            from ai_popup import ChatPanel
+            ChatPanel(win, box, close, monitor)
             win.show_all()
             return 0
         if mode == "translator":

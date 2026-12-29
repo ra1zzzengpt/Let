@@ -203,6 +203,29 @@ class TranslatorSettingsTests(unittest.TestCase):
         self.assertNotIn(bad, self.visible_text(app, Gtk))
         self.assertFalse(self.translator.has_api_key())
 
+    def test_ai_chat_shares_the_key_but_not_the_translation_provider(self):
+        app, settings, Gtk = self.make_app()
+        self.install_work(app)
+        self.translator.save_preferences(target='ja', auto_translate=False)
+        before = self.translator.load_preferences()
+        with patch.object(settings.typing_sound, 'play'):
+            app.show_page('ai')
+            entry = self.key_entry(app, Gtk)
+            self.assertFalse(entry.get_visibility())
+            self.assertIn('Super+Z', self.visible_text(app, Gtk))
+            entry.set_text('sk-synthetic-chat')
+            self.buttons(app, Gtk)['Save API key'].clicked()
+            self.assertTrue(self.translator.has_api_key())
+            self.assertEqual(self.translator.load_preferences(), before)
+            self.assertNotIn('sk-synthetic-chat', self.visible_text(app, Gtk))
+            self.assertEqual(self.key_entry(app, Gtk).get_text(), '')
+            self.translator.save_preferences(provider='deepseek')
+            self.buttons(app, Gtk)['Delete saved key'].clicked()
+            self.assertFalse(self.translator.has_api_key())
+            self.assertEqual(self.translator.load_preferences(), before)
+        for keyword in ('чат', 'super+z', 'deepseek flash'):
+            self.assertIn('ai', [result[0] for result in settings.settings_search.search(keyword)])
+
     def test_backup_archive_excludes_translator_token(self):
         import desktop_backup
         config = self.root / 'backup-config'

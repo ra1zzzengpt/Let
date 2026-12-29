@@ -1,10 +1,5 @@
 """Centered dual-pane translator popup in the shared Let Material style."""
 import math
-import os
-from pathlib import Path
-import subprocess
-import sys
-import tempfile
 import threading
 
 import cairo
@@ -15,10 +10,10 @@ gi.require_version('Pango', '1.0')
 from gi.repository import Gdk, GLib, Gtk, Pango
 
 from dashboard_ui import button, color, label, pack, short, styled
+import message_input
 import palettes
 import translator
 
-IMAGE_TYPES = ('image/png', 'image/jpeg', 'image/webp', 'image/bmp', 'image/tiff', 'image/gif')
 DEBOUNCE_MS = 450
 COPY_FEEDBACK_MS = 1500
 PROVIDER_LABELS = {
@@ -44,13 +39,6 @@ def panel_geometry(monitor):
     stacked = width < 680
     compact = not stacked and (width < 800 or height < 460)
     return width, height, stacked, compact
-
-
-def settings_script_path():
-    xdg = Path(os.getenv('XDG_CONFIG_HOME', Path.home() / '.config')) / 'hypr/material/settings.py'
-    if xdg.is_file():
-        return xdg
-    return Path(__file__).resolve().parent.parent / 'hypr/material/settings.py'
 
 
 def _rounded_rect(cr, x, y, width, height, radius):
@@ -93,22 +81,6 @@ def draw_emblem(area, cr, colors):
     cr.line_to(left + head, bot_y + head)
     cr.stroke()
     return False
-
-
-def _wl_copy(text):
-    """Write UTF-8 text to Wayland clipboard via wl-copy without leaking pipes."""
-    try:
-        with tempfile.TemporaryFile() as errors:
-            result = subprocess.run(
-                ['wl-copy', '--type', 'text/plain;charset=utf-8'],
-                input=text.encode('utf-8'),
-                stdout=subprocess.DEVNULL,
-                stderr=errors,
-                timeout=4,
-            )
-        return result.returncode == 0
-    except (OSError, subprocess.SubprocessError):
-        return False
 
 
 class TranslatorPanel:
@@ -454,45 +426,20 @@ class TranslatorPanel:
         return False
 
     def paste(self, view=None):
-        # The TextView signal handles keyboard paste; the image button is image-only.
-        if view is not None:
-            view.stop_emission_by_name('paste-clipboard')
         if self.closed:
             return
         self.paste_generation += 1
         request = self.paste_generation
-        clipboard = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
+        message_input.paste(view, lambda: not self.closed and request == self.paste_generation,
+                            self._image_ready, lambda error: self._set_status(error, error=True))
 
-        def targets_ready(clipboard, targets, *_):
-            if self.closed or request != self.paste_generation:
-                return
-            offered = {atom.name(): atom for atom in targets or ()}
-            target = next((offered[mime] for mime in IMAGE_TYPES if mime in offered), None)
-            if target is None:
-                if view is not None:
-                    self.input_buffer.paste_clipboard(clipboard, None, True)
-                else:
-                    self._set_status('Copy an image or screenshot first.', error=True)
-                return
-            self._invalidate_pending()
-            self._set_loading(True)
-            self.clear_btn.set_sensitive(True)
-            self.output_placeholder.set_text('Reading image…')
-            self._set_status('Reading text from image locally…')
-            clipboard.request_contents(target, self._image_ready, self.generation)
-
-        clipboard.request_targets(targets_ready)
-
-    def _image_ready(self, _clipboard, selection, gen):
-        if self.closed or gen != self.generation:
-            return
-        size = selection.get_length()
-        if size <= 0:
-            self._finish_image(gen, None, 'Could not read the clipboard image.')
-        elif size > translator.MAX_IMAGE_BYTES:
-            self._finish_image(gen, None, 'Image is too large. Paste a smaller crop.')
-        else:
-            self._queue_job(self._read_image, gen, selection.get_data(), self.source)
+    def _image_ready(self, data):
+        self._invalidate_pending()
+        self._set_loading(True)
+        self.clear_btn.set_sensitive(True)
+        self.output_placeholder.set_text('Reading image…')
+        self._set_status('Reading text from image locally…')
+        self._queue_job(self._read_image, self.generation, data, self.source)
 
     def _read_image(self, gen, data, source):
         try:
@@ -783,7 +730,7 @@ class TranslatorPanel:
                     return
                 gen, text = self._pending_copy
                 self._pending_copy = None
-            ok = _wl_copy(text)
+            ok = message_input.copy_text(text)
             GLib.idle_add(self._finish_copy, gen, ok, None if ok else text)
 
     def _finish_copy(self, gen, ok, fallback_text):
@@ -813,18 +760,8 @@ class TranslatorPanel:
     def open_settings(self):
         if self.closed:
             return
-        path = settings_script_path()
-        if not path.is_file():
-            self._set_status('Let Settings is unavailable.', error=True)
-            return
         try:
-            subprocess.Popen(
-                [sys.executable, str(path), '--page', 'translator'],
-                start_new_session=True,
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-            )
+            message_input.open_settings('translator')
         except OSError:
             self._set_status('Could not open Let Settings.', error=True)
             return

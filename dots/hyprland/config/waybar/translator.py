@@ -1,17 +1,22 @@
 """Translation backend for the Let desktop translator.
 
-Uses only the Python standard library. The free Google endpoint is attempted
+Text translation uses only the standard library. Image paste uses Pillow and
+Tesseract locally, before translation. The free Google endpoint is attempted
 only when it is the selected provider; DeepSeek is used only when explicitly
 selected and configured with a key. Text, keys, and raw responses are never
 logged or stored as history.
 """
+import io
 import json
 import os
 from pathlib import Path
+import subprocess
 import tempfile
 from urllib import error as _error, parse as _parse, request as _request
 
 MAX_CHARS = 5000
+MAX_IMAGE_BYTES = 32 * 1024 * 1024
+MAX_IMAGE_PIXELS = 25_000_000
 MAX_RESPONSE_BYTES = 2 * 1024 * 1024
 GOOGLE_TIMEOUT = 12
 DEEPSEEK_TIMEOUT = 30
@@ -95,6 +100,23 @@ LANGUAGES = {
     'zh-TW': 'Chinese (Traditional)',
 }
 
+# Tesseract traineddata names differ from the translation providers' codes.
+OCR_LANGUAGES = {
+    'auto': 'eng+rus',
+    'af': 'afr', 'am': 'amh', 'ar': 'ara', 'az': 'aze', 'be': 'bel', 'bg': 'bul',
+    'bn': 'ben', 'bs': 'bos', 'ca': 'cat', 'cs': 'ces', 'cy': 'cym', 'da': 'dan',
+    'de': 'deu', 'el': 'ell', 'en': 'eng', 'es': 'spa', 'et': 'est', 'eu': 'eus',
+    'fa': 'fas', 'fi': 'fin', 'fr': 'fra', 'ga': 'gle', 'gl': 'glg', 'gu': 'guj',
+    'he': 'heb', 'hi': 'hin', 'hr': 'hrv', 'hu': 'hun', 'hy': 'hye', 'id': 'ind',
+    'is': 'isl', 'it': 'ita', 'ja': 'jpn', 'ka': 'kat', 'kk': 'kaz', 'km': 'khm',
+    'kn': 'kan', 'ko': 'kor', 'lo': 'lao', 'lt': 'lit', 'lv': 'lav', 'mk': 'mkd',
+    'ml': 'mal', 'mn': 'mon', 'mr': 'mar', 'ms': 'msa', 'my': 'mya', 'ne': 'nep',
+    'nl': 'nld', 'no': 'nor', 'pa': 'pan', 'pl': 'pol', 'pt': 'por', 'ro': 'ron',
+    'ru': 'rus', 'si': 'sin', 'sk': 'slk', 'sl': 'slv', 'sq': 'sqi', 'sr': 'srp',
+    'sv': 'swe', 'sw': 'swa', 'ta': 'tam', 'te': 'tel', 'th': 'tha', 'tr': 'tur',
+    'uk': 'ukr', 'ur': 'urd', 'uz': 'uzb', 'vi': 'vie', 'zh-CN': 'chi_sim', 'zh-TW': 'chi_tra',
+}
+
 DEFAULTS = {
     'provider': 'google',
     'source': 'auto',
@@ -117,6 +139,60 @@ _CODE_ALIASES = {
 
 class TranslationError(Exception):
     """Translation failure with a message safe to show in the UI."""
+
+
+def _ocr_pixels(data):
+    # Decode only raster images, then send plain grayscale pixels without metadata.
+    if len(data) > MAX_IMAGE_BYTES:
+        raise TranslationError('Image is too large. Paste a smaller crop.')
+    try:
+        from PIL import Image, ImageOps
+    except ImportError:
+        raise TranslationError('Install python-pillow to paste images.') from None
+    try:
+        with Image.open(io.BytesIO(data), formats=('PNG', 'JPEG', 'WEBP', 'BMP', 'TIFF', 'GIF')) as image:
+            if image.width * image.height > MAX_IMAGE_PIXELS:
+                raise TranslationError('Image is too large. Paste a smaller crop.')
+            image = ImageOps.exif_transpose(image)
+            if 'A' in image.getbands() or 'transparency' in image.info:
+                rgba = image.convert('RGBA')
+                image = Image.new('L', image.size, 255)
+                image.paste(rgba, mask=rgba.getchannel('A'))
+            else:
+                image = image.convert('L')
+            # Small screenshots often contain tiny UI fonts.
+            if max(image.size) <= 1600:
+                image = image.resize((image.width * 2, image.height * 2), Image.Resampling.LANCZOS)
+            pixels = io.BytesIO()
+            image.save(pixels, format='PPM')
+            return pixels.getvalue()
+    except (OSError, ValueError, Image.DecompressionBombError):
+        raise TranslationError('Could not read the image. Try copying a screenshot.') from None
+
+
+def recognize_image(data, source):
+    language = OCR_LANGUAGES.get(source)
+    if not language:
+        raise TranslationError('Unsupported image language.')
+    pixels = _ocr_pixels(data)
+    try:
+        result = subprocess.run(
+            ['tesseract', 'stdin', 'stdout', '-l', language, '--psm', '6'],
+            input=pixels, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=20,
+        )
+    except FileNotFoundError:
+        raise TranslationError('Install tesseract, tesseract-data-eng and tesseract-data-rus to paste images.') from None
+    except subprocess.TimeoutExpired:
+        raise TranslationError('Reading the image timed out. Paste a smaller crop.') from None
+    except OSError:
+        raise TranslationError('Could not start Tesseract.') from None
+    if result.returncode:
+        packages = ' and '.join('tesseract-data-' + code for code in language.split('+'))
+        raise TranslationError(f'Could not recognize text. Check that {packages} is installed.')
+    text = result.stdout.decode('utf-8', errors='replace').strip()
+    if not text:
+        raise TranslationError('No text found. Try a clearer crop or select the source language.')
+    return text
 
 
 def _state_dir():

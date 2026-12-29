@@ -18,6 +18,7 @@ from dashboard_ui import button, color, label, pack, short, styled
 import palettes
 import translator
 
+IMAGE_TYPES = ('image/png', 'image/jpeg', 'image/webp', 'image/bmp', 'image/tiff', 'image/gif')
 DEBOUNCE_MS = 450
 COPY_FEEDBACK_MS = 1500
 PROVIDER_LABELS = {
@@ -122,6 +123,7 @@ class TranslatorPanel:
         self._updating = False
         self.generation = 0
         self.copy_generation = 0
+        self.paste_generation = 0
         self.debounce_timer = None
         self.copy_timer = None
         self.detected = None
@@ -220,16 +222,19 @@ class TranslatorPanel:
         source_top = pack(self.source_card, Gtk.Box(spacing=6))
         self.source_heading = short(label(source_top, '', 'translator-pane-title', expand=True), 28)
         self.counter_label = label(source_top, f'0 / {self.max_chars:,}', 'translator-counter')
+        self.image_btn = styled(button(source_top, 'Paste image', self.paste), 'translator-chip')
+        self.image_btn.set_tooltip_text('Read clipboard image locally (Ctrl+V). Only text is sent for translation.')
         self.clear_btn = styled(button(source_top, 'Clear', self.clear), 'translator-chip')
         self.clear_btn.set_tooltip_text('Clear text')
 
         self.input_view, self.input_buffer, self.input_placeholder = self._build_text_area(
             self.source_card,
             editable=True,
-            placeholder='Type or paste text to translate…',
+            placeholder='Type or paste text or an image (Ctrl+V)…',
             accessible_name='Source text',
         )
         self.input_buffer.connect('changed', self._on_input_changed)
+        self.input_view.connect('paste-clipboard', self.paste)
         self.input_view.connect('key-press-event', self._on_key_press)
         self.input_view.connect('focus-in-event', self._on_input_focus, True)
         self.input_view.connect('focus-out-event', self._on_input_focus, False)
@@ -386,6 +391,7 @@ class TranslatorPanel:
     def _invalidate_pending(self):
         self._cancel_debounce()
         self.generation += 1
+        self.paste_generation += 1
         with self._lock:
             self._pending_job = None
 
@@ -445,6 +451,73 @@ class TranslatorPanel:
         ):
             self.translate_now()
             return True
+        return False
+
+    def paste(self, view=None):
+        # The TextView signal handles keyboard paste; the image button is image-only.
+        if view is not None:
+            view.stop_emission_by_name('paste-clipboard')
+        if self.closed:
+            return
+        self.paste_generation += 1
+        request = self.paste_generation
+        clipboard = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
+
+        def targets_ready(clipboard, targets, *_):
+            if self.closed or request != self.paste_generation:
+                return
+            offered = {atom.name(): atom for atom in targets or ()}
+            target = next((offered[mime] for mime in IMAGE_TYPES if mime in offered), None)
+            if target is None:
+                if view is not None:
+                    self.input_buffer.paste_clipboard(clipboard, None, True)
+                else:
+                    self._set_status('Copy an image or screenshot first.', error=True)
+                return
+            self._invalidate_pending()
+            self._set_loading(True)
+            self.clear_btn.set_sensitive(True)
+            self.output_placeholder.set_text('Reading image…')
+            self._set_status('Reading text from image locally…')
+            clipboard.request_contents(target, self._image_ready, self.generation)
+
+        clipboard.request_targets(targets_ready)
+
+    def _image_ready(self, _clipboard, selection, gen):
+        if self.closed or gen != self.generation:
+            return
+        size = selection.get_length()
+        if size <= 0:
+            self._finish_image(gen, None, 'Could not read the clipboard image.')
+        elif size > translator.MAX_IMAGE_BYTES:
+            self._finish_image(gen, None, 'Image is too large. Paste a smaller crop.')
+        else:
+            self._queue_job(self._read_image, gen, selection.get_data(), self.source)
+
+    def _read_image(self, gen, data, source):
+        try:
+            text = translator.recognize_image(data, source)
+            error = None
+        except translator.TranslationError as exc:
+            text, error = None, str(exc)
+        except Exception:
+            text, error = None, 'Could not read the image. Try copying a screenshot.'
+        GLib.idle_add(self._finish_image, gen, text, error)
+
+    def _finish_image(self, gen, text, error):
+        if self.closed or gen != self.generation:
+            return False
+        self._set_loading(False)
+        if error:
+            self._sync_controls()
+            self._set_status(error, error=True)
+            return False
+        # Like a text paste, replace only the selection. The changed signal enforces
+        # the same length limit and manual/automatic translation policy as typing.
+        self.input_buffer.delete_selection(True, True)
+        self.input_buffer.insert_at_cursor(text)
+        self.input_view.scroll_mark_onscreen(self.input_buffer.get_insert())
+        self.input_view.grab_focus()
         return False
 
     def _reset_result(self):
@@ -622,12 +695,14 @@ class TranslatorPanel:
         source, target, provider = self.source, self.target, self.provider
         self._set_loading(True)
         self._set_status(f'Translating with {provider_label(provider)}…')
+        self._queue_job(self._translate, gen, text, source, target, provider)
 
+    def _queue_job(self, task, *args):
         start_thread = False
         with self._lock:
             if self.closed:
                 return
-            self._pending_job = (gen, text, source, target, provider)
+            self._pending_job = (task, args)
             if not self._worker_active:
                 self._worker_active = True
                 start_thread = True
@@ -640,25 +715,19 @@ class TranslatorPanel:
                 if self.closed or self._pending_job is None:
                     self._worker_active = False
                     return
-                job = self._pending_job
+                task, args = self._pending_job
                 self._pending_job = None
-            gen, text, source, target, provider = job
-            try:
-                translated, detected = translator.translate(text, source, target, provider)
-                error = None
-            except translator.TranslationError as exc:
-                translated, detected, error = None, None, str(exc)
-            except Exception:
-                translated, detected, error = None, None, 'Translation failed. Try again.'
-            GLib.idle_add(
-                self._finish_translation,
-                gen,
-                source,
-                provider,
-                translated,
-                detected,
-                error,
-            )
+            task(*args)
+
+    def _translate(self, gen, text, source, target, provider):
+        try:
+            translated, detected = translator.translate(text, source, target, provider)
+            error = None
+        except translator.TranslationError as exc:
+            translated, detected, error = None, None, str(exc)
+        except Exception:
+            translated, detected, error = None, None, 'Translation failed. Try again.'
+        GLib.idle_add(self._finish_translation, gen, source, provider, translated, detected, error)
 
     def _finish_translation(self, gen, source, provider, translated, detected, error):
         if self.closed or gen != self.generation:

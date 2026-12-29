@@ -65,6 +65,7 @@
 ```sh
 sudo pacman -Syu --needed fastfetch pacman-contrib hyprland waybar fuzzel kitty mako hyprlock hypridle \
   grim slurp satty wf-recorder ffmpeg gst-plugin-gtk gst-libav gst-plugins-base gst-plugins-good gst-python wl-clipboard cliphist brightnessctl wireplumber pipewire \
+  tesseract tesseract-data-eng tesseract-data-rus \
   pipewire-pulse libpulse xdg-desktop-portal xdg-desktop-portal-hyprland \
   hyprpolkitagent ttf-jetbrains-mono ttf-nerd-fonts-symbols-mono playerctl \
   noto-fonts cava libnotify networkmanager iproute2 bluez bluez-utils upower power-profiles-daemon \

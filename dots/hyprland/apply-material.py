@@ -16,8 +16,8 @@ import time
 ROOT = Path(__file__).resolve().parent
 # Exact shipped revisions accepted without overwriting personal edits.
 LEGACY = {
-    'waybar/translator.py': {'99a8ba5d2ce47d154c585901ad810749e4b32be385032068cd0823bbc82f9d66'},
-    'waybar/translator_popup.py': {'f50b4e00db58059258f357ae18fef57a1fcccf786bd2f9c41836b3617b17d29c'},
+    'waybar/translator.py': {'2f7ab5e5d6b07fdcba3605d608ace60a6e39c240112be3e4af77f46d38d365cf', '99a8ba5d2ce47d154c585901ad810749e4b32be385032068cd0823bbc82f9d66'},
+    'waybar/translator_popup.py': {'196f4d94266e0be8f34e533b976640e3c7de519f2fc21d9a1a9608cc7dfbe467', 'f50b4e00db58059258f357ae18fef57a1fcccf786bd2f9c41836b3617b17d29c'},
     'hypr/material/panel_editor.py': {'78ce90443c94a8f4204623acbd60fd4ca993fa33e3fd05b34a9aa154afb471d7'},
     'sddm/minimal-hyprland/Main.qml': {'8f2e20ed6a4d0c57fd468d1e48dfc9657b44d1e59c9f2562f169d9cd31264334'},
     'waybar/settings-logo.svg': {'df99b9ba9ebeff0ec3a31c0d951e2f41411407494c3ffabfb159463f2ff901b0'},

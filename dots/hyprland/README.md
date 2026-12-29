@@ -881,6 +881,14 @@ to exchange languages and text, **Clear** to start over or **Copy** to copy the 
 shown in the panel, and **Settings → Services → Translator** selects the
 provider and auto-translate preference.
 
+Copy a photo or screenshot, then press **Ctrl+V** in the left field or click
+**Paste image**. Tesseract reads the image locally and inserts editable text at
+the cursor, replacing any selection. Only the text goes to the provider, under
+the same auto-translate setting. **Auto** uses English and Russian OCR; for
+another language install its Tesseract data (e.g. `tesseract-data-jpn`) and
+choose the source language before pasting. On older installs, run
+`sudo pacman -S --needed python-pillow tesseract tesseract-data-eng tesseract-data-rus`.
+
 The default provider is free, unofficial Google Translate with no key. It has no
 guaranteed quota or availability and may rate-limit or change without notice. You
 can select **DeepSeek** instead and save your own API key in Settings →

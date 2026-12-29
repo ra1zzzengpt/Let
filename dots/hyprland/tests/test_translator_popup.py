@@ -7,7 +7,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / 'config'
@@ -129,6 +129,84 @@ class TranslatorPanelTest(unittest.TestCase):
         worker = patch.object(self.panel, '_translation_worker')
         worker.start()
         self.addCleanup(worker.stop)
+
+    def fake_clipboard(self, mime):
+        clipboard = Mock()
+        target = self.ui.Gdk.Atom.intern(mime, False)
+        clipboard.request_targets.side_effect = lambda callback: callback(clipboard, [target], 1, None)
+        selection = Mock()
+        selection.get_data.return_value = b'synthetic'
+        selection.get_length.return_value = len(selection.get_data.return_value)
+        clipboard.request_contents.side_effect = lambda atom, done, gen: done(clipboard, selection, gen)
+        getter = patch.object(self.ui.Gtk.Clipboard, 'get', return_value=clipboard)
+        getter.start()
+        self.addCleanup(getter.stop)
+        return clipboard
+
+    def test_plain_paste_stays_native_and_image_button_does_not_read_text(self):
+        p = self.panel
+        clipboard = self.fake_clipboard('text/plain')
+        with patch.object(p.input_buffer, 'paste_clipboard') as paste:
+            p.input_view.emit('paste-clipboard')
+            p.image_btn.clicked()
+            paste.assert_called_once_with(clipboard, None, True)
+        clipboard.request_contents.assert_not_called()
+        self.assertIsNone(p._pending_job)
+
+    def test_image_paste_replaces_selection_and_obeys_auto_translate(self):
+        p = self.panel
+        self.fake_clipboard('image/png')
+        p.input_buffer.set_text('Hello there')
+        p.input_buffer.select_range(p.input_buffer.get_iter_at_offset(6), p.input_buffer.get_end_iter())
+        p.input_view.emit('paste-clipboard')
+        self.assertIsNone(p.debounce_timer)
+        self.assertTrue(p.loading)
+        task, args = p._pending_job
+        with patch.object(self.ui.translator, 'recognize_image', return_value='world') as read, \
+             patch.object(self.ui.GLib, 'idle_add', side_effect=lambda callback, *a: callback(*a)):
+            task(*args)
+        read.assert_called_once_with(b'synthetic', 'auto')
+        self.assertEqual(p._get_input_text(), 'Hello world')
+        self.assertIsNotNone(p.debounce_timer)
+        p.clear()
+        p.auto_translate = False
+        p.image_btn.clicked()
+        p._finish_image(p.generation, 'Manual', None)
+        self.assertEqual(p._get_input_text(), 'Manual')
+        self.assertIsNone(p.debounce_timer)
+        self.assertTrue(p.translate_btn.get_sensitive())
+
+    def test_late_ocr_does_not_overwrite_new_input_or_restart_translation(self):
+        p = self.panel
+        self.fake_clipboard('image/jpeg')
+        p.image_btn.clicked()
+        gen = p.generation
+        p.clear_btn.clicked()
+        p._finish_image(gen, 'late', None)
+        self.assertEqual(p._get_input_text(), '')
+        p.image_btn.clicked()
+        gen = p.generation
+        p.input_buffer.set_text('Edited')
+        p._finish_image(gen, 'late', None)
+        self.assertEqual(p._get_input_text(), 'Edited')
+        p.image_btn.clicked()
+        gen = p.generation
+        p.win.destroy()
+        p._finish_image(gen, 'late', None)
+        self.assertIsNone(p.debounce_timer)
+
+    def test_image_error_preserves_input_and_long_text_stays_local(self):
+        p = self.panel
+        self.fake_clipboard('image/png')
+        p.input_buffer.set_text('Keep me')
+        p.image_btn.clicked()
+        p._finish_image(p.generation, None, 'No text found')
+        self.assertEqual(p._get_input_text(), 'Keep me')
+        self.assertFalse(p.loading)
+        p.image_btn.clicked()
+        p._finish_image(p.generation, 'a' * p.max_chars, None)
+        self.assertIsNone(p.debounce_timer)
+        self.assertFalse(p.translate_btn.get_sensitive())
 
     def test_swap_before_typing_and_after_detection(self):
         p = self.panel

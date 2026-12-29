@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import stat
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -163,6 +164,52 @@ class LanguageAndPreferenceTests(TranslatorTestCase):
         })
         translator.delete_api_key()
         self.assertEqual(self.state_files(), ['translator.json'])
+
+
+class ImageTests(TranslatorTestCase):
+    def setUp(self):
+        super().setUp()
+        from PIL import Image
+        data = io.BytesIO()
+        Image.new('RGBA', (32, 16), (0, 0, 0, 0)).save(data, 'PNG')
+        self.image = data.getvalue()
+
+    def test_local_ocr_uses_pixels_on_stdin_and_selected_language(self):
+        self.assertEqual(set(translator.OCR_LANGUAGES), {'auto', *translator.LANGUAGES})
+        with patch.object(translator._request, 'urlopen') as network, \
+             patch.object(subprocess, 'run') as run:
+            run.return_value = subprocess.CompletedProcess([], 0, b'Hello\nworld\n')
+            for source, code in [('auto', 'eng+rus'), ('ru', 'rus'), ('zh-CN', 'chi_sim')]:
+                self.assertEqual(translator.recognize_image(self.image, source), 'Hello\nworld')
+                args, kwargs = run.call_args
+                self.assertEqual(args[0][:5], ['tesseract', 'stdin', 'stdout', '-l', code])
+                self.assertTrue(kwargs['input'].startswith(b'P5\n'))
+                self.assertGreater(kwargs['timeout'], 0)
+                self.assertEqual(kwargs['stderr'], subprocess.DEVNULL)
+            network.assert_not_called()
+        self.assertEqual(self.state_files(), [])
+
+    def test_bad_image_or_oversized_input_never_reaches_tesseract(self):
+        with patch.object(subprocess, 'run') as run:
+            with self.assertRaises(translator.TranslationError):
+                translator.recognize_image(b'not an image', 'en')
+            for limit in ('MAX_IMAGE_BYTES', 'MAX_IMAGE_PIXELS'):
+                with patch.object(translator, limit, 10), self.assertRaisesRegex(translator.TranslationError, 'large'):
+                    translator.recognize_image(self.image, 'en')
+            run.assert_not_called()
+
+    def test_ocr_errors_are_actionable_and_do_not_leak_input(self):
+        cases = [
+            (FileNotFoundError('private'), 'Install tesseract'),
+            (subprocess.TimeoutExpired('private', 20), 'timed out'),
+            (subprocess.CompletedProcess([], 1, b'private'), 'tesseract-data-rus'),
+            (subprocess.CompletedProcess([], 0, b'  \n'), 'No text found'),
+        ]
+        for result, message in cases:
+            with patch.object(subprocess, 'run', side_effect=[result]), \
+                 self.assertRaisesRegex(translator.TranslationError, message) as caught:
+                translator.recognize_image(self.image, 'ru')
+            self.assertNotIn('private', str(caught.exception))
 
 
 class GoogleTests(TranslatorTestCase):

@@ -52,6 +52,8 @@ python3 themes/zen/build.py
 ```sh
 # SDK установленной IDE 2026.2+, папка с lib и jbr
 IDE_HOME=/path/to/CLion python3 apps/jetbrains/build.py
+# ER-диаграмма, нужен SDK с Database Tools and SQL
+IDE_HOME=/path/to/CLion python3 apps/jetbrains/build.py database-map
 # Выборочная сборка плагинов, обновлённых в v3.1.0
 IDE_HOME=/path/to/CLion python3 apps/jetbrains/build.py project-map git-galaxy port-manager build-monitor
 # Проверить кодирование и отмену экспорта, нужны ffmpeg с libx264 и ffprobe
@@ -63,7 +65,7 @@ python3 apps/firefox/build.py
 python3 apps/firefox/tests/smoke.py
 ```
 
-[JetBrains](../apps/jetbrains/README.md): 14 из 16 плагинов собираются через `build.py` с локальными тестами, проверками XML, ZIP и генерацией SHA256SUMS. Docker Build и License Header используют Gradle (см. ниже). [Firefox](../apps/firefox/README.md): временная установка,
+[JetBrains](../apps/jetbrains/README.md): 15 из 17 плагинов собираются через `build.py` с локальными тестами, проверками XML, ZIP и генерацией SHA256SUMS. Docker Build и License Header используют Gradle (см. ниже). [Firefox](../apps/firefox/README.md): временная установка,
 изолированный тестовый профиль, локальная HTML-страница вместо подключения к YouTube.
 Плагины и расширения устанавливаются вручную, не через мастер дотсов.
 

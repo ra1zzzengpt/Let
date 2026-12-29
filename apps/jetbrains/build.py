@@ -40,6 +40,11 @@ def build(component, sdk, jdk):
         classes = Path(work) / 'classes'
         classes.mkdir()
         classpath = os.pathsep.join(str(p / '*') for p in (sdk / 'lib', sdk / 'lib/modules'))
+        if component.name == 'database-map':
+            database = sdk / 'plugins/DatabaseTools/lib/modules/intellij.database.jar'
+            if not database.is_file():
+                raise SystemExit('database-map requires an SDK with Database Tools and SQL')
+            classpath += os.pathsep + str(database)
         if component.name in ('build-monitor', 'code-pet'):
             runner = sdk / 'plugins/nativeDebug-plugin/lib/modules/intellij.cidr.runner.jar'
             if not runner.is_file():

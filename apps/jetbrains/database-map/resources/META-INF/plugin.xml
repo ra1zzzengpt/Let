@@ -1,0 +1,16 @@
+<idea-plugin>
+  <id>dev.let.database-map</id>
+  <name>Let Database Map</name>
+  <version>1.0.1</version>
+  <vendor>Let</vendor>
+  <idea-version since-build="262"/>
+  <description>Explore tables, columns and foreign keys in a monochrome, interactive diagram. Uses the IDE's introspected database model. No database queries or extra credentials. Export the diagram as PNG.</description>
+  <depends>com.intellij.modules.platform</depends>
+  <depends>com.intellij.database</depends>
+  <actions>
+    <action id="Let.DatabaseMap" class="dev.let.dbmap.DatabaseMapAction" text="Let Database Map…">
+      <add-to-group group-id="ToolsMenu" anchor="last"/>
+      <add-to-group group-id="DatabaseViewPopupMenu" anchor="last"/>
+    </action>
+  </actions>
+</idea-plugin>

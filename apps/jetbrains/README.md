@@ -1,13 +1,14 @@
 # Let · JetBrains
 
-Плагины для локальных IDE на IntelliJ Platform. Первые четырнадцать требуют **2026.2+** (build 262), Docker Build и License Header — **2025.3+** (build 253).
+Плагины для локальных IDE на IntelliJ Platform. Первые пятнадцать требуют **2026.2+** (build 262), Docker Build и License Header — **2025.3+** (build 253).
 Скачай ZIP выбранного плагина из его `dist/`, не распаковывай. В IDE открой
 **Settings → Plugins → ⚙ → Install Plugin from Disk…**, выбери ZIP и перезапусти IDE,
-если она попросит. Отключение и удаление — в Installed. Все шестнадцать плагинов устанавливаются независимо.
+если она попросит. Отключение и удаление — в Installed. Все семнадцать плагинов устанавливаются независимо.
 
 | Плагин | Возможности | Готовый ZIP |
 | --- | --- | --- |
 | [Let Project Map](project-map/README.md) | Глобальный и локальный графы до 6 000 файлов, спираль и PNG | [Скачать](project-map/dist/let-project-map-2.0.0.zip) |
+| [Let Database Map](database-map/README.md) | Чёрно-белая ER-диаграмма Database Tools для CLion и RustRover: таблицы, связи полей, поиск и PNG | [Скачать](database-map/dist/let-database-map-1.0.1.zip) |
 | [Let Code Poster](code-poster/README.md) | Вертикальный постер 2400×3200 из исходников папки или проекта | [Скачать](code-poster/dist/let-code-poster-1.0.0.zip) |
 | [Let File Size](file-size/README.md) | Размеры файлов и папок в Project | [Скачать](file-size/dist/let-file-size-1.0.0.zip) |
 | [Let File Modified](file-modified/README.md) | Дата изменения по ПКМ на файле или вкладке, копирование по клику | [Скачать](file-modified/dist/let-file-modified-1.0.0.zip) |
@@ -33,16 +34,18 @@ Code Replay экспортирует MP4 через `ffmpeg`. Для истор�
 ## Сборка
 
 Docker Build и License Header — отдельные Gradle-проекты. В каталоге каждого запускай
-`./gradlew buildPlugin` с JDK 21. Сборщик ниже относится к остальным четырнадцати плагинам.
+`./gradlew buildPlugin` с JDK 21. Сборщик ниже относится к остальным пятнадцати плагинам.
 
 ### Сборка без сети
 
 ```sh
 cd apps/jetbrains
 export IDE_HOME=/path/to/CLion  # каталог с lib и jbr, в macOS — Contents
-python3 build.py project-map git-galaxy port-manager build-monitor
-python3 build.py                # все 14 плагинов без Gradle
+python3 build.py project-map database-map git-galaxy port-manager build-monitor
+python3 build.py                # все 15 плагинов без Gradle
 ```
+
+Для Database Map нужен SDK с **Database Tools and SQL** и JDK, совместимый с SDK (для 2026.2.4 — JDK 25+, например `--jdk "$IDE_HOME/jbr"`).
 
 Для компиляции Build Monitor и Code Pet используй SDK CLion или RustRover с `intellij.cidr.runner` из Native Debugger. Для запуска в других IDE эта зависимость необязательна.
 

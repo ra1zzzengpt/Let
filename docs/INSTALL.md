@@ -5,7 +5,7 @@
 ## Обновление с v3.0
 
 - **Дотсы:** после публикации используй **Super+I → About → Check for updates** или из каталога v3.1.0 выполни `python3 dots/hyprland/apply-material.py --check`. Если нет конфликтов, повтори без `--check`. Сохрани напечатанный путь к резервной копии. [Откат обновления](../dots/hyprland/README.md#material-redesign-apply-review-and-restore) отличается от отката полной установки.
-- **JetBrains:** в [каталоге 13 плагинов](../apps/jetbrains/README.md) выбери ZIP и установи **без распаковки** через **Settings → Plugins → ⚙ → Install Plugin from Disk…**. Для обновления Project Map выбери ZIP 2.0.0. Он заменяет 1.0 и сохраняет режим Spiral. Для него, Git Galaxy, Port Manager и Build Monitor нужна IDE 2026.2+. Port Manager требует Linux с `iproute2`; Git Galaxy — `git` в PATH.
+- **JetBrains:** в [каталоге плагинов](../apps/jetbrains/README.md) выбери ZIP и установи **без распаковки** через **Settings → Plugins → ⚙ → Install Plugin from Disk…**. Для обновления Project Map выбери ZIP 2.0.0. Он заменяет 1.0 и сохраняет режим Spiral. Для него, Git Galaxy, Port Manager и Build Monitor нужна IDE 2026.2+. Для [Let Database Map](../apps/jetbrains/database-map/README.md) включи Database Tools and SQL в CLion или RustRover 2026.2+. Port Manager требует Linux с `iproute2`; Git Galaxy — `git` в PATH.
 - **Zen:** для исправлений ChatGPT повтори [установку темы](#firefox-и-zen) в нужном профиле и полностью перезапусти браузер. Переустанавливать Firefox не нужно.
 
 Обновление дотсов не устанавливает пакеты, плагины или темы браузера. Все компоненты можно обновлять независимо.

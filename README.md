@@ -267,9 +267,9 @@ bash dots/hyprland/tools/build-material-lock.sh
 ---
 
 <a id="jetbrains"></a>
-## JetBrains · 16 standalone plugins
+## JetBrains · 17 standalone plugins
 
-In the IDE, choose **Settings → Plugins → ⚙ → Install Plugin from Disk…** and select a ZIP without unpacking it. The fourteen Let plugins target IntelliJ Platform **2026.2+**; Docker Build and License Header support **2025.3+**. [Full plugin guide &amp; offline builds](apps/jetbrains/README.md).
+In the IDE, choose **Settings → Plugins → ⚙ → Install Plugin from Disk…** and select a ZIP without unpacking it. The fifteen Let plugins target IntelliJ Platform **2026.2+**; Docker Build and License Header support **2025.3+**. [Full plugin guide &amp; offline builds](apps/jetbrains/README.md).
 
 <table>
 <tr>
@@ -291,6 +291,7 @@ In the IDE, choose **Settings → Plugins → ⚙ → Install Plugin from Disk�
 | Plugin | Description | Prebuilt Package |
 | :--- | :--- | :--- |
 | [Let Project Map](apps/jetbrains/project-map/README.md) | Interactive dependency graph &amp; spiral navigator with PNG export. | [ZIP · 2.0.0](apps/jetbrains/project-map/dist/let-project-map-2.0.0.zip) |
+| [Let Database Map](apps/jetbrains/database-map/README.md) | Monochrome ER diagrams from Database Tools in CLion and RustRover. Trace foreign keys, move tables and export PNGs. [Preview](docs/assets/let-database-map.png) | [ZIP · 1.0.1](apps/jetbrains/database-map/dist/let-database-map-1.0.1.zip) |
 | [Let Minimap](apps/jetbrains/minimap/README.md) | VS Code-style code minimap with miniature glyphs, Ctrl+Wheel zoom, and corner/edge drag-to-resize for long lines. | [ZIP · 2.0.0](apps/jetbrains/minimap/dist/let-minimap-2.0.0.zip) |
 | [Let Code Poster](apps/jetbrains/code-poster/README.md) | Compose multi-file source code posters. | [ZIP · 1.0.0](apps/jetbrains/code-poster/dist/let-code-poster-1.0.0.zip) |
 | [Let Screenshot](apps/jetbrains/screenshot/README.md) | Copy or export clean syntax-highlighted code snippets. | [ZIP · 1.0.0](apps/jetbrains/screenshot/dist/let-screenshot-1.0.0.zip) |

@@ -140,6 +140,8 @@
   "waybar/message_input.py": null,
   "waybar/translator.py": null,
   "waybar/translator_popup.py": null,
+  "waybar/map_data.py": null,
+  "waybar/map_popup.py": null,
   "waybar/github_activity.py": null,
   "waybar/github_bar.py": null,
   "waybar/github_dashboard.py": null,

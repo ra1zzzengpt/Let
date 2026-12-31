@@ -353,3 +353,12 @@ button.vibe-close:hover { background: rgba(255, 255, 255, 0.18); border-color: r
 .ai-chat button.ai-expand { padding: 4px 8px; min-width: 20px; }
 .ai-chat .ai-expand label { font-size: 17px; }
 .ai-grip { background: alpha(@primary, 0.48); min-width: 4px; min-height: 48px; border-radius: 2px; }
+
+/* Maps shares the activity dashboard surface and selected rows. */
+.maps entry { padding: 8px 14px; border-radius: 20px; border-color: transparent; }
+.maps entry:focus { border-color: @primary; }
+.maps .map-zoom { background: @surface; border-radius: 22px; padding: 4px; margin: 12px; }
+.maps .map-zoom button { padding: 0; min-height: 36px; min-width: 36px; }
+.maps .map-zoom label { font-size: 21px; font-weight: bold; }
+.maps .dash-sub link { color: @primary; }
+.maps button.primary:disabled { opacity: 0.45; }

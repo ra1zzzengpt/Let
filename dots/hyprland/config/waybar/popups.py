@@ -360,7 +360,7 @@ class Popup(Gtk.Application):
         return self.open_popup(invocation.get_arguments()[-1])
 
     def open_popup(self, mode):
-        if mode not in ("volume", "brightness", "power", "microphone", "notifications", "calendar", "activity", "keys", "github", "clock", "ssh", "cpu", "memory", "themes", "vpn", "weather", "media", "vibe", "clipboard", "wifi", "bluetooth", "battery", "g435", "workspaces", "translator", "ai"):
+        if mode not in ("volume", "brightness", "power", "microphone", "notifications", "calendar", "activity", "keys", "github", "clock", "ssh", "cpu", "memory", "themes", "vpn", "weather", "media", "vibe", "clipboard", "wifi", "bluetooth", "battery", "g435", "workspaces", "translator", "ai", "map"):
             return 2
         origin = popup_position.capture()
         monitor = popup_position.resolve_monitor(origin)
@@ -398,7 +398,7 @@ class Popup(Gtk.Application):
                 Layer.set_margin(win, edge, 0)
             popup_position.bind_monitor(win, monitor)
             win.get_style_context().add_class('vibe-fullscreen')
-        elif mode in ('activity', 'keys', 'g435', 'microphone', 'workspaces', 'translator'):
+        elif mode in ('activity', 'keys', 'g435', 'microphone', 'workspaces', 'translator', 'map'):
             # No edge anchors: center on the clicked output. The minimal-popup
             # namespace keeps the compositor's slide-top motion and motion switch.
             Layer.set_exclusive_zone(win, -1)  # Center on the full output, not the area below Waybar.
@@ -448,6 +448,11 @@ class Popup(Gtk.Application):
         if mode == "ai":
             from ai_popup import ChatPanel
             ChatPanel(win, box, close, monitor)
+            win.show_all()
+            return 0
+        if mode == "map":
+            from map_popup import MapPanel
+            MapPanel(win, box, close, monitor)
             win.show_all()
             return 0
         if mode == "translator":

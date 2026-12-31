@@ -122,6 +122,7 @@ by the former standalone installer. It uses their saved manifest under
 | Super+V | Toggle full-screen Let Vibe with 2.5D speakers and synced lyrics |
 | Super+Z | Toggle the DeepSeek Flash chat drawer |
 | Super+X | Toggle the translator |
+| Super+M | Toggle the [interactive map](#maps) |
 | Super+1…0 / Super+Shift+1…0 | Workspace / move window within the current space |
 | Super+Ctrl+1…0 / Super+Ctrl+Shift+1…0 | Switch space / move window to another space |
 | Super+Ctrl+wheel | Previous / next space |
@@ -247,6 +248,26 @@ Small Nerd Font symbols identify the right-hand indicators; hover
 for English labels. The panel uses Google Sans when installed, with Noto Sans as a fallback.
 Kitty keeps JetBrains Mono and gains a coordinated, readable ANSI palette. Let includes Symbols Nerd Font Mono among the dependencies.
 An existing Iosevka Nerd Font can also supply the icons. Icons add no background processes.
+
+### Maps
+
+Press **Super+M** to toggle the centered map on the pointer’s monitor. Search for
+an address, landmark or `latitude, longitude` with **Enter**. **Ctrl+F** focuses
+search. Drag to pan, scroll over a point to zoom, or use the arrow and **+/−**
+keys with the map focused. Switch between **Let** and **Original** colors, use
+**World** to zoom out and **Esc** to close.
+
+Click to drop a pin. **Address** looks up the nearest address. Choose **From here**,
+then click or search for a destination and select **Drive here** to see a driving
+route, distance and estimated time. **Clear** removes pins and results.
+
+No API key or location permission is needed. Visible tiles come from
+[© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) and up to
+1,024 are cached under `$XDG_CACHE_HOME/homelet/maps` (default `~/.cache/homelet/maps`).
+Only submitted text searches and explicit address lookups go to
+[Nominatim](https://nominatim.openstreetmap.org/); decimal coordinates are parsed
+locally. **Drive here** sends both endpoints to [OSRM](https://project-osrm.org/).
+These public services can rate-limit requests. Let does not save queries or routes.
 
 ### Material motion
 

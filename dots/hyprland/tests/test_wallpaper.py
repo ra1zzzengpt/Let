@@ -36,6 +36,61 @@ class WallpaperTest(unittest.TestCase):
         source.unlink()
         self.assertTrue((lib.STATE/'current.png').read_bytes().startswith(b'\x89PNG'))
 
+    def test_rotation_persists_per_photo_without_modifying_source(self):
+        import gi
+        gi.require_version('GdkPixbuf', '2.0')
+        from gi.repository import GdkPixbuf
+        a, b = self.root/'one.png', self.root/'two.png'
+        image = GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB, True, 8, 2, 1)
+        image.fill(0xFF0000FF)
+        image.new_subpixbuf(1, 0, 1, 1).fill(0x0000FFFF)
+        image.savev(str(a), 'png', [], [])
+        original = a.read_bytes()
+        b.write_bytes(original)
+
+        def check(width, height, first_pixel, name='current.png'):
+            saved = lib.load_image(lib.STATE/name)
+            self.assertEqual((saved.get_width(), saved.get_height()), (width, height))
+            self.assertEqual(saved.get_pixels()[:4], first_pixel)
+
+        red, blue = image.get_pixels()[:4], image.get_pixels()[4:8]
+        lib.apply_image(a, 'original', rotation=90)
+        check(1, 2, red)
+        check(2, 1, red, 'source.png')
+        self.assertEqual(a.read_bytes(), original)
+        lib.apply_image(b)
+        check(2, 1, red)
+        lib.apply_image(b, rotation=270)
+        check(1, 2, blue)
+        lib.apply_image(a)
+        check(1, 2, red)
+        self.assertEqual(lib.read_settings()['rotations'], {str(a): 90, str(b): 270})
+        lib.apply_image(b, rotation=180)
+        check(2, 1, blue)
+        lib.apply_image(b, rotation=0)
+        check(2, 1, red)
+        self.assertEqual(lib.read_settings()['rotations'], {str(a): 90})
+
+        lib.apply_image(a)
+        a.unlink()
+        lib.refresh_effect('mono')
+        gray = lib.load_image(lib.STATE/'current.png')
+        self.assertEqual(gray.get_height(), 2)
+        self.assertEqual(gray.get_pixels()[0], gray.get_pixels()[1])
+        lib.refresh_effect('original')
+        check(1, 2, red)
+        check(2, 1, red, 'source.png')
+        (lib.STATE/'source.png').unlink()
+        lib.refresh_effect()
+        check(1, 2, red)
+        check(2, 1, red, 'source.png')
+
+    def test_invalid_rotation_is_not_applied(self):
+        lib.save_settings({'rotations': {str(lib.DEFAULT): 45}})
+        self.assertNotIn('rotations', lib.read_settings())
+        with self.assertRaises(ValueError): lib.apply_image(lib.DEFAULT, rotation=45)
+        self.assertFalse((lib.STATE/'current.png').exists())
+
     def test_video_round_trip_missing_file_stop_and_switch_back(self):
         from unittest.mock import patch, Mock
         clip = self.root/'clip ; test.webm'

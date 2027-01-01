@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "waybar"))
 import popup_position
 import typing_sound
 from material_surface import draw_surface
-from wallpaper_library import read_settings, save_settings, discover, apply_image, refresh_effect, transform, EFFECTS
+from wallpaper_library import read_settings, save_settings, discover, apply_image, refresh_effect, rotate_image, transform, EFFECTS
 
 CSS = b"""
 * { font-family: "Google Sans", "Noto Sans", sans-serif; color: #e6e6e6; }
@@ -49,6 +49,7 @@ class Picker(Gtk.Application):
         if self.window:
             self.window.destroy()
         self.settings = read_settings(); self.selected = None; self.paths = []; self.index = 0
+        self.rotations = self.settings.get('rotations', {}).copy()
         win = Gtk.ApplicationWindow(application=self, title='Let wallpaper widget')
         self.window = win
         win.set_decorated(False); win.set_resizable(False)
@@ -88,9 +89,16 @@ class Picker(Gtk.Application):
         for label,step in [('‹',-1),('›',1)]:
             b = Gtk.Button(label=label); b.connect('clicked',lambda _,d=step:self.move(d)); controls.pack_start(b,False,False,0)
         self.count = Gtk.Label(); controls.pack_start(self.count,True,True,0)
+        self.rotate_buttons = []
+        for label, direction, delta in [('↶ 90°', 'left', -90), ('↷ 90°', 'right', 90)]:
+            button = Gtk.Button(label=label)
+            button.set_tooltip_text(f'Rotate {direction} (Ctrl + {direction.title()})')
+            button.connect('clicked', lambda _, d=delta: self.rotate(d))
+            controls.pack_start(button, False, False, 0)
+            self.rotate_buttons.append(button)
         self.favorite = Gtk.Button(label='☆'); self.favorite.connect('clicked',self.toggle_favorite); controls.pack_start(self.favorite,False,False,0)
         self.apply = Gtk.Button(label='Apply ↵'); self.apply.get_style_context().add_class('primary'); self.apply.connect('clicked',self.apply_selected); controls.pack_start(self.apply,False,False,0)
-        self.status = Gtk.Label(label='← → browse · Enter apply · Esc close',xalign=0); self.status.get_style_context().add_class('muted'); self.status.set_max_width_chars(70); self.status.set_ellipsize(Pango.EllipsizeMode.END); outer.pack_start(self.status,False,False,0)
+        self.status = Gtk.Label(label='← → browse · Ctrl + ← → rotate · Enter apply · Esc close',xalign=0); self.status.get_style_context().add_class('muted'); self.status.set_max_width_chars(70); self.status.set_ellipsize(Pango.EllipsizeMode.END); outer.pack_start(self.status,False,False,0)
         self.populate(); win.show_all(); win.present()
 
     draw_surface = staticmethod(draw_surface)
@@ -98,7 +106,10 @@ class Picker(Gtk.Application):
     def key(self,win,event):
         if event.keyval == Gdk.KEY_Escape: win.destroy(); return True
         if event.keyval in (Gdk.KEY_Left,Gdk.KEY_Right):
-            self.move(-1 if event.keyval == Gdk.KEY_Left else 1); return True
+            step = -1 if event.keyval == Gdk.KEY_Left else 1
+            if event.state & Gdk.ModifierType.CONTROL_MASK: self.rotate(step * 90)
+            else: self.move(step)
+            return True
         if event.keyval in (Gdk.KEY_Return,Gdk.KEY_KP_Enter): self.apply_selected(); return True
         return False
 
@@ -124,11 +135,26 @@ class Picker(Gtk.Application):
     def move(self,step):
         if self.paths: self.index = (self.index + step) % len(self.paths); self.render()
 
+    def rotate(self, delta):
+        if self.selected is None or self.busy: return
+        path = str(self.selected)
+        self.rotations[path] = (self.rotations.get(path, 0) + delta) % 360
+        if self.selected_preview:
+            self.show_preview(*self.selected_preview, self.rotations[path])
+        self.status.set_text('Press Apply to save this rotation.')
+
+    def update_controls(self):
+        for button in (self.apply, *self.rotate_buttons):
+            button.set_sensitive(self.selected is not None and not self.busy)
+        self.effect.set_sensitive(not self.busy)
+
     def render(self):
         self.generation += 1; generation = self.generation
         self.selected = self.paths[self.index] if self.paths else None
+        self.selected_preview = None
         self.count.set_text(f'{self.index+1} / {len(self.paths)}' if self.paths else 'No matches')
-        self.apply.set_sensitive(bool(self.paths) and not self.busy); self.favorite.set_sensitive(bool(self.paths))
+        self.update_controls()
+        self.favorite.set_sensitive(bool(self.paths))
         self.favorite.set_label('★' if str(self.selected) in self.settings['favorites'] else '☆')
         for child in self.row.get_children():
             child.destroy()
@@ -154,8 +180,8 @@ class Picker(Gtk.Application):
             card.connect('clicked', lambda _, i=index: self.select_card(i))
             self.row.pack_start(card, True, True, 0)
             self.cards.append((card, im, name))
-            future = self.pool.submit(self.thumbnail, path, 180, 140, self.effect.get_active_id())
-            future.add_done_callback(lambda f, img=im, g=generation: GLib.idle_add(self.thumbnail_ready, f, img, g))
+            future = self.pool.submit(self.thumbnail, path, self.effect.get_active_id())
+            future.add_done_callback(lambda f, img=im, p=path: GLib.idle_add(self.thumbnail_ready, f, img, p, generation))
         self.row.show_all()
 
     def select_card(self, index):
@@ -177,14 +203,29 @@ class Picker(Gtk.Application):
         return False
 
     @staticmethod
-    def thumbnail(path,w,h,effect):
-        source=GdkPixbuf.Pixbuf.new_from_file_at_scale(str(path),w,h,True).apply_embedded_orientation()
-        return transform(source,effect)
+    def thumbnail(path, effect):
+        source = GdkPixbuf.Pixbuf.new_from_file_at_scale(str(path), 180, 180, True).apply_embedded_orientation()
+        return transform(source, effect)
 
-    def thumbnail_ready(self,future,image,generation):
+    @staticmethod
+    def show_preview(image, source, rotation):
+        # Fit the 180 × 140 card after both EXIF orientation and the user's turn.
+        preview = rotate_image(source, rotation)
+        if preview.get_height() > 140:
+            width = max(1, round(140 * preview.get_width() / preview.get_height()))
+            preview = preview.scale_simple(width, 140, GdkPixbuf.InterpType.BILINEAR)
+        image.set_from_pixbuf(preview)
+
+    def thumbnail_ready(self, future, image, path, generation):
         if self.window and generation == self.generation:
-            try: image.set_from_pixbuf(future.result())
-            except Exception: image.set_from_icon_name('image-missing',Gtk.IconSize.DIALOG)
+            try:
+                source = future.result()
+                if path == self.selected:
+                    # Turn the small preview immediately, without reloading the gallery.
+                    self.selected_preview = (image, source)
+                self.show_preview(image, source, self.rotations.get(str(path), 0))
+            except Exception:
+                image.set_from_icon_name('image-missing', Gtk.IconSize.DIALOG)
         return False
 
     def toggle_favorite(self,*_):
@@ -207,7 +248,7 @@ class Picker(Gtk.Application):
 
     def change_effect(self,*_):
         if self.busy:return
-        self.busy=True;self.apply.set_sensitive(False);self.effect.set_sensitive(False)
+        self.busy = True
         self.status.set_text('Updating wallpaper colors…')
         self.render()
         future=self.pool.submit(refresh_effect,self.effect.get_active_id())
@@ -216,8 +257,10 @@ class Picker(Gtk.Application):
     def apply_selected(self,*_):
         if self.selected is None or self.busy: return
         self.busy = True
-        self.apply.set_sensitive(False); self.effect.set_sensitive(False); self.status.set_text('Applying wallpaper…')
-        future = self.pool.submit(apply_image,self.selected,self.effect.get_active_id())
+        self.update_controls()
+        self.status.set_text('Applying wallpaper…')
+        future = self.pool.submit(apply_image, self.selected, self.effect.get_active_id(),
+                                  self.rotations.get(str(self.selected), 0))
         future.add_done_callback(lambda f: GLib.idle_add(self.applied,f))
 
     def applied(self,future):
@@ -230,8 +273,7 @@ class Picker(Gtk.Application):
             self.effect.set_active_id(read_settings()['effect'])
             self.effect.handler_unblock(self.effect_handler)
             self.render()
-        self.effect.set_sensitive(True)
-        self.apply.set_sensitive(self.selected is not None)
+        self.update_controls()
         return False
 
 if __name__ == '__main__':

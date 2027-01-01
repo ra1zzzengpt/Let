@@ -26,10 +26,14 @@ def read_settings():
     if not isinstance(folders, list): folders = [str(Path.home()/'Pictures/Wallpapers')]
     favorites = data.get('favorites', [])
     if not isinstance(favorites, list): favorites = []
+    rotations = data.get('rotations', {})
+    if not isinstance(rotations, dict): rotations = {}
+    rotations = {path: angle for path, angle in rotations.items() if angle in (90, 180, 270)}
     return {'folders': [p for p in folders if isinstance(p, str)],
             'favorites': [p for p in favorites if isinstance(p, str)],
+            **({'rotations': rotations} if rotations else {}),
             **({'video': data['video']} if isinstance(data.get('video'), str) else {}),
-            'selected': data.get('selected', str(DEFAULT)),
+            'selected': data['selected'] if isinstance(data.get('selected'), str) else str(DEFAULT),
             'effect': data.get('effect') if data.get('effect') in EFFECTS else 'theme'}
 
 
@@ -89,6 +93,14 @@ def palette_colors():
     return palettes.PALETTES[palettes.selected()]
 
 
+def rotate_image(pixbuf, rotation):
+    """Rotate clockwise relative to the image's embedded orientation."""
+    if not rotation: return pixbuf
+    from gi.repository import GdkPixbuf
+    # GdkPixbuf counts degrees counterclockwise.
+    return pixbuf.rotate_simple(GdkPixbuf.PixbufRotation((-rotation) % 360))
+
+
 def transform(pixbuf, effect, colors=None):
     """Luminance LUTs in C-backed byte operations; never modify the original."""
     if effect not in EFFECTS: raise ValueError('Unknown wallpaper effect')
@@ -143,16 +155,20 @@ def set_video(path=None):
         save_settings(data)
 
 
-def apply_image(path, effect=None):
+def apply_image(path, effect=None, rotation=None):
     path = Path(path).resolve()
     with image_lock():
         data = read_settings(); mode = effect or data['effect']
+        if rotation is None: rotation = data.get('rotations', {}).get(str(path), 0)
+        if rotation not in (0, 90, 180, 270): raise ValueError('Invalid wallpaper rotation')
         source = load_image(path)
-        rendered = transform(source, mode)
+        rendered = rotate_image(transform(source, mode), rotation)
         # Independent untouched copy survives deleting the original file.
         atomic_image(source, STATE/'source.png')
         atomic_image(rendered, STATE/'current.png')
         data=read_settings(); data.pop('video', None)
+        if rotation: data.setdefault('rotations', {})[str(path)] = rotation
+        else: data.get('rotations', {}).pop(str(path), None)
         data.update(selected=str(path),effect=mode); save_settings(data)
 
 
@@ -160,12 +176,16 @@ def refresh_effect(effect=None):
     with image_lock():
         data = read_settings(); mode = effect or data['effect']
         if mode not in EFFECTS: raise ValueError('Unknown wallpaper effect')
+        rotation = data.get('rotations', {}).get(data['selected'], 0)
         source = STATE/'source.png'
         if not source.exists():
             # Migrate old installs from the current visible wallpaper, not a new default.
             source = STATE/'current.png' if (STATE/'current.png').exists() else DEFAULT
         pixbuf = load_image(source)
-        rendered = transform(pixbuf, mode)
+        if source == STATE/'current.png' and rotation:
+            # A recovered current.png already includes the saved turn.
+            pixbuf = rotate_image(pixbuf, -rotation)
+        rendered = rotate_image(transform(pixbuf, mode), rotation)
         if not (STATE/'source.png').exists():atomic_image(pixbuf, STATE/'source.png')
         atomic_image(rendered, STATE/'current.png')
         data=read_settings();data['effect'] = mode; save_settings(data)

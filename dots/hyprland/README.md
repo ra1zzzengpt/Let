@@ -296,7 +296,10 @@ screen. Use **Left/Right** to browse, **Enter** to apply, and **Esc** to close.
 The central card is selected; click a neighboring card to move to it. It initially reads `~/Pictures/Wallpapers`;
 use **Add folder** for other directories, **Refresh** after adding images, and
 the folder selector to narrow the gallery. Search matches filenames and
-**Favorites** shows starred images. Browse the previews, then press **Apply**. Supported formats: JPEG, PNG, WebP and BMP. Each added
+**Favorites** shows starred images. Use **↶ 90°** / **↷ 90°** or **Ctrl+Left/Right**
+to rotate the selected preview. **Apply** saves that image's orientation even
+when you switch wallpapers or change colors. **Esc** discards unapplied turns.
+The original file is never edited. Supported formats: JPEG, PNG, WebP and BMP. Each added
 folder is scanned directly; add subfolders separately if needed.
 
 Folders, favorites and the selected image are stored in

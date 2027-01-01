@@ -302,11 +302,24 @@ when you switch wallpapers or change colors. **Esc** discards unapplied turns.
 The original file is never edited. Supported formats: JPEG, PNG, WebP and BMP. Each added
 folder is scanned directly; add subfolders separately if needed.
 
+**Shuffle** is off by default. Choose **On startup** to pick a new image each
+time the wallpaper renderer starts, or an interval from **Every minute** to
+**Every day** to start a timer. The first timed change happens after one full
+interval, even if you close the picker. Shuffle uses all added folders, not the
+current search or favorites filter. It skips the current image, the bundled
+fallback and unreadable files. If nothing else is available the image stays in
+place. Video wallpapers pause shuffle.
+
+**Transition** defaults to **Random**: each change uses a crossfade, zoom,
+diagonal wipe or expanding circle across all monitors. Pick a specific effect
+or **Off** to disable transitions. Turning off system animations also disables
+these transitions. Both menus save immediately without pressing **Apply**.
+
 Folders, favorites and the selected image are stored in
 `~/.local/state/homelet/wallpaper/` (or `$XDG_STATE_HOME/homelet/wallpaper/`).
 The applied image is saved as an independent copy, survives login and remains
-available if the original is moved. Wallpaper changes crossfade over 450 ms;
-the renderer only requests animation frames during that transition.
+available if the original is moved. The renderer requests animation frames
+only during the 550 ms transition.
 The wallpaper applies to all desktop monitors. Lockscreen and SDDM retain their
 bundled background, and the monochrome panel palette is preserved.
 
@@ -759,8 +772,8 @@ and stays selected when applying another image. The source is saved separately
 in `~/.local/state/homelet/wallpaper/source.png`; `current.png` is the rendered
 version. Switching effects or palettes always starts from the source, so edits
 are reversible and colors do not accumulate. Existing installations preserve
-their current image during migration. Changes crossfade through the wallpaper
-renderer; the original file in your wallpaper folder is never overwritten.
+their current image during migration. Changes use the selected wallpaper
+transition; the original file in your wallpaper folder is never overwritten.
 
 ### Lock screen editor
 

@@ -88,7 +88,7 @@ Click the Let symbol in Waybar or press **Super + I**. Search in English or Russ
 
 ![Settings service previews · Server rack, Weather and GitHub contribution matrix](docs/assets/let-services-preview.webp)
 
-**Super + W** opens the local wallpaper gallery. Add folders, search by filename, star favorites and keep the original colors or apply grayscale or a palette tint. Muted video loops use a still image on the lock screen. **Super + Shift + W** switches between twelve palettes.
+**Super + W** opens the local wallpaper gallery. Add folders, search by filename, star favorites and keep the original colors or apply grayscale or a palette tint. [Shuffle wallpapers](dots/hyprland/README.md#local-wallpapers) at startup or on a timer with random transitions. Muted video loops use a still image on the lock screen. **Super + Shift + W** switches between twelve palettes.
 
 <a id="hardware"></a>
 ## About System · 3D hardware

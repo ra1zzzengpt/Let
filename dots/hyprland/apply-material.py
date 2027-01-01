@@ -261,10 +261,15 @@ LEGACY = {
         '07e06e4fe6ddf51a9126a5b1e7691a5405f527f80e31ef3352aa99f02ba96dc8',
         '708c03330f9b98cbc2a4ac2622cd16b5db8b038e6e2631c4a4cb1a96e831e00b',
     },
+    'hypr/material/wallpaper.py': {
+        'e04896494167865e66bea429ecf33397b4bf93cf8ef8b3bd76d3bb7d9fcf4a55',
+    },
     'hypr/material/wallpaper_library.py': {
+        'd61be49f024bdcd32005b7cdb775f03cdf38f6750b0298681662bcd693780f65',
         '6580d5ff2d320b86a62c5a6abb7c1d8aeab39d6c030226953dd5c0503a7cc8b2',
     },
     'hypr/material/wallpaper_picker.py': {
+        'ed59438f6ba61a1d887a293aeef4e5166ae592eac07d291c1f5b8950fd869929',
         '3846be1f36ef6e8bc0948406f52d2903fc47148c5cd021a3831084ead7be6316',
         'b22a47279d19eb016b41b220fbba7dcc65f7e458ccebb051322a10a55a4f8f7e',
         '35282cc8820f86a37862892c2b09bb516b33c5a7bb631399de0d15f5704710bc',

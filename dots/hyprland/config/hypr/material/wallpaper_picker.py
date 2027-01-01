@@ -15,7 +15,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "waybar"))
 import popup_position
 import typing_sound
 from material_surface import draw_surface
-from wallpaper_library import read_settings, save_settings, discover, apply_image, refresh_effect, rotate_image, transform, EFFECTS
+from wallpaper_library import (EFFECTS, SHUFFLE, TRANSITIONS, apply_image, discover, read_settings,
+                               refresh_effect, rotate_image, transform, update_preferences)
 
 CSS = b"""
 * { font-family: "Google Sans", "Noto Sans", sans-serif; color: #e6e6e6; }
@@ -69,7 +70,10 @@ class Picker(Gtk.Application):
         header = Gtk.Box(spacing=10); outer.pack_start(header,False,False,0)
         title = Gtk.Label(label='Wallpapers',xalign=0); title.get_style_context().add_class('title'); header.pack_start(title,True,True,0)
         self.favorite_filter = Gtk.ToggleButton(label='Favorites'); self.favorite_filter.connect('toggled',lambda *_: self.filter()); header.pack_start(self.favorite_filter,False,False,0)
-        for label, callback in [('Folder +',self.add_folder),('Refresh',lambda *_: self.populate()),('×',lambda *_: win.destroy())]:
+        self.add = Gtk.Button(label='Folder +')
+        self.add.connect('clicked', self.add_folder)
+        header.pack_start(self.add, False, False, 0)
+        for label, callback in [('Refresh',lambda *_: self.populate()),('×',lambda *_: win.destroy())]:
             b = Gtk.Button(label=label); b.connect('clicked',callback); header.pack_start(b,False,False,0)
         filters = Gtk.Box(spacing=10); outer.pack_start(filters,False,False,0)
         self.search = Gtk.SearchEntry(placeholder_text='Search wallpapers…'); self.search.connect('search-changed',lambda *_: self.filter()); filters.pack_start(self.search,True,True,0)
@@ -80,6 +84,21 @@ class Picker(Gtk.Application):
         for key,label in EFFECTS.items():self.effect.append(key,label)
         self.effect.set_active_id(self.settings['effect'])
         self.effect_handler=self.effect.connect('changed',self.change_effect);effects.pack_start(self.effect,True,True,0)
+        options = Gtk.Box(spacing=10)
+        outer.pack_start(options, False, False, 0)
+        self.options = {}
+        for key, label, choices, default in [('shuffle', 'Shuffle', SHUFFLE, 'off'),
+                                             ('transition', 'Transition', TRANSITIONS, 'random')]:
+            options.pack_start(Gtk.Label(label=label), False, False, 0)
+            combo = Gtk.ComboBoxText()
+            for value, title in choices.items():
+                combo.append(value, title)
+            combo.set_active_id(self.settings.get(key, default))
+            handler = combo.connect('changed', self.change_option, key)
+            self.options[key] = (combo, handler, default)
+            options.pack_start(combo, True, True, 0)
+        self.options['shuffle'][0].set_tooltip_text(
+            'Choose from all added folders, even when the picker is closed. Paused for video wallpapers.')
         self.card_count = 3
         self.row = Gtk.Box(spacing=10, homogeneous=True)
         outer.pack_start(self.row, False, False, 0)
@@ -147,6 +166,10 @@ class Picker(Gtk.Application):
         for button in (self.apply, *self.rotate_buttons):
             button.set_sensitive(self.selected is not None and not self.busy)
         self.effect.set_sensitive(not self.busy)
+        self.add.set_sensitive(not self.busy)
+        self.favorite.set_sensitive(bool(self.paths) and not self.busy)
+        for combo, _, _ in self.options.values():
+            combo.set_sensitive(not self.busy)
 
     def render(self):
         self.generation += 1; generation = self.generation
@@ -154,7 +177,6 @@ class Picker(Gtk.Application):
         self.selected_preview = None
         self.count.set_text(f'{self.index+1} / {len(self.paths)}' if self.paths else 'No matches')
         self.update_controls()
-        self.favorite.set_sensitive(bool(self.paths))
         self.favorite.set_label('★' if str(self.selected) in self.settings['favorites'] else '☆')
         for child in self.row.get_children():
             child.destroy()
@@ -228,21 +250,60 @@ class Picker(Gtk.Application):
                 image.set_from_icon_name('image-missing', Gtk.IconSize.DIALOG)
         return False
 
+    def change_option(self, combo, key):
+        value = combo.get_active_id()
+        message = 'Transition saved.'
+        if key == 'shuffle':
+            if value == 'off':
+                message = 'Shuffle off. Your current wallpaper will stay in place.'
+            elif self.settings.get('video'):
+                message = 'Shuffle saved. Stop the video wallpaper to resume.'
+            elif value == 'startup':
+                message = 'A random wallpaper will be chosen at each desktop startup.'
+            else:
+                message = f'Shuffle: {SHUFFLE[value].lower()} · All folders'
+        self.save_preferences(message, **{key: value})
+
+    def save_preferences(self, message, **changes):
+        self.busy = True
+        self.update_controls()
+        self.hold()  # Finish the write even if Esc closes the picker immediately.
+        future = self.pool.submit(update_preferences, **changes)
+        future.add_done_callback(lambda f: GLib.idle_add(self.preferences_saved, f, changes, message))
+
+    def preferences_saved(self, future, changes, message):
+        self.busy = False
+        self.release()
+        if not self.window: return False
+        try:
+            self.settings = future.result()
+            self.status.set_text(message)
+            if 'folders' in changes: self.populate()
+            if 'favorites' in changes: self.filter()
+        except Exception as error:
+            self.status.set_text(f'Could not save: {error}')
+        for key, (combo, handler, default) in self.options.items():
+            with combo.handler_block(handler):
+                combo.set_active_id(self.settings.get(key, default))
+        self.update_controls()
+        return False
+
     def toggle_favorite(self,*_):
         if self.selected is None: return
-        data = read_settings(); value = str(self.selected)
-        if value in data['favorites']: data['favorites'].remove(value)
-        else: data['favorites'].append(value)
-        save_settings(data); self.settings = data; self.filter()
+        favorites = self.settings['favorites'].copy()
+        value = str(self.selected)
+        if value in favorites: favorites.remove(value)
+        else: favorites.append(value)
+        self.save_preferences('Favorites updated.', favorites=favorites)
 
     def add_folder(self,*_):
         dialog = Gtk.FileChooserDialog(title='Wallpaper folder',transient_for=self.window,action=Gtk.FileChooserAction.SELECT_FOLDER)
         dialog.add_buttons('Cancel',Gtk.ResponseType.CANCEL,'Add folder',Gtk.ResponseType.OK)
         Layer.set_keyboard_mode(self.window, Layer.KeyboardMode.NONE)
         if dialog.run() == Gtk.ResponseType.OK:
-            folder = dialog.get_filename(); data = read_settings()
-            if folder not in data['folders']: data['folders'].append(folder)
-            save_settings(data); self.populate()
+            folder = dialog.get_filename()
+            if folder not in self.settings['folders']:
+                self.save_preferences('Folder added.', folders=[*self.settings['folders'], folder])
         dialog.destroy()
         Layer.set_keyboard_mode(self.window, Layer.KeyboardMode.EXCLUSIVE)
 
@@ -266,7 +327,10 @@ class Picker(Gtk.Application):
     def applied(self,future):
         self.busy = False
         if not self.window: return False
-        try: future.result(); self.status.set_text('Wallpaper applied. Your choice is saved for the next login.')
+        try:
+            future.result()
+            self.settings = read_settings()
+            self.status.set_text('Wallpaper applied.')
         except Exception as error:
             self.status.set_text(f'Could not apply: {error}')
             self.effect.handler_block(self.effect_handler)

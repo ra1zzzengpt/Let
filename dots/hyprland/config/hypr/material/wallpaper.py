@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
 """GTK layer-shell wallpaper with optional supervised, muted video playback."""
+from concurrent.futures import ThreadPoolExecutor
 import fcntl
+import math
 import os
 from pathlib import Path
+import random
 import signal
 import time
-from wallpaper_library import STATE, DEFAULT, read_settings, video_command
+import system_settings
+from wallpaper_library import STATE, DEFAULT, ANIMATIONS, apply_random, read_settings, video_command
 
 import gi
 gi.require_version('Gtk', '3.0')
@@ -14,6 +18,71 @@ gi.require_version('GtkLayerShell', '0.1')
 gi.require_foreign('cairo')
 from gi.repository import Gdk, Gio, GLib, Gtk, GtkLayerShell as Layer
 import cairo
+
+
+DURATION = 0.55
+
+
+class ShuffleTimer:
+    """One timer per renderer, independent of the picker and monitor count."""
+    def __init__(self, dispatch):
+        self.dispatch = dispatch
+        self.mode = 'off'
+        self.timer = None
+
+    def sync(self, settings, startup=False):
+        mode = 'off' if settings.get('video') else settings.get('shuffle', 'off')
+        if mode == self.mode:
+            return  # A new current.png or a favorite edit must not reset the clock.
+        if self.timer:
+            GLib.source_remove(self.timer)
+            self.timer = None
+        self.mode = mode
+        if mode == 'startup':
+            if startup:
+                self.dispatch(mode)
+        elif mode != 'off':
+            self.timer = GLib.timeout_add_seconds(int(mode) * 60, self.tick)
+
+    def tick(self):
+        self.dispatch(self.mode)
+        return True
+
+
+def paint(cr, w, h, image, alpha=1, zoom=1):
+    factor = max(w/image.get_width(), h/image.get_height()) * zoom
+    cr.save()
+    cr.translate((w-image.get_width()*factor)/2, (h-image.get_height()*factor)/2)
+    cr.scale(factor, factor)
+    cr.set_source_surface(image, 0, 0)
+    cr.get_source().set_extend(cairo.EXTEND_PAD)
+    cr.paint_with_alpha(alpha)
+    cr.restore()
+
+
+def draw_frame(cr, w, h, old, image, transition, progress):
+    if old is None or progress >= 1 or transition == 'off':
+        paint(cr, w, h, image)
+        return
+    paint(cr, w, h, old)
+    t = progress * progress * (3 - 2 * progress)
+    cr.save()
+    if transition == 'iris':
+        cr.arc(w/2, h/2, math.hypot(w, h) * t / 2, 0, math.tau)
+        cr.clip()
+        paint(cr, w, h, image)
+    elif transition == 'wipe':
+        x = (w + h * .35) * t
+        cr.move_to(0, 0)
+        cr.line_to(x, 0)
+        cr.line_to(x - h * .35, h)
+        cr.line_to(0, h)
+        cr.close_path()
+        cr.clip()
+        paint(cr, w, h, image)
+    else:
+        paint(cr, w, h, image, t, 1 + .12 * (1 - t) if transition == 'zoom' else 1)
+    cr.restore()
 
 
 def main():
@@ -28,12 +97,29 @@ def main():
     def load_image():
         try: return cairo.ImageSurface.create_from_png(str(STATE/'current.png'))
         except (OSError, cairo.Error): return cairo.ImageSurface.create_from_png(str(DEFAULT))
-    surface = [load_image()]
-    previous = [None]
-    started = [0.0]
-    ticking = [False]
-    windows = {}
+    def image_stamp():
+        try:
+            stat = (STATE/'current.png').stat()
+            return stat.st_ino, stat.st_mtime_ns
+        except OSError:
+            return None
 
+    stamp = image_stamp()
+    surface = load_image()
+    previous = None
+    transition = 'off'
+    started = 0.0
+    ticking = None
+    windows = {}
+    worker = ThreadPoolExecutor(max_workers=1)
+    shuffle_job = None
+
+    def shuffle(mode):
+        nonlocal shuffle_job
+        if shuffle_job is None or shuffle_job.done():
+            shuffle_job = worker.submit(apply_random, mode)
+
+    timer = ShuffleTimer(shuffle)
     player = None
     command = None
 
@@ -45,9 +131,9 @@ def main():
             for win in windows.values():
                 win.show_all()
 
-    def sync_video():
+    def sync_video(settings):
         nonlocal player, command
-        wanted = video_command(read_settings().get('video'))
+        wanted = video_command(settings.get('video'))
         if wanted == command:
             return
         if player:
@@ -64,31 +150,40 @@ def main():
         for win in windows.values():
             win.hide() if player else win.show_all()
 
-    def paint(widget, cr, image, alpha=1):
-        w, h = widget.get_allocated_width(), widget.get_allocated_height()
-        factor = max(w/image.get_width(), h/image.get_height())
-        cr.save()
-        cr.translate((w-image.get_width()*factor)/2, (h-image.get_height()*factor)/2)
-        cr.scale(factor, factor)
-        cr.set_source_surface(image, 0, 0)
-        cr.paint_with_alpha(alpha)
-        cr.restore()
-
     def draw(widget, cr):
-        progress = min(1.0, (time.monotonic()-started[0])/.45)
-        if previous[0] is not None and progress < 1:
-            paint(widget, cr, previous[0])
-            paint(widget, cr, surface[0], 1-(1-progress)**3)
-        else:
-            paint(widget, cr, surface[0])
+        progress = (time.monotonic() - started) / DURATION
+        draw_frame(cr, widget.get_allocated_width(), widget.get_allocated_height(),
+                   previous, surface, transition, progress)
         return True
 
     def animate(widget, clock):
+        nonlocal previous, ticking
         for win in windows.values(): win.queue_draw()
-        if time.monotonic()-started[0] >= .45:
-            previous[0] = None; ticking[0] = False
+        if previous is None or time.monotonic() - started >= DURATION:
+            previous = ticking = None
             return False
         return True
+
+    def image_ready(future, requested):
+        nonlocal surface, previous, transition, started, ticking
+        if requested != stamp:
+            return False
+        settings = read_settings()
+        transition = settings.get('transition', 'random')
+        if (player or not windows or not Gtk.Settings.get_default().get_property('gtk-enable-animations')
+                or not system_settings.read()['animations']):
+            transition = 'off'
+        elif transition == 'random':
+            # Pick once, so every monitor and every frame uses the same effect.
+            transition = random.choice(tuple(ANIMATIONS))
+        previous = surface if transition != 'off' else None
+        surface = future.result()
+        started = time.monotonic()
+        if previous is not None and ticking is None:
+            ticking = next(iter(windows.values()))
+            ticking.add_tick_callback(animate)
+        for win in windows.values(): win.queue_draw()
+        return False
 
     def add_monitor(_, monitor):
         win = Gtk.Window()
@@ -109,18 +204,26 @@ def main():
             win.show_all()
 
     def remove_monitor(_, monitor):
+        nonlocal ticking, previous
         win = windows.pop(monitor, None)
         if win:
             win.destroy()
+            if win is ticking:
+                ticking = previous = None
+                for other in windows.values(): other.queue_draw()
 
     def reload():
-        sync_video()
-        previous[0], surface[0] = surface[0], load_image()
-        started[0] = time.monotonic()
-        if not player and not ticking[0] and windows:
-            ticking[0] = True
-            next(iter(windows.values())).add_tick_callback(animate)
-        for win in windows.values(): win.queue_draw()
+        nonlocal stamp
+        settings = read_settings()
+        sync_video(settings)
+        timer.sync(settings)
+        # settings.json also changes for favorites and preferences. Only decode
+        # and animate on an actual image replacement, never on a metadata edit.
+        current = image_stamp()
+        if current != stamp:
+            stamp = current
+            future = worker.submit(load_image)
+            future.add_done_callback(lambda f: GLib.idle_add(image_ready, f, current))
         return True
 
     pending = [None]
@@ -133,7 +236,9 @@ def main():
     watcher = Gio.File.new_for_path(str(STATE)).monitor_directory(Gio.FileMonitorFlags.NONE, None)
     watcher.connect('changed', changed)
 
-    sync_video()
+    settings = read_settings()
+    sync_video(settings)
+    timer.sync(settings, startup=True)
     for i in range(display.get_n_monitors()):
         add_monitor(display, display.get_monitor(i))
     display.connect('monitor-added', add_monitor)
@@ -143,6 +248,8 @@ def main():
     try:
         Gtk.main()
     finally:
+        timer.sync({})
+        worker.shutdown(wait=False, cancel_futures=True)
         if player:
             player.force_exit()
             player.wait(None)

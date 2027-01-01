@@ -3,6 +3,7 @@ import importlib.util
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import Mock, patch
 import sys
 
 MODULE = Path(__file__).resolve().parents[1]/'config/hypr/material/wallpaper_library.py'
@@ -27,6 +28,57 @@ class WallpaperTest(unittest.TestCase):
         paths = lib.discover(data)
         self.assertEqual(paths.count(self.root/'photo.jpg'),1)
         self.assertNotIn(self.root/'note.txt',paths)
+
+    def test_shuffle_and_transition_preferences(self):
+        lib.save_settings({'shuffle': [], 'transition': 'unknown'})
+        data = lib.read_settings()
+        self.assertEqual(data.get('shuffle', 'off'), 'off')
+        self.assertEqual(data.get('transition', 'random'), 'random')
+        lib.update_preferences(shuffle='30', transition='iris')
+        lib.update_preferences(selected='new.png')
+        lib.update_preferences(favorites=['favorite.png'])
+        data = lib.read_settings()
+        self.assertEqual((data['shuffle'], data['transition'], data['selected']), ('30', 'iris', 'new.png'))
+
+    def test_random_skips_current_broken_and_default_and_keeps_saved_turn(self):
+        import cairo
+        current, broken, good = (self.root/name for name in ('a.png', 'b.png', 'c.png'))
+        current.touch()
+        broken.write_text('broken')
+        cairo.ImageSurface(cairo.FORMAT_RGB24, 3, 5).write_to_png(str(good))
+        lib.save_settings({'folders': [str(self.root)], 'selected': str(current), 'shuffle': 'startup',
+                           'rotations': {str(good): 90}, 'effect': 'mono', 'transition': 'zoom'})
+        with patch.object(lib.random, 'shuffle') as shuffle:
+            lib.apply_random('startup')
+            shuffle.assert_called_once_with([broken, good])
+        data = lib.read_settings()
+        self.assertEqual(data['selected'], str(good))
+        self.assertEqual((data['effect'], data['transition'], data['shuffle']), ('mono', 'zoom', 'startup'))
+        self.assertEqual(lib.load_image(lib.STATE/'source.png').get_width(), 3)
+        self.assertEqual(lib.load_image(lib.STATE/'current.png').get_width(), 5)
+        # No other valid file: don't fall back to the bundled image or rewrite the current one.
+        with patch.object(lib, 'atomic_image') as write:
+            lib.apply_random('startup')
+            write.assert_not_called()
+        self.assertEqual(lib.read_settings(), data)
+
+    def test_shuffle_aborts_on_newer_choice_or_video(self):
+        (self.root/'one.png').touch()
+        lib.update_preferences(folders=[str(self.root)], shuffle='5', video='video.webm')
+        with patch.object(lib, 'discover') as scan:
+            lib.apply_random('5')
+            scan.assert_not_called()
+        lib.set_video()
+        with patch.object(lib, 'discover') as scan:
+            lib.apply_random('startup')
+            scan.assert_not_called()
+        for change in ({'selected': 'manual.png'}, {'video': 'video.webm'}, {'shuffle': 'off'}):
+            lib.save_settings({'folders': [str(self.root)], 'shuffle': '5'})
+            with patch.object(lib, 'load_image', side_effect=lambda _: lib.update_preferences(**change)), \
+                    patch.object(lib, '_apply_image') as commit:
+                lib.apply_random('5')
+                commit.assert_not_called()
+        self.assertFalse((lib.STATE/'current.png').exists())
 
     def test_apply_copies_image_and_keeps_it_after_source_removed(self):
         import shutil
@@ -168,5 +220,73 @@ class WallpaperTest(unittest.TestCase):
         before=(lib.STATE/'current.png').read_bytes()
         with self.assertRaises(ValueError):lib.refresh_effect('invalid')
         self.assertEqual(before,(lib.STATE/'current.png').read_bytes())
+
+class RendererTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with patch.object(sys, 'path', [str(MODULE.parent), *sys.path]):
+            import wallpaper
+        cls.renderer = wallpaper
+
+    def test_startup_is_once_and_only_on_renderer_start(self):
+        dispatch = Mock()
+        timer = self.renderer.ShuffleTimer(dispatch)
+        timer.sync({'shuffle': 'startup'}, startup=True)
+        timer.sync({'shuffle': 'startup'})
+        timer.sync({})
+        timer.sync({'shuffle': 'startup'})
+        dispatch.assert_called_once_with('startup')
+        self.assertIsNone(timer.timer)
+
+    def test_only_one_timer_and_video_pauses_it(self):
+        dispatch = Mock()
+        timer = self.renderer.ShuffleTimer(dispatch)
+        with patch.object(self.renderer.GLib, 'timeout_add_seconds', side_effect=[11, 12, 13]) as add, \
+                patch.object(self.renderer.GLib, 'source_remove') as remove:
+            timer.sync({'shuffle': '5'}, startup=True)
+            timer.sync({'shuffle': '5', 'transition': 'zoom'})
+            add.assert_called_once_with(300, timer.tick)
+            dispatch.assert_not_called()
+            self.assertTrue(timer.tick())
+            dispatch.assert_called_once_with('5')
+            timer.sync({'shuffle': '15'})
+            remove.assert_called_once_with(11)
+            add.assert_called_with(900, timer.tick)
+            timer.sync({'shuffle': '15', 'video': 'clip.webm'})
+            remove.assert_called_with(12)
+            self.assertIsNone(timer.timer)
+            timer.sync({'shuffle': '15'})
+            timer.sync({'shuffle': 'off'})
+            remove.assert_called_with(13)
+            self.assertEqual(add.call_count, 3)
+
+    def test_transitions_render_distinct_frames_and_exact_endpoints(self):
+        import cairo
+        def surface():
+            return cairo.ImageSurface(cairo.FORMAT_ARGB32, 80, 48)
+        old, new = surface(), surface()
+        cr = cairo.Context(old)
+        cr.set_source_rgb(1, 0, 0)
+        cr.paint()
+        cr = cairo.Context(new)
+        cr.set_source_rgb(0, 0, 1)
+        cr.paint()
+        cr.set_source_rgb(0, 1, 0)
+        cr.rectangle(14, 0, 12, 48)
+        cr.fill()
+
+        def frame(style, progress):
+            out = surface()
+            self.renderer.draw_frame(cairo.Context(out), 80, 48, old, new, style, progress)
+            return bytes(out.get_data())
+
+        midpoints = set()
+        for style in lib.ANIMATIONS:
+            self.assertEqual(frame(style, 0), bytes(old.get_data()))
+            self.assertEqual(frame(style, 1), bytes(new.get_data()))
+            midpoints.add(frame(style, .5))
+        self.assertEqual(len(midpoints), len(lib.ANIMATIONS))
+        self.assertEqual(frame('off', 0), bytes(new.get_data()))
+
 
 if __name__ == '__main__': unittest.main()

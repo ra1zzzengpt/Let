@@ -1,6 +1,7 @@
 """Local wallpaper preferences, discovery and atomic image selection."""
 import fcntl
 import json
+import random
 import shutil
 import subprocess
 import sys
@@ -14,6 +15,12 @@ EXTENSIONS = {'.jpg', '.jpeg', '.png', '.webp', '.bmp'}
 STATE = Path(os.getenv('XDG_STATE_HOME', Path.home()/'.local/state'))/'homelet/wallpaper'
 DEFAULT = Path(__file__).with_name('wallpaper.png')
 EFFECTS = {'original': 'Original', 'mono': 'Black & white', 'theme': 'Theme colors'}
+
+SHUFFLE = {'off': 'Off', 'startup': 'On startup', '1': 'Every minute', '5': 'Every 5 minutes',
+           '15': 'Every 15 minutes', '30': 'Every 30 minutes', '60': 'Every hour',
+           '180': 'Every 3 hours', '360': 'Every 6 hours', '720': 'Every 12 hours', '1440': 'Every day'}
+ANIMATIONS = {'fade': 'Crossfade', 'zoom': 'Zoom', 'wipe': 'Diagonal wipe', 'iris': 'Circle'}
+TRANSITIONS = {'random': 'Random', **ANIMATIONS, 'off': 'Off'}
 
 
 def read_settings():
@@ -29,7 +36,9 @@ def read_settings():
     rotations = data.get('rotations', {})
     if not isinstance(rotations, dict): rotations = {}
     rotations = {path: angle for path, angle in rotations.items() if angle in (90, 180, 270)}
-    return {'folders': [p for p in folders if isinstance(p, str)],
+    options = {key: data[key] for key, choices in (('shuffle', SHUFFLE), ('transition', TRANSITIONS))
+               if isinstance(data.get(key), str) and data[key] in choices}
+    return {**options, 'folders': [p for p in folders if isinstance(p, str)],
             'favorites': [p for p in favorites if isinstance(p, str)],
             **({'rotations': rotations} if rotations else {}),
             **({'video': data['video']} if isinstance(data.get('video'), str) else {}),
@@ -48,14 +57,15 @@ def save_settings(data):
 
 
 def discover(data):
-    paths = {DEFAULT.resolve()}
+    default = DEFAULT.resolve()
+    paths = {default}
     for folder in data['folders']:
         try:
             paths.update(p.resolve() for p in Path(folder).expanduser().iterdir()
                          if p.is_file() and p.suffix.lower() in EXTENSIONS)
         except OSError:
             continue
-    return sorted(paths, key=lambda p: (p != DEFAULT.resolve(), p.name.casefold(), str(p)))
+    return sorted(paths, key=lambda p: (p != default, p.name.casefold(), str(p)))
 
 
 @contextmanager
@@ -64,6 +74,16 @@ def image_lock():
     with (STATE/'.image.lock').open('w') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         yield
+
+
+def update_preferences(**changes):
+    # Merge only the edited controls: a timer may have changed the selection
+    # while the picker was open or while we waited for the image lock.
+    with image_lock():
+        data = read_settings()
+        data.update(changes)
+        save_settings(data)
+        return data
 
 
 def atomic_image(pixbuf, target):
@@ -158,18 +178,47 @@ def set_video(path=None):
 def apply_image(path, effect=None, rotation=None):
     path = Path(path).resolve()
     with image_lock():
-        data = read_settings(); mode = effect or data['effect']
+        data = read_settings()
         if rotation is None: rotation = data.get('rotations', {}).get(str(path), 0)
         if rotation not in (0, 90, 180, 270): raise ValueError('Invalid wallpaper rotation')
-        source = load_image(path)
-        rendered = rotate_image(transform(source, mode), rotation)
-        # Independent untouched copy survives deleting the original file.
-        atomic_image(source, STATE/'source.png')
-        atomic_image(rendered, STATE/'current.png')
-        data=read_settings(); data.pop('video', None)
-        if rotation: data.setdefault('rotations', {})[str(path)] = rotation
-        else: data.get('rotations', {}).pop(str(path), None)
-        data.update(selected=str(path),effect=mode); save_settings(data)
+        _apply_image(data, path, load_image(path), effect or data['effect'], rotation)
+
+
+def _apply_image(data, path, source, mode, rotation):
+    """Commit a decoded image under image_lock, for both manual and random picks."""
+    rendered = rotate_image(transform(source, mode), rotation)
+    # Independent untouched copy survives deleting the original file.
+    atomic_image(source, STATE/'source.png')
+    atomic_image(rendered, STATE/'current.png')
+    data.pop('video', None)
+    if rotation: data.setdefault('rotations', {})[str(path)] = rotation
+    else: data.get('rotations', {}).pop(str(path), None)
+    data.update(selected=str(path), effect=mode)
+    save_settings(data)
+
+
+def apply_random(mode):
+    """Try the configured folders in random order, never the bundled fallback."""
+    from gi.repository import GLib
+    before = read_settings()
+    if mode == 'off' or before.get('shuffle') != mode or before.get('video'):
+        return
+    excluded = {DEFAULT.resolve(), Path(before['selected'])}
+    candidates = [p for p in discover(before) if p not in excluded]
+    random.shuffle(candidates)
+    for path in candidates:
+        try:
+            source = load_image(path)
+        except (OSError, ValueError, TypeError, GLib.Error):
+            continue  # A broken or removed file shouldn't stop the slideshow.
+        with image_lock():
+            data = read_settings()
+            # Scanning and decoding can be slow. A newer manual choice wins.
+            if data.get('video') or data.get('shuffle') != mode or data['selected'] != before['selected']:
+                return
+            rotation = data.get('rotations', {}).get(str(path), 0)
+            _apply_image(data, path, source, data['effect'], rotation)
+            return
 
 
 def refresh_effect(effect=None):
